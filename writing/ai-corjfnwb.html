@@ -10,7 +10,9 @@
 <meta name="theme-color" content="#ffffff">
 <title>多 Agent 架构梳理：五家系统的架构、通信与派系归属 · DragonHuge · 知识花园</title>
 <link rel="stylesheet" href="../assets/style.css?v=1795365815">
-<link rel="stylesheet" href="../assets/scifi.css">
+<link rel="stylesheet" href="../assets/ui.css">
+<link id="themeDark" rel="stylesheet" href="../assets/scifi.css" disabled>
+<script src="../assets/theme-init.js"></script>
 </head>
 <body>
 
@@ -23,6 +25,7 @@
       <span class="brand-name">DragonHuge</span><span class="brand-sub">知识花园</span>
     </a>
     <nav class="topnav" aria-label="主导航"><a class="" href="../index.html">首页</a><a class="on" href="../writing/index.html">知识体系</a><a class="" href="../qa/index.html">问答</a><a class="" href="../ext/index.html">外部沉淀</a><a class="" href="../deals/index.html">羊毛</a><a class="" href="../requirements/index.html">需求</a><a class="" href="../aihot.html">AI 热点</a></nav>
+    <button class="mode-switch" id="themeBtn" type="button" aria-label="切换深色" title="切换深色">☾</button>
     <button class="mode-switch" id="modeSwitch" type="button" title="切换到 App 版">App 版</button>
     <a class="search-m" href="../search.html" aria-label="搜索"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></a>
     <div class="searchbox">
@@ -158,7 +161,7 @@ tools:
   └── ...
 </code></pre><p>这些 Skill 是 Hermes Agent 任务结束后<strong>自主创建</strong>的，相当于"Agent 自己给自己写配置文件"。</p><hr><h3 id="sec-27">四家定义方式对比</h3><table><tr><th><p><strong>维度</strong></p></th><th><p><strong>Claude Code</strong></p></th><th><p><strong>opencode</strong></p></th><th><p><strong>Hermes</strong></p></th><th><p><strong>Kimi Swarm</strong></p></th></tr><tr><td><p>定义方式</p></td><td><p>JSON 参数 + 配置文件</p></td><td><p>Markdown frontmatter</p></td><td><p>运行时动态参数</p></td><td><p>无（模型权重内置）</p></td></tr><tr><td><p>预定义 vs 动态</p></td><td><p>预定义 + 运行时</p></td><td><p>预定义</p></td><td><p>纯运行时</p></td><td><p>训练时固化</p></td></tr><tr><td><p>工具白名单</p></td><td><p>✅ <code>tools</code> 字段</p></td><td><p>✅ <code>tools</code> 字段</p></td><td><p>✅ <code>toolsets</code> 字段</p></td><td><p>❌ 不可配</p></td></tr><tr><td><p>Hooks</p></td><td><p>✅ 四种生命周期</p></td><td><p>❌ 无</p></td><td><p>❌ 无（靠 14 个 hook 锚点的 OpenClaw 版有）</p></td><td><p>❌ 无</p></td></tr><tr><td><p>模型指定</p></td><td><p>✅ opus/sonnet/haiku</p></td><td><p>✅ 任意 provider</p></td><td><p>✅ 任意 provider</p></td><td><p>❌ 绑死 K2.5</p></td></tr><tr><td><p>Fallback 链</p></td><td><p>❌ 无</p></td><td><p>✅（OMO 插件）</p></td><td><p>❌ 无</p></td><td><p>❌ 无</p></td></tr><tr><td><p>Agent 自创建</p></td><td><p>❌</p></td><td><p>❌</p></td><td><p>✅ Skill 自创建</p></td><td><p>❌</p></td></tr></table><div class="fs-callout" style="background:#fff3bf;border-left-color:#c9cdd4"><div class="fs-callout-e">💡</div><div class="fs-callout-b"><p><strong>各家安全设计的共同点</strong>：无论定义方式多不同，所有系统都通过<strong>工具白名单</strong>控制子 Agent 权限，并且子 Agent <strong>永远拿不到 delegation 工具</strong>（Claude Code 硬编码剥夺 Agent tool，opencode 剥夺 Task tool，Hermes leaf 剥夺 delegate_task）。这是多 Agent 递归防御的业界共识。</p></div></div><hr><h2 id="sec-28">五、选型一句话</h2><div class="fs-callout" style="background:#d0ebff;border-left-color:#c9cdd4"><div class="fs-callout-e">💡</div><div class="fs-callout-b"><ul><li><strong>严肃编码 + Anthropic 生态</strong> → Claude Code（worktree 隔离独门）</li></ul><ul><li><strong>开源 / 多模型 / 企业管控</strong> → opencode（client/server + 8 级配置）</li></ul><ul><li><strong>长期个人助手 / 自生长</strong> → Hermes Agent（skill 自创建 + RL 回流）</li></ul><ul><li><strong>多身份多 IM / 主动型 AI</strong> → OpenClaw（多 persona + bindings 路由）</li></ul><ul><li><strong>百级并行研究 / 数据构建</strong> → Kimi Swarm（PARL 模型级方案）</li></ul></div></div><p><strong>信息来源</strong>：OpenClaw docs / Hermes GitHub / Anthropic docs / opencode docs / Kimi K2.5 arXiv 2602.02276</p></div></article></div></main>
 </div>
-<script src="../assets/app.js?v=1795949374"></script>
+<script src="../assets/app.js?v=1795969125"></script>
 <script src="../assets/search.js?v=1793900983"></script>
 <script src="../assets/scifi.js" defer></script>
 <script src="../assets/article-lightbox.js?v=1795502341"></script><script src="../assets/board-viewer.js?v=1795669802"></script>
