@@ -10,6 +10,7 @@
 <meta name="theme-color" content="#ffffff">
 <title>MiClaw🦞 多群聊记忆架构实践 · DragonHuge · 知识花园</title>
 <link rel="stylesheet" href="../assets/style.css?v=1795365815">
+<link rel="stylesheet" href="../assets/scifi.css">
 </head>
 <body>
 
@@ -21,6 +22,7 @@
     <a class="brand" href="../index.html">
       <span class="brand-name">DragonHuge</span><span class="brand-sub">知识花园</span>
     </a>
+    <nav class="topnav" aria-label="主导航"><a class="" href="../index.html">首页</a><a class="on" href="../writing/index.html">知识体系</a><a class="" href="../qa/index.html">问答</a><a class="" href="../ext/index.html">外部沉淀</a><a class="" href="../deals/index.html">羊毛</a><a class="" href="../requirements/index.html">需求</a><a class="" href="../aihot.html">AI 热点</a></nav>
     <button class="mode-switch" id="modeSwitch" type="button" title="切换到 App 版">App 版</button>
     <a class="search-m" href="../search.html" aria-label="搜索"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></a>
     <div class="searchbox">
@@ -174,8 +176,9 @@ MEMORY.md                          ← 总索引 + 路由表（启动必读）
 | CR 数据群 | oc_ccc | CR 周报 | 0 14 * * 5 | 暂停 |
 </code></pre><p>龙哥在 Hub 群说「给所有运营群推一次日报」，龙虾遍历注册表，逐个推送。说「暂停 CR 数据群」，龙虾更新状态列。</p><hr><h2 id="sec-28">七、踩过的坑：</h2><p>以下都是真实翻车记录。每个坑至少浪费了 30 分钟排查时间。</p><h3 id="sec-29">坑 1：config.patch 的群配置覆盖问题</h3><p><code>gateway config.patch</code> 写 <code>groups</code> 字段时，是<strong>整体覆盖</strong>而不是增量更新。如果你只写了新群的配置，所有已有群的配置会被清空。</p><p><strong>正确做法：</strong> 先读取当前 config，把已有群配置全部带上，再加新群的配置一起写入。</p><h3 id="sec-30">坑 2：飞书不推送「机器人入群」事件</h3><p>龙虾没法知道自己被拉进了新群。飞书的事件机制不覆盖这个场景。</p><p><strong>解决方案：</strong> 两条路径兜底——收到未知 chat_id 的消息时自动触发新群接入，或者龙哥私聊告知。</p><h3 id="sec-31">坑 3：私密群的 requireMention 配置</h3><p>私密群（只有龙哥和龙虾）如果设了 <code>requireMention: true</code>，龙哥每条消息都得 @同事，体验极差。</p><p><strong>解决方案：</strong> 新群接入流程中，检测到 <code>user_count=1 &amp;&amp; bot_count=1</code> 时自动设为 <code>requireMention: false</code>。</p><h3 id="sec-32">坑 4：路由表格式升级时漏改列名</h3><p>路由表格式变更时，如果新增了列但 MEMORY.md 里的表头没同步更新，龙虾解析路由表时列对不上，功能全部失效。</p><p><strong>教训：</strong> 路由表格式变更必须同步更新解析逻辑。最好在变更后立刻跑一次数据一致性校验。</p><h2 id="sec-33">八、关联 Skill</h2><p>本架构的两个通用 Skill：</p><table><tr><th><p>Skill</p></th><th><p>触发场景</p></th><th><p>说明</p></th></tr><tr><td><p><code>multi-group-memory</code></p></td><td><p>多群管理、群路由、记忆架构相关</p></td><td><p>架构主 Skill：五分类体系、钩子系统、工作流定义</p></td></tr><tr><td><p><code>group-onboard</code></p></td><td><p>收到未知 chat_id 的群消息 / 龙哥告知新建了群</p></td><td><p>新群接入自动化：查群信息→通知龙哥→更新多维表格→更新路由表→创建记忆文件→更新 config</p></td></tr></table></div></article></div></main>
 </div>
-<script src="../assets/app.js?v=1795449805"></script>
+<script src="../assets/app.js?v=1795949374"></script>
 <script src="../assets/search.js?v=1793900983"></script>
+<script src="../assets/scifi.js" defer></script>
 <script src="../assets/article-lightbox.js?v=1795502341"></script><script src="../assets/board-viewer.js?v=1795669802"></script>
 </body>
 </html>
