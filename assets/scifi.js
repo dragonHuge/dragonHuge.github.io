@@ -43,6 +43,41 @@
     });
   });
 
+
+  /* ---- 4. 明暗主题切换（2026-11-30） ---- */
+  (function () {
+    var KEY = "dh-theme";
+    var root = document.documentElement;
+    function apply(t) {
+      root.setAttribute("data-theme", t);
+      var link = document.getElementById("themeDark");
+      if (link) link.disabled = (t !== "dark");
+      var b = document.getElementById("themeBtn");
+      if (b) {
+        b.textContent = t === "dark" ? "☀" : "☾";
+        b.setAttribute("aria-label", t === "dark" ? "切换到浅色" : "切换到深色");
+        b.title = b.getAttribute("aria-label");
+      }
+    }
+    var saved = null;
+    try { saved = localStorage.getItem(KEY); } catch (e) {}
+    apply(saved === "dark" ? "dark" : "light");
+    window.__setTheme = function (t) {
+      try { localStorage.setItem(KEY, t); } catch (e) {}
+      apply(t);
+    };
+    var bind = function () {
+      var b = document.getElementById("themeBtn");
+      if (!b || b.getAttribute("data-bound")) return;
+      b.setAttribute("data-bound", "1");
+      b.addEventListener("click", function () {
+        window.__setTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+      });
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bind);
+    else bind();
+  })();
+
   /* ---- 3. 回到顶部 ---- */
   var top = document.createElement("button");
   top.className = "scifi-top";

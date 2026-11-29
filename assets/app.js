@@ -148,33 +148,23 @@
   var ms = document.getElementById("modeSwitch");
   if (!ms) return;
   ms.addEventListener("click", function () {
-    try { localStorage.setItem("dh-style", "app"); localStorage.removeItem("dh-web-until"); } catch (e) {}
+    try { localStorage.removeItem("dh-web-until"); } catch (e) {}
     location.href = "/app/";
   });
 })();
 
-/* 手机 / App 壳默认进入 App 版（2026-11-24 修复：不再被旧 dh-style 永久锁在网站版）
-   - ?web=1 显式进入网站版，并给 2 小时网站版窗口
-   - 任何情况下打开 /app/ 都会清除网站版窗口
-   - 带 ?d=YYYYMMDD 参数，避开 WebView 对旧 App 页的强缓存 */
+/* 只有「真的在 App 壳里」才进 App 版；网页端（含手机浏览器、窄窗口）固定网页版。
+   2026-11-30 修复：原先 innerWidth<820 或手机 UA 就把首页顶到 /app/，
+   导致网页端进主页/点目录被「乱跳」到 App 版。 */
 (function () {
-  var p = location.pathname;
-  if (p === "/app" || p.indexOf("/app/") === 0) {
-    try { localStorage.removeItem("dh-web-until"); } catch (e) {}
-    return;
-  }
-  if (p !== "/" && p !== "/index.html") return;
-  if ((location.search || "").indexOf("web=1") >= 0) {
-    try { localStorage.setItem("dh-web-until", Date.now() + 2 * 3600 * 1000); } catch (e) {}
-    return;
-  }
-  var until = 0;
-  try { until = +(localStorage.getItem("dh-web-until") || 0); } catch (e) {}
-  if (until > Date.now()) return;
   var inApp = !!window.Capacitor;
-  var mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || window.innerWidth < 820;
-  if (!inApp && !mobile) return;
-  try { localStorage.setItem("dh-style", "app"); } catch (e) {}
+  if (!inApp) {
+    try { localStorage.removeItem("dh-style"); } catch (e) {}
+    return;
+  }
+  var p = location.pathname;
+  if (p === "/app" || p.indexOf("/app/") === 0) return;
+  if (p !== "/" && p !== "/index.html") return;
   var d = new Date().toISOString().slice(0, 10).replace(/-/g, "");
   location.replace("/app/?d=" + d);
 })();
@@ -182,7 +172,7 @@
 
 /* 站内页面在 App 内自动切换为 App 布局（app-mode-auto） */
 (function () {
-  var inApp = !!window.Capacitor || localStorage.getItem("dh-style") === "app";
+  var inApp = !!window.Capacitor;
   if (!inApp) return;
   if (location.pathname.indexOf("/app") === 0) return;
   if (document.body.classList.contains("app-mode")) return;
