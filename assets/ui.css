@@ -156,3 +156,35 @@
   display:none;place-items:center;cursor:pointer;color:var(--accent);
   background:var(--panel);border:1px solid var(--line);box-shadow:0 6px 20px -10px rgba(0,0,0,.4)}
 .scifi-top.show{display:grid}
+
+/* ---- 文章页三栏：左=站点目录，中=正文，右=本篇目录（2026-11-30） ----
+   参考 JavaGuide：右侧 TOC 只放 h2/h3，吸顶跟随，不挤正文。 */
+@media (min-width: 1260px){
+  .content.art-page.with-toc{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 208px;
+    align-items:start;
+    justify-content:center;
+    gap:34px;
+    max-width:1080px;
+    margin:0 auto;
+    padding-left:24px;
+    padding-right:24px;
+  }
+  .content.art-page.with-toc > .art-col{
+    grid-column:1;grid-row:1;min-width:0;max-width:760px;margin:0;
+  }
+  .content.art-page.with-toc > .toc-wrap{
+    grid-column:2;grid-row:1;
+    display:block;
+    position:sticky;
+    top:calc(var(--topbar-h) + 18px);
+    align-self:start;
+    max-height:calc(100vh - var(--topbar-h) - 36px);
+    overflow-y:auto;
+    margin:0;
+    padding:2px 0 2px 2px;
+  }
+  .toc-wrap .toc{position:static}
+  .toc-list{max-height:none}
+}
