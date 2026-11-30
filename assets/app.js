@@ -158,6 +158,7 @@
       if (nav && nav.querySelector("a")) sessionStorage.setItem(KEY, nav.outerHTML);
     } catch (e) {}
   }
+  window.dhSidebarKeep = { store: store, restore: restore };
   function restore() {
     try {
       var sb = document.querySelector("#sidebar .primary-nav");
@@ -177,6 +178,8 @@
   }
   store();
   restore();
+  // 供 router 在局部刷新后重跑
+  document.addEventListener("dh:route", function () { store(); restore(); });
 })();
 
 (function () {
