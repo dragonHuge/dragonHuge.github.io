@@ -81,7 +81,7 @@
                                        ▼
                                Service / Mapper / Holo / Redis（既有事务边界）</code></pre>
 <h3 id="2-核心设计决策-5-条-都直接对应踩坑点">2. 核心设计决策（5 条，都直接对应踩坑点）</h3>
-<table><thead><tr><th>#</th><th>决策</th><th>否决方案</th><th>否决原因</th></tr></thead><tbody><tr><td>-</td><td>-</td><td>-</td><td>-</td></tr><tr><td>1</td><td>显式 <code>@McpTool</code> 白名单暴露</td><td>自动暴露所有 POST/PUT/DELETE</td><td>写接口风险高，<strong>自动暴露 = 内部接口裸奔</strong></td></tr><tr><td>2</td><td>扩展现有 Provider，不新建 MCP 专用 Controller</td><td>新建一套 MCP 专用工具类</td><td>复制业务调用 → 长期与后台行为分叉</td></tr><tr><td>3</td><td>同时支持 <code>@RequestParam</code> 和 <code>@RequestBody</code></td><td>强制把请求体序列化成字符串</td><td>类型校验弱、调用体验差、复杂 DTO 无法表达</td></tr><tr><td>4</td><td>工具名 snake_case + 动词前缀（<code>create_/update_/delete_/enable_/disable_</code>）</td><td>复用 HTTP 路径</td><td>路径名可读性差、不符合 MCP 工具命名约定</td></tr><tr><td>5</td><td>复用 Service 事务/校验边界，Provider 只做协议适配</td><td>在 Provider 补业务校验</td><td>协议层变业务层 → 违反分层</td></tr></tbody></table>
+<table><thead><tr><th>#</th><th>决策</th><th>否决方案</th><th>否决原因</th></tr></thead><tbody><tr><td>1</td><td>显式 <code>@McpTool</code> 白名单暴露</td><td>自动暴露所有 POST/PUT/DELETE</td><td>写接口风险高，<strong>自动暴露 = 内部接口裸奔</strong></td></tr><tr><td>2</td><td>扩展现有 Provider，不新建 MCP 专用 Controller</td><td>新建一套 MCP 专用工具类</td><td>复制业务调用 → 长期与后台行为分叉</td></tr><tr><td>3</td><td>同时支持 <code>@RequestParam</code> 和 <code>@RequestBody</code></td><td>强制把请求体序列化成字符串</td><td>类型校验弱、调用体验差、复杂 DTO 无法表达</td></tr><tr><td>4</td><td>工具名 snake_case + 动词前缀（<code>create_/update_/delete_/enable_/disable_</code>）</td><td>复用 HTTP 路径</td><td>路径名可读性差、不符合 MCP 工具命名约定</td></tr><tr><td>5</td><td>复用 Service 事务/校验边界，Provider 只做协议适配</td><td>在 Provider 补业务校验</td><td>协议层变业务层 → 违反分层</td></tr></tbody></table>
 <h2 id="三-核心技术点-带源码定位">三、核心技术点（带源码定位）</h2>
 <h3 id="1-双注解扫描-RestController-McpTool">1. 双注解扫描（<code>@RestController</code> + <code>@McpTool</code>）</h3>
 <ul><li><code>applicationContext.getBeansWithAnnotation(RestController.class)</code> 拿到所有 Controller bean</li><li>遍历 <code>clazz.getDeclaredMethods()</code>，只注册同时具备 <code>@McpTool</code><strong>和</strong>任一 Spring 映射注解的方法</li><li>关键文件：<code>McpSpringToolProvider.java:51-69</code></li></ul>
@@ -171,7 +171,7 @@ return r;</code></pre>
 <hr>
 <h2 id="五-改了哪些文件-按层次分组">五、改了哪些文件（按层次分组）</h2>
 <h3 id="协议适配层-核心扩展">🧩 协议适配层（核心扩展）</h3>
-<table><thead><tr><th>文件</th><th>改动</th></tr></thead><tbody><tr><td>-</td><td>-</td></tr><tr><td><code>McpSpringToolProvider.java</code></td><td>+59 行扩展 <code>@RequestBody</code> 支持、schema DTO 展平、JSON 字符串预处理、类型映射补全</td></tr><tr><td><code>annotation/McpTool.java</code></td><td>注释更新："仅 GET" → "支持 GET/POST/PUT/DELETE"</td></tr></tbody></table>
+<table><thead><tr><th>文件</th><th>改动</th></tr></thead><tbody><tr><td><code>McpSpringToolProvider.java</code></td><td>+59 行扩展 <code>@RequestBody</code> 支持、schema DTO 展平、JSON 字符串预处理、类型映射补全</td></tr><tr><td><code>annotation/McpTool.java</code></td><td>注释更新："仅 GET" → "支持 GET/POST/PUT/DELETE"</td></tr></tbody></table>
 <h3 id="Controller-标注-业务暴露层">🧩 Controller 标注（业务暴露层）</h3>
 <p>新增/补充 <code>@McpTool</code> 的 Controller（<code>b81ae0d</code> 一次性提交 14 个）：</p>
 <pre><code>配置类:
@@ -194,7 +194,7 @@ return r;</code></pre>
 <p>明确<strong>未开放</strong><code>@McpTool</code>：</p>
 <ul><li>规则上线 / 规则发布 / 上线审批 类接口（design.md 明确排除，tasks.md 2.7 验证）</li></ul>
 <h3 id="测试层">🧩 测试层</h3>
-<table><thead><tr><th>文件</th><th>改动</th></tr></thead><tbody><tr><td>-</td><td>-</td></tr><tr><td><code>McpSpringToolProviderTest.java</code></td><td>+130 行：写接口注册、未标注不注册、<code>@RequestBody</code> 转换、schema 含 DTO 字段、读写兼容性</td></tr><tr><td><code>McpAuditLogTest.java</code></td><td>+60 行：写成功审计、写失败审计（异常路径）</td></tr></tbody></table>
+<table><thead><tr><th>文件</th><th>改动</th></tr></thead><tbody><tr><td><code>McpSpringToolProviderTest.java</code></td><td>+130 行：写接口注册、未标注不注册、<code>@RequestBody</code> 转换、schema 含 DTO 字段、读写兼容性</td></tr><tr><td><code>McpAuditLogTest.java</code></td><td>+60 行：写成功审计、写失败审计（异常路径）</td></tr></tbody></table>
 <h3 id="OpenSpec-流程产物">🧩 OpenSpec 流程产物</h3>
 <pre><code>openspec/changes/support-mcp-write-apis/
   proposal.md                              # Why / What
@@ -245,15 +245,15 @@ openspec/specs/mcp-tool-registry/spec.md</code></pre>
 <hr>
 <h2 id="附录-A-部署级踩坑-Streamable-HTTP-多副本下的握手-404">附录 A：部署级踩坑 —— Streamable HTTP 多副本下的握手 404</h2>
 <blockquote><p>这是代码层之外的另一类生产级坑：代码全对，curl 也能 200，但 MCP 客户端就是连不上。  原因藏在<strong>"应用层有状态 + 基础设施层无粘性"的错配里。</strong></p></blockquote>
-<p>&lt;callout emoji="💡"&gt; <strong>一句话总结：</strong> MCP Streamable HTTP 的 <strong>STREAMABLE（有状态）</strong>工作模式，服务端给每个客户端分配 <code>Mcp-Session-Id</code>，session 状态保存在该实例的内存里。后续所有请求<strong>必须回到同一个进程</strong>才能找到 session。 而MCP Server服务上线后，<strong>从单实例扩展到多实例</strong>（多容器部署）时，由于<strong>负载均衡</strong>(如 Nginx / 内部网关（如 Nginx / 自研网关，无 sticky）)，每次请求都会被Nginx随机分配给1个线上实例，<strong>无法保证多次请求精准回到同一个进程</strong>。 <strong>这就会导致 “看起来通了一半的尴尬情况”</strong> —— initialize连通(curl 200)，但真实MCP请求无法抵达(404)。 <strong>解决方案：</strong> 将MCP Streamable HTTP的工作模式改为 <strong>STREAMABLE_STATELESS（无状态）。无状态模式下，服务端根本不再依赖 sessionId 找上下文</strong>：</p>
+<div class="callout"><span class="ce">💡</span><div class="cb"><p><strong>一句话总结：</strong> MCP Streamable HTTP 的 <strong>STREAMABLE（有状态）</strong>工作模式，服务端给每个客户端分配 <code>Mcp-Session-Id</code>，session 状态保存在该实例的内存里。后续所有请求<strong>必须回到同一个进程</strong>才能找到 session。 而MCP Server服务上线后，<strong>从单实例扩展到多实例</strong>（多容器部署）时，由于<strong>负载均衡</strong>（如 Nginx / 自研网关，无 sticky），每次请求都会被Nginx随机分配给1个线上实例，<strong>无法保证多次请求精准回到同一个进程</strong>。 <strong>这就会导致 “看起来通了一半的尴尬情况”</strong> —— initialize连通(curl 200)，但真实MCP请求无法抵达(404)。 <strong>解决方案：</strong> 将MCP Streamable HTTP的工作模式改为 <strong>STREAMABLE_STATELESS（无状态）。无状态模式下，服务端根本不再依赖 sessionId 找上下文</strong>：</p>
 <ul><li>每个 JSON-RPC 请求都自带完整入参</li><li><code>initialize</code> 和后续 call 之间没有内存级关联</li><li>任何 pod 都能独立处理任何请求 → 网关怎么打散都不影响正确性</li></ul>
-<p><code>notifications/initialized</code> 在无状态模式下要么直接 200/204，要么被忽略，不会再因为"找不到 session"而 404，握手就能跑完。 &lt;/callout&gt;</p>
+<p><code>notifications/initialized</code> 在无状态模式下要么直接 200/204，要么被忽略，不会再因为"找不到 session"而 404，握手就能跑完。</p></div></div>
 <h3 id="1-现象-Symptom">1. 现象（Symptom）</h3>
 <pre><code>risk-mcp: https://mcp.example.internal/mcp/risk/mcp (HTTP) - ✗ Failed to connect</code></pre>
 <p>但是直接 <code>curl</code> 打 <code>initialize</code> 是 200，业务 token、网络、URL 都正常 —— <strong>看起来"通了一半"。</strong></p>
 <h3 id="2-诊断证据">2. 诊断证据</h3>
 <p>按 MCP Streamable HTTP spec 完整跑一遍三步握手：</p>
-<table><thead><tr><th>#</th><th>请求</th><th>结果</th><th>x-proxy-node（MonKing 网关返回的后端节点 ID）</th></tr></thead><tbody><tr><td>-</td><td>-</td><td>-</td><td>-</td></tr><tr><td><strong>1</strong></td><td><strong><code>initialize</code></strong></td><td><strong>200 ✓，下发 <code>Mcp-Session-Id: c53a446b...</code></strong></td><td><strong>F9E7E168E1157F1D</strong></td></tr><tr><td>2</td><td><code>notifications/initialized</code>（带上面的 sessionId）</td><td><strong>404 ✗ Session not found: c53a446b...</strong></td><td>F96A40989A462E15</td></tr><tr><td>3</td><td><code>tools/list</code>（带 sessionId）</td><td>200 ✓（但跑到了又一个节点）</td><td>F96A40989A462E15</td></tr></tbody></table>
+<table><thead><tr><th>#</th><th>请求</th><th>结果</th><th>x-proxy-node（MonKing 网关返回的后端节点 ID）</th></tr></thead><tbody><tr><td><strong>1</strong></td><td><strong><code>initialize</code></strong></td><td><strong>200 ✓，下发 <code>Mcp-Session-Id: c53a446b...</code></strong></td><td><strong>F9E7E168E1157F1D</strong></td></tr><tr><td>2</td><td><code>notifications/initialized</code>（带上面的 sessionId）</td><td><strong>404 ✗ Session not found: c53a446b...</strong></td><td>F96A40989A462E15</td></tr><tr><td>3</td><td><code>tools/list</code>（带 sessionId）</td><td>200 ✓（但跑到了又一个节点）</td><td>F96A40989A462E15</td></tr></tbody></table>
 <p><strong>关键观察：每次请求的 <code>x-proxy-node</code> 都不一样。</strong></p>
 <h3 id="3-根因-Root-Cause">3. 根因（Root Cause）</h3>
 <h4 id="3-1-MCP-Streamable-HTTP-的两种工作模式">3.1 MCP Streamable HTTP 的两种工作模式</h4>
@@ -281,11 +281,11 @@ openspec/specs/mcp-tool-registry/spec.md</code></pre>
 <ul><li>每个 JSON-RPC 请求都自带完整入参</li><li><code>initialize</code> 和后续 call 之间没有内存级关联</li><li>任何 pod 都能独立处理任何请求 → 网关怎么打散都不影响正确性</li></ul>
 <p><code>notifications/initialized</code> 在无状态模式下要么直接 200/204，要么被忽略，不会再因为"找不到 session"而 404，握手就能跑完。</p>
 <h4 id="4-2-修复链路对比">4.2 修复链路对比</h4>
-<table><thead><tr><th>层级</th><th>修复前</th><th>修复后</th></tr></thead><tbody><tr><td>-</td><td>-</td><td>-</td></tr><tr><td>MCP 客户端</td><td>按 spec 发 sessionId</td><td>一样（无影响）</td></tr><tr><td>网关</td><td>无 sticky</td><td><strong>无 sticky（没改）</strong></td></tr><tr><td>服务端</td><td>有状态，session 在 pod 内存</td><td><strong>无状态，不存 session</strong></td></tr><tr><td>多副本一致性</td><td>❌ 失败</td><td>✅ 通过</td></tr></tbody></table>
+<table><thead><tr><th>层级</th><th>修复前</th><th>修复后</th></tr></thead><tbody><tr><td>MCP 客户端</td><td>按 spec 发 sessionId</td><td>一样（无影响）</td></tr><tr><td>网关</td><td>无 sticky</td><td><strong>无 sticky（没改）</strong></td></tr><tr><td>服务端</td><td>有状态，session 在 pod 内存</td><td><strong>无状态，不存 session</strong></td></tr><tr><td>多副本一致性</td><td>❌ 失败</td><td>✅ 通过</td></tr></tbody></table>
 <p><strong>注意网关侧没动 —— 修的是应用层，把"对基础设施的隐式假设（粘性路由）"消除了。这是更稳的修法。</strong></p>
 <h3 id="5-取舍-Trade-offs">5. 取舍（Trade-offs）</h3>
 <p>切到 <code>STREAMABLE_STATELESS</code> 不是没代价：</p>
-<table><thead><tr><th>能力</th><th>有状态模式：<strong>STREAMABLE</strong></th><th>无状态模式：<strong>STREAMABLE_STATELESS</strong></th></tr></thead><tbody><tr><td>-</td><td>-</td><td>-</td></tr><tr><td><code>tools/list</code>、<code>tools/call</code> 等纯 RPC</td><td>✓</td><td>✓</td></tr><tr><td>服务器主动推送（<code>notifications/*</code> from server）</td><td>✓（通过持久 SSE 流）</td><td><strong>✗ 或受限</strong></td></tr><tr><td><code>resources/subscribe</code> 订阅资源变更</td><td>✓</td><td>✗</td></tr><tr><td>长任务的进度回调</td><td>✓</td><td>✗</td></tr><tr><td>LLM sampling 反向请求</td><td>✓</td><td>✗</td></tr><tr><td>需要跨调用记忆的工具状态</td><td>✓</td><td>必须落外部存储（Redis/DB）</td></tr></tbody></table>
+<table><thead><tr><th>能力</th><th>有状态模式：<strong>STREAMABLE</strong></th><th>无状态模式：<strong>STREAMABLE_STATELESS</strong></th></tr></thead><tbody><tr><td><code>tools/list</code>、<code>tools/call</code> 等纯 RPC</td><td>✓</td><td>✓</td></tr><tr><td>服务器主动推送（<code>notifications/*</code> from server）</td><td>✓（通过持久 SSE 流）</td><td><strong>✗ 或受限</strong></td></tr><tr><td><code>resources/subscribe</code> 订阅资源变更</td><td>✓</td><td>✗</td></tr><tr><td>长任务的进度回调</td><td>✓</td><td>✗</td></tr><tr><td>LLM sampling 反向请求</td><td>✓</td><td>✗</td></tr><tr><td>需要跨调用记忆的工具状态</td><td>✓</td><td>必须落外部存储（Redis/DB）</td></tr></tbody></table>
 <p>幸运的是 risk-mcp 暴露的是一批纯 CRUD 风格的工具（<code>list_*</code> / <code>get_*</code> / <code>save_*</code> / <code>query_*</code>），全部是请求-响应一次完事，没有用到订阅/推送，所以无状态化对功能 <strong>0 影响</strong>。</p>
 <h3 id="6-长期建议">6. 长期建议</h3>
 <p>如果以后要恢复有状态能力（比如做 resource subscription），有几个选项：</p>
@@ -317,7 +317,7 @@ mcp__risk-mcp__get_event_by_type()  → {}</code></pre>
 <p>但 <code>claude mcp list</code> 显示 <strong>✓ Connected</strong>，Python MCP SDK 直连 server 也能拿到完整数据。<strong>只有 Claude Code 这一类 client 看到空。</strong></p>
 <h3 id="2-诊断证据-1">2. 诊断证据</h3>
 <p>直接抓 ToolResult 的字段层（5 个不同性质工具一致）：</p>
-<table><thead><tr><th>调用</th><th>structuredContent</th><th>content[0].text 字节数</th><th>数据真实存在？</th></tr></thead><tbody><tr><td>-</td><td>-</td><td>-</td><td>-</td></tr><tr><td>list_event_inner_fields</td><td>{} ❌</td><td>114</td><td>✅</td></tr><tr><td>list_apps</td><td>{} ❌</td><td>2354</td><td>✅</td></tr><tr><td>get_event_by_type</td><td>{} ❌</td><td>239</td><td>✅</td></tr><tr><td>list_event_fields</td><td>{} ❌</td><td>12234</td><td>✅</td></tr><tr><td>list_dict_tables</td><td>{} ❌</td><td>3844</td><td>✅</td></tr></tbody></table>
+<table><thead><tr><th>调用</th><th>structuredContent</th><th>content[0].text 字节数</th><th>数据真实存在？</th></tr></thead><tbody><tr><td>list_event_inner_fields</td><td>{} ❌</td><td>114</td><td>✅</td></tr><tr><td>list_apps</td><td>{} ❌</td><td>2354</td><td>✅</td></tr><tr><td>get_event_by_type</td><td>{} ❌</td><td>239</td><td>✅</td></tr><tr><td>list_event_fields</td><td>{} ❌</td><td>12234</td><td>✅</td></tr><tr><td>list_dict_tables</td><td>{} ❌</td><td>3844</td><td>✅</td></tr></tbody></table>
 <p>server <code>initialize</code> 响应：<code>protocolVersion = 2025-06-18</code>、<code>serverInfo.name = risk_tools / version = 1.0.0</code></p>
 <p>→ server 已经<strong>声称</strong>支持 2025-06-18 spec，但实际只填了一半字段。</p>
 <h3 id="3-根因-Root-Cause-1">3. 根因（Root Cause）</h3>
@@ -391,7 +391,7 @@ void invoke_listEvents_StructuredContentNonEmpty() {
 }</code></pre>
 <h3 id="5-取舍-Trade-offs-1">5. 取舍（Trade-offs）</h3>
 <p>升级到双写不是没代价：</p>
-<table><thead><tr><th>维度</th><th>单写 content（现状）</th><th>双写 content + structuredContent</th></tr></thead><tbody><tr><td>-</td><td>-</td><td>-</td></tr><tr><td>老客户端兼容（mcp-inspector v1 / 早期 Cursor）</td><td>✓</td><td>✓</td></tr><tr><td>新客户端兼容（Claude Code 当前版本）</td><td>✗（拿 <code>{}</code>）</td><td>✓</td></tr><tr><td>网络包体积</td><td>小</td><td>翻倍（数据冗余）</td></tr><tr><td>schema 定义工作量</td><td>0</td><td>每个工具加 outputSchema</td></tr><tr><td>spec 合规度</td><td>半合规</td><td>全合规</td></tr></tbody></table>
+<table><thead><tr><th>维度</th><th>单写 content（现状）</th><th>双写 content + structuredContent</th></tr></thead><tbody><tr><td>老客户端兼容（mcp-inspector v1 / 早期 Cursor）</td><td>✓</td><td>✓</td></tr><tr><td>新客户端兼容（Claude Code 当前版本）</td><td>✗（拿 <code>{}</code>）</td><td>✓</td></tr><tr><td>网络包体积</td><td>小</td><td>翻倍（数据冗余）</td></tr><tr><td>schema 定义工作量</td><td>0</td><td>每个工具加 outputSchema</td></tr><tr><td>spec 合规度</td><td>半合规</td><td>全合规</td></tr></tbody></table>
 <p>体积翻倍这一点对 list_event_fields（12KB）这类大返回有 latency 影响，但对 LLM 调用频率（每秒最多几次）完全可接受。</p>
 <h3 id="6-上线-checklist-沉淀">6. 上线 checklist 沉淀</h3>
 <blockquote><p><strong>每次升级 protocolVersion 声明值，必须同步审计 ToolResult / Tool / Notification 等所有 spec 类型的字段变化 —— 这是最容易"声称支持但实际半合规"的检测点。</strong></p></blockquote>
@@ -415,9 +415,8 @@ void invoke_listEvents_StructuredContentNonEmpty() {
 <blockquote><p>发现链路：2026-05-19 用 risk-mcp 跑恶意团伙挖掘 demo 时主对话拿 <code>{}</code> → 用 Python SDK 直连验证 server 真返回 ✅ → 抓 ToolResult 字段层定位到 structuredContent 空 → 复盘成文。</p></blockquote>
 <h3 id="9-补充-opencode-对比-wire-level-验证-修正归因">9. 补充：opencode 对比 + wire-level 验证 + 修正归因</h3>
 <blockquote><p>本节是附录 B 写完后的<strong>诊断深化</strong>：用 opencode 反向对比触发 wire 级抓包，发现之前归因有偏，最优修复方案需要降级为"省略空字段"而不是"双写"。后写的修正放在末尾，不动前文，避免读者看不到推导路径。</p></blockquote>
-<p>&lt;callout emoji="💡"&gt; Solon MCP framework 在没声明 outputSchema 的工具上仍然输出了空 <code>structuredContent: {}</code> 字段（spec 不允许的状态）； opencode 看到空就回退读 content，Claude Code 看到字段存在就严格信任 → 拿到 <code>{}</code>。 Root cause 在 server framework 的字段输出策略，client 行为差异只是触发器。 修复路径修正：<strong>短期 A（framework 层省略空字段）&gt; 长期 C（按工具声明 outputSchema）&gt; 不再推荐 B（双写冗余）</strong>。</p>
-<blockquote><p>修正链路：opencode 反例 → 推翻"server 半合规"假设 → wire 抓包确认 structuredContent 真填空 + 非标 error 字段 → 翻 spec 原文确认"空 structuredContent + 有 content"非合法状态 → 修复方案从双写降级为省略空字段。</p></blockquote>
-<p>&lt;/callout&gt;</p>
+<div class="callout"><span class="ce">💡</span><div class="cb"><p>Solon MCP framework 在没声明 outputSchema 的工具上仍然输出了空 <code>structuredContent: {}</code> 字段（spec 不允许的状态）； opencode 看到空就回退读 content，Claude Code 看到字段存在就严格信任 → 拿到 <code>{}</code>。 Root cause 在 server framework 的字段输出策略，client 行为差异只是触发器。 修复路径修正：<strong>短期 A（framework 层省略空字段）&gt; 长期 C（按工具声明 outputSchema）&gt; 不再推荐 B（双写冗余）</strong>。</p>
+<blockquote><p>修正链路：opencode 反例 → 推翻"server 半合规"假设 → wire 抓包确认 structuredContent 真填空 + 非标 error 字段 → 翻 spec 原文确认"空 structuredContent + 有 content"非合法状态 → 修复方案从双写降级为省略空字段。</p></blockquote></div></div>
 <h4 id="9-1-反向触发-opencode-没问题-排除-协议升级-server-没跟上-假设">9.1 反向触发：opencode 没问题 → 排除"协议升级 server 没跟上"假设</h4>
 <p>同一个 risk-mcp server，<strong>opencode 客户端调用工具能拿到完整数据</strong>，唯独 Claude Code 拿 <code>{}</code>。</p>
 <p>这一条直接推翻附录 B 第 3 节"server 升级了 protocolVersion 但没升级 ToolResult 构造"的归因 —— 如果 server 真的"半合规"，opencode 应该也拿不到。</p>
@@ -436,14 +435,14 @@ void invoke_listEvents_StructuredContentNonEmpty() {
 <ol><li><strong><code>structuredContent</code> 字段在 wire 上确实存在</strong>，值是空 <code>{}</code>，不是 missing —— Solon MCP framework 在不该填的时候主动填了空对象</li><li><strong><code>&quot;error&quot;: false</code></strong> 是非标字段 —— spec 用 <code>isError</code>（驼峰），framework 同时输出了 <code>error</code>（小写），属于多余字段</li></ol>
 <h4 id="9-3-spec-原文校正-原来-server-完全合规-的判断也是错的">9.3 spec 原文校正：原来"server 完全合规"的判断也是错的</h4>
 <p>按 spec 语义，server 输出 ToolResult 的合法状态只有两个：</p>
-<table><thead><tr><th>模式</th><th>structuredContent 字段</th><th>content 字段</th><th>适用</th></tr></thead><tbody><tr><td>-</td><td>-</td><td>-</td><td>-</td></tr><tr><td>Unstructured（默认）</td><td><strong>不输出</strong></td><td>必填</td><td>没声明 outputSchema 的工具</td></tr><tr><td>Structured</td><td>输出 + 数据非空</td><td>SHOULD 同时输出（向后兼容）</td><td>声明了 outputSchema 的工具</td></tr></tbody></table>
+<table><thead><tr><th>模式</th><th>structuredContent 字段</th><th>content 字段</th><th>适用</th></tr></thead><tbody><tr><td>Unstructured（默认）</td><td><strong>不输出</strong></td><td>必填</td><td>没声明 outputSchema 的工具</td></tr><tr><td>Structured</td><td>输出 + 数据非空</td><td>SHOULD 同时输出（向后兼容）</td><td>声明了 outputSchema 的工具</td></tr></tbody></table>
 <p><strong>spec 没有"输出空 structuredContent + 完整 content"这个合法状态。</strong> risk-mcp 的当前响应（空 <code>structuredContent: {}</code> + 完整 content）不符合任一模式 → server framework 实现 bug。</p>
 <h4 id="9-4-真正的两个客户端为什么行为不同">9.4 真正的两个客户端为什么行为不同</h4>
-<table><thead><tr><th>客户端</th><th>看到 <code>structuredContent: {}</code> + 有 content 时的行为</th><th>结果</th></tr></thead><tbody><tr><td>-</td><td>-</td><td>-</td></tr><tr><td><strong>opencode</strong></td><td><strong>检测到 structuredContent 为空 → 智能回退读 content[0].text</strong></td><td>✅ 拿到数据</td></tr><tr><td><strong>Claude Code</strong></td><td><strong>看到 structuredContent 字段存在（哪怕是空）→ 严格信任 server 输出，直接用</strong></td><td>❌ 拿到 <code>{}</code></td></tr></tbody></table>
+<table><thead><tr><th>客户端</th><th>看到 <code>structuredContent: {}</code> + 有 content 时的行为</th><th>结果</th></tr></thead><tbody><tr><td><strong>opencode</strong></td><td><strong>检测到 structuredContent 为空 → 智能回退读 content[0].text</strong></td><td>✅ 拿到数据</td></tr><tr><td><strong>Claude Code</strong></td><td><strong>看到 structuredContent 字段存在（哪怕是空）→ 严格信任 server 输出，直接用</strong></td><td>❌ 拿到 <code>{}</code></td></tr></tbody></table>
 <p>两边都<strong>不算 client bug</strong> —— spec 没明文规定"空 structuredContent + 非空 content 时怎么办"，<strong>client 只是兼容容忍度不同</strong>。但 root cause 仍在 server，因为 server 的响应根本不应该出现这个组合状态。</p>
 <h4 id="9-5-修正修复方案优先级">9.5 修正修复方案优先级</h4>
 <p>附录 B 第 4 节我推荐的是 "<strong>双写 content + structuredContent</strong>"。结合本节抓包发现，更精的修法是反过来：</p>
-<table><thead><tr><th>方案</th><th>含义</th><th>spec 合规</th><th>工作量</th><th>推荐度</th></tr></thead><tbody><tr><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td></tr><tr><td><strong>A. 没声明 outputSchema 就完全不输出 structuredContent 字段</strong></td><td>framework 序列化层加一行判断：<code>if (tool.outputSchema == null) skip structuredContent</code></td><td>✅ 严格合规</td><td>小</td><td>⭐ 短期首选</td></tr><tr><td><strong>B. 双写 structuredContent</strong>（附录 B §4.1 原方案）</td><td>每个工具填两遍数据</td><td>✅ 合规但冗余</td><td>大</td><td>长期可做</td></tr><tr><td><strong>C. 声明 outputSchema 真填 structuredContent</strong></td><td>完全 spec 化 + LLM 友好</td><td>✅ 最优</td><td>最大</td><td>长期最佳</td></tr></tbody></table>
+<table><thead><tr><th>方案</th><th>含义</th><th>spec 合规</th><th>工作量</th><th>推荐度</th></tr></thead><tbody><tr><td><strong>A. 没声明 outputSchema 就完全不输出 structuredContent 字段</strong></td><td>framework 序列化层加一行判断：<code>if (tool.outputSchema == null) skip structuredContent</code></td><td>✅ 严格合规</td><td>小</td><td>⭐ 短期首选</td></tr><tr><td><strong>B. 双写 structuredContent</strong>（附录 B §4.1 原方案）</td><td>每个工具填两遍数据</td><td>✅ 合规但冗余</td><td>大</td><td>长期可做</td></tr><tr><td><strong>C. 声明 outputSchema 真填 structuredContent</strong></td><td>完全 spec 化 + LLM 友好</td><td>✅ 最优</td><td>最大</td><td>长期最佳</td></tr></tbody></table>
 <p><strong>最小可上线 fix = A</strong>：在 <code>McpSpringToolProvider.invoke()</code> 序列化前判断当前工具有没有 outputSchema，没有就不写 structuredContent 字段，让 wire 响应从</p>
 <pre><code>{ &quot;content&quot;: [...], &quot;isError&quot;: false, &quot;structuredContent&quot;: {} }    ← Claude Code 卡这里</code></pre>
 <p>退化为</p>
@@ -453,9 +452,9 @@ void invoke_listEvents_StructuredContentNonEmpty() {
 <h2 id="附录-C-MCP-Lifecycle-三步握手-initialize-vs-notifications-initialized">附录 C：MCP Lifecycle 三步握手 —— <code>initialize</code> vs <code>notifications/initialized</code></h2>
 <blockquote><p>排查附录 A 时，"为什么第二步失败整个 MCP 就废？"是高频疑问。本节是协议入门补充，把这两个看着相似的请求拆清楚，便于团队/新人理解握手语义。</p></blockquote>
 <h3 id="1-两者本质区别">1. 两者本质区别</h3>
-<table><thead><tr><th>维度</th><th><code>initialize</code></th><th><code>notifications/initialized</code></th></tr></thead><tbody><tr><td>-</td><td>-</td><td>-</td></tr><tr><td><strong>JSON-RPC 类型</strong></td><td><strong>request</strong>（有 <code>id</code>，要 server 响应）</td><td><strong>notification</strong>（无 <code>id</code>，不要响应）</td></tr><tr><td><strong>方向</strong></td><td>client → server</td><td>client → server</td></tr><tr><td><strong>握手阶段</strong></td><td>第 1 步：开始协商</td><td>第 3 步：握手完成 ACK</td></tr><tr><td><strong>协议字段</strong></td><td>含 <code>id</code>、<code>params</code>（client 能力 + 协议版本 + clientInfo）</td><td>只有 <code>method</code>，无 <code>id</code>、<code>params</code> 可空</td></tr><tr><td><strong>server 必返</strong></td><td>回 <code>result</code>（含 server 能力 + protocolVersion + serverInfo + sessionId）</td><td>不回（fire-and-forget 通知，HTTP 200/204 即视为受理）</td></tr><tr><td><strong>语义作用</strong></td><td>双方协商协议版本 + 能力集 + 分配 session</td><td>client 告诉 server"我已收到你的 initialize 响应、处理完你的能力声明，准备好了"</td></tr></tbody></table>
+<table><thead><tr><th>维度</th><th><code>initialize</code></th><th><code>notifications/initialized</code></th></tr></thead><tbody><tr><td><strong>JSON-RPC 类型</strong></td><td><strong>request</strong>（有 <code>id</code>，要 server 响应）</td><td><strong>notification</strong>（无 <code>id</code>，不要响应）</td></tr><tr><td><strong>方向</strong></td><td>client → server</td><td>client → server</td></tr><tr><td><strong>握手阶段</strong></td><td>第 1 步：开始协商</td><td>第 3 步：握手完成 ACK</td></tr><tr><td><strong>协议字段</strong></td><td>含 <code>id</code>、<code>params</code>（client 能力 + 协议版本 + clientInfo）</td><td>只有 <code>method</code>，无 <code>id</code>、<code>params</code> 可空</td></tr><tr><td><strong>server 必返</strong></td><td>回 <code>result</code>（含 server 能力 + protocolVersion + serverInfo + sessionId）</td><td>不回（fire-and-forget 通知，HTTP 200/204 即视为受理）</td></tr><tr><td><strong>语义作用</strong></td><td>双方协商协议版本 + 能力集 + 分配 session</td><td>client 告诉 server"我已收到你的 initialize 响应、处理完你的能力声明，准备好了"</td></tr></tbody></table>
 <h3 id="2-类比-TCP-三次握手">2. 类比 TCP 三次握手</h3>
-<table><thead><tr><th>MCP</th><th>TCP 类比</th></tr></thead><tbody><tr><td>-</td><td>-</td></tr><tr><td><code>initialize</code></td><td>SYN</td></tr><tr><td><code>result</code>（initialize 响应）</td><td>SYN-ACK</td></tr><tr><td><code>notifications/initialized</code></td><td>ACK</td></tr></tbody></table>
+<table><thead><tr><th>MCP</th><th>TCP 类比</th></tr></thead><tbody><tr><td><code>initialize</code></td><td>SYN</td></tr><tr><td><code>result</code>（initialize 响应）</td><td>SYN-ACK</td></tr><tr><td><code>notifications/initialized</code></td><td>ACK</td></tr></tbody></table>
 <pre><code>client                                  server
   ── initialize (request) ───────────▶
   ◀──── result (含 sessionId) ────────
@@ -468,7 +467,7 @@ void invoke_listEvents_StructuredContentNonEmpty() {
 <ul><li>第 1 步 <code>initialize</code>：server 任一 pod 都能处理（无状态阶段）→ 200 ✅</li><li>第 2 步 <code>notifications/initialized</code>：必须落到第 1 步那个 pod 才能找到 session → 多副本无 sticky 时 404 ❌</li><li>第 3 步 <code>tools/list</code>：实现没强校验 session 存在（走无状态分支）→ 200 ✅（<strong>迷惑性最强</strong>）</li></ul>
 <p>curl 单测打 <code>initialize + tools/list</code> 都 200 → 假装通过 → 真实 MCP 客户端按 spec 走完整三步必卡在第二步。</p>
 <h3 id="6-工程影响-连回附录-A">6. 工程影响（连回附录 A）</h3>
-<table><thead><tr><th>现象</th><th>触发条件</th><th>视觉表现</th></tr></thead><tbody><tr><td>-</td><td>-</td><td>-</td></tr><tr><td><code>notifications/initialized</code> 404</td><td>多副本部署 + 网关无 sticky + 服务端 STREAMABLE 有状态模式</td><td>Claude Code / Cursor 等真实客户端：<code>Failed to connect</code></td></tr><tr><td><code>initialize + tools/list</code> 都 200</td><td>同上</td><td>curl 单测：看着完美</td></tr><tr><td>两者并存</td><td>同上</td><td>"通了一半的尴尬现象" —— 测试通过但生产失败</td></tr></tbody></table>
+<table><thead><tr><th>现象</th><th>触发条件</th><th>视觉表现</th></tr></thead><tbody><tr><td><code>notifications/initialized</code> 404</td><td>多副本部署 + 网关无 sticky + 服务端 STREAMABLE 有状态模式</td><td>Claude Code / Cursor 等真实客户端：<code>Failed to connect</code></td></tr><tr><td><code>initialize + tools/list</code> 都 200</td><td>同上</td><td>curl 单测：看着完美</td></tr><tr><td>两者并存</td><td>同上</td><td>"通了一半的尴尬现象" —— 测试通过但生产失败</td></tr></tbody></table>
 <p>→ 上线前<strong>必须用真实 MCP 客户端跑完整三步握手</strong>，不能只 curl <code>initialize + tools/list</code>。</p>
 <h3 id="7-一句话总结">7. 一句话总结</h3>
 <blockquote><p><strong><code>initialize</code> 是协商请求（要 server 响应能力 + 分配 session），<code>notifications/initialized</code> 是 client 发给 server 的握手完成 ACK（fire-and-forget），spec 强制要求 ACK 之后才能开正常请求 —— 跳过 ACK 或 ACK 失败 = 整个 MCP 握手作废，即使后续 RPC 单测能 200 也不算通。</strong></p></blockquote>
@@ -488,13 +487,13 @@ client                                client
                                           &quot;认人不认轮&quot;</code></pre>
 <h3 id="3-实现机制-按-key-做-hash">3. 实现机制（按 key 做 hash）</h3>
 <p>LB 按某个 key 做 consistent hash，同 key 的请求永远落同一 pod：</p>
-<table><thead><tr><th>实现方式</th><th>hash key</th><th>适用场景</th></tr></thead><tbody><tr><td>-</td><td>-</td><td>-</td></tr><tr><td><strong>基于 cookie</strong></td><td>LB 种 <code>JSESSIONID</code> 之类的 cookie，按 cookie 值 hash</td><td>Web 应用（浏览器自动管 cookie）</td></tr><tr><td><strong>基于 IP</strong></td><td>client source IP hash</td><td>内网服务 / 客户端 IP 稳定的场景</td></tr><tr><td><strong>基于 header</strong></td><td>自定义 header（如 <code>Mcp-Session-Id</code>）hash</td><td>协议自带 session 标识的场景（MCP 该用的）</td></tr></tbody></table>
+<table><thead><tr><th>实现方式</th><th>hash key</th><th>适用场景</th></tr></thead><tbody><tr><td><strong>基于 cookie</strong></td><td>LB 种 <code>JSESSIONID</code> 之类的 cookie，按 cookie 值 hash</td><td>Web 应用（浏览器自动管 cookie）</td></tr><tr><td><strong>基于 IP</strong></td><td>client source IP hash</td><td>内网服务 / 客户端 IP 稳定的场景</td></tr><tr><td><strong>基于 header</strong></td><td>自定义 header（如 <code>Mcp-Session-Id</code>）hash</td><td>协议自带 session 标识的场景（MCP 该用的）</td></tr></tbody></table>
 <h3 id="4-为什么-MCP-有状态模式必须配-sticky">4. 为什么 MCP 有状态模式必须配 sticky</h3>
 <p>附录 A 的 case：MCP server STREAMABLE 模式下，<code>Mcp-Session-Id</code> 对应的 session（initialize 协商结果、订阅列表、长任务上下文）只存在某一个 pod 的进程内存里。</p>
-<table><thead><tr><th>场景</th><th>网关 sticky?</th><th>握手第 2 步 <code>notifications/initialized</code></th></tr></thead><tbody><tr><td>-</td><td>-</td><td>-</td></tr><tr><td>多副本 + 无 sticky</td><td>❌</td><td>50%+ 概率落到 pod B/C → 内存里没 session → <strong>404 Session not found</strong></td></tr><tr><td>多副本 + 按 <code>Mcp-Session-Id</code> sticky</td><td>✅</td><td>永远落到第 1 步那个 pod → 找到 session → 200</td></tr><tr><td>单副本</td><td>不需要</td><td>全打到唯一 pod → 100% 找得到</td></tr></tbody></table>
+<table><thead><tr><th>场景</th><th>网关 sticky?</th><th>握手第 2 步 <code>notifications/initialized</code></th></tr></thead><tbody><tr><td>多副本 + 无 sticky</td><td>❌</td><td>50%+ 概率落到 pod B/C → 内存里没 session → <strong>404 Session not found</strong></td></tr><tr><td>多副本 + 按 <code>Mcp-Session-Id</code> sticky</td><td>✅</td><td>永远落到第 1 步那个 pod → 找到 session → 200</td></tr><tr><td>单副本</td><td>不需要</td><td>全打到唯一 pod → 100% 找得到</td></tr></tbody></table>
 <h3 id="5-为什么附录-A-选了切-stateless-而不是配-sticky">5. 为什么附录 A 选了切 stateless 而不是配 sticky</h3>
 <p>附录 A 提到三个修复方向（修复后的长期建议节）：</p>
-<table><thead><tr><th>方案</th><th>改谁</th><th>优势</th><th>劣势</th></tr></thead><tbody><tr><td>-</td><td>-</td><td>-</td><td>-</td></tr><tr><td><strong>切 STREAMABLE_STATELESS</strong>（实选）</td><td>应用层（server 代码）</td><td>改一处一次性解决，对基础设施零依赖</td><td>失去订阅/推送/sampling 等需要长连接的能力</td></tr><tr><td><strong>网关配 sticky</strong></td><td>基础设施（MonKing 网关）</td><td>应用层不动，保留全部 MCP 能力</td><td>pod 重启 / 扩缩容 / OOM 时 session 全丢；跨网关 / 多地域复杂；公司网关可能不支持自定义 header sticky</td></tr><tr><td><strong>session 状态外置到 Redis</strong></td><td>应用层 + 引入 Redis</td><td>pod 真正无状态，重启不丢 session，保留全部能力</td><td>引入新中间件依赖 + 一致性问题 + 序列化开销</td></tr></tbody></table>
+<table><thead><tr><th>方案</th><th>改谁</th><th>优势</th><th>劣势</th></tr></thead><tbody><tr><td><strong>切 STREAMABLE_STATELESS</strong>（实选）</td><td>应用层（server 代码）</td><td>改一处一次性解决，对基础设施零依赖</td><td>失去订阅/推送/sampling 等需要长连接的能力</td></tr><tr><td><strong>网关配 sticky</strong></td><td>基础设施（MonKing 网关）</td><td>应用层不动，保留全部 MCP 能力</td><td>pod 重启 / 扩缩容 / OOM 时 session 全丢；跨网关 / 多地域复杂；公司网关可能不支持自定义 header sticky</td></tr><tr><td><strong>session 状态外置到 Redis</strong></td><td>应用层 + 引入 Redis</td><td>pod 真正无状态，重启不丢 session，保留全部能力</td><td>引入新中间件依赖 + 一致性问题 + 序列化开销</td></tr></tbody></table>
 <p>risk-mcp 暴露的是纯 CRUD 工具集（list/get/save/query），用不上订阅/推送，<strong>切 stateless 零功能损失</strong> → 性价比最高。</p>
 <p>如果以后真要做资源订阅（<code>resources/subscribe</code>）或长任务推送，必须切回方案 2 或 3。</p>
 <h3 id="6-sticky-的副作用-也是为什么不无脑选它">6. sticky 的副作用（也是为什么不无脑选它）</h3>
@@ -564,7 +563,7 @@ Service → Mapper → DB</code></pre>
 <h2 id="测试追加">测试追加</h2>
 <p>这是一段测试内容。</p></div></article></div></main>
 </div>
-<script src="../assets/app.js?v=1795969125"></script>
+<script src="../assets/app.js?v=1796005835"></script>
 <script src="../assets/search.js?v=1793900983"></script>
 <script src="../assets/scifi.js" defer></script>
 <script src="../assets/article-lightbox.js?v=1795502341"></script><script src="../assets/board-viewer.js?v=1795669802"></script>
