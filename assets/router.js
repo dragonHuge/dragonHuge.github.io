@@ -68,6 +68,8 @@
   }
 
   function goto(url, push) {
+    window.__routeLog = window.__routeLog || [];
+    window.__routeLog.push("goto:"+url);
     if (state.nav) return;
     state.nav = true;
     document.documentElement.setAttribute("data-route-loading", "1");
@@ -83,7 +85,7 @@
         /* 触发依赖 DOM 的脚本重新初始化：pin/目录保持/进度条都监听 DOMContentLoaded 或自执行 */
         document.dispatchEvent(new CustomEvent("dh:route", { detail: { url: url } }));
       })
-      .catch(function () { location.href = url; })
+      .catch(function (err) { window.__routeLog.push("FAIL:"+((err&&err.message)||err)); location.href = url; })
       .finally(function () { state.nav = false; document.documentElement.removeAttribute("data-route-loading"); });
   }
 

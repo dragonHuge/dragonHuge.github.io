@@ -1,5 +1,5 @@
-/* 网页端置顶（2026-11-30，原 pin.js） */
-(function () {
+/* 网页端置顶（2026-11-30，原 pin.js；支持局部刷新后重跑） */
+window.dhPinInit = function () {
   var KEY = "dh-pins";
   var pins = [];
   try { pins = JSON.parse(localStorage.getItem(KEY) || "[]") || []; } catch (e) { pins = []; }
@@ -147,7 +147,8 @@
   });
 
   render();
-})();
+};
+window.dhPinInit();
 
 /* 侧栏目录保持（2026-11-30） */
 (function () {
@@ -180,6 +181,7 @@
   restore();
   // 供 router 在局部刷新后重跑
   document.addEventListener("dh:route", function () { store(); restore(); });
+  document.addEventListener("dh:route", function () { window.dhPinInit(); });
 })();
 
 (function () {

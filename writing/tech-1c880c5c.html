@@ -95,9 +95,9 @@
 <p>另外，<strong><code>select ... for update</code> 这种查询语句是当前读</strong>，每次执行的时候都是读取最新的数据。</p>
 <p>解决方法： <strong>next-key lock（记录锁+间隙锁）</strong></p>
 <p>假设，表中有一个范围 id 为（3，5）间隙锁，那么其他事务就无法插入 id = 4 这条记录了，这样就有效的防止幻读现象的发生。</p>
-<p><img alt="gap%E9%94%81.drawio.png" src="/assets/img/flowus-963067ef9754b256.png"></p>
+<p><img loading="lazy" decoding="async" alt="gap%E9%94%81.drawio.png" src="/assets/img/flowus-963067ef9754b256.png"></p>
 <p>举个具体例子，场景如下：</p>
-<p><img alt="3af285a8e70f4d4198318057eb955520.png" src="/assets/img/flowus-4feea8f095288d9c.png"></p>
+<p><img loading="lazy" decoding="async" alt="3af285a8e70f4d4198318057eb955520.png" src="/assets/img/flowus-4feea8f095288d9c.png"></p>
 <p>事务 A 执行了这条锁定读语句后，就在对表中的记录加上 id 范围为 (2, +∞] 的 next-key lock（next-key lock 是间隙锁+记录锁的组合）。</p>
 <p>然后，事务 B 在执行插入语句的时候，判断到插入的位置被事务 A 加了 next-key lock，于是事物 B 会生成一个<strong>插入意向锁</strong>，同时进入等待状态，直到事务 A 提交了事务。这就避免了由于事务 B 插入新记录而导致事务 A 发生幻读的现象。</p>
 <h3 id="3-幻读被完全解决了吗">3.幻读被完全解决了吗?</h3>
@@ -142,15 +142,15 @@
 <ul><li><strong>min_trx_id</strong> ：指的是在创建 Read View 时，当前数据库中「活跃事务」中事务 <strong>id 最小的事务</strong>，也就是 m_ids 的最小值。</li></ul>
 <ul><li><strong>max_trx_id</strong> ：这个并不是 m_ids 的最大值，而是<strong>创建 Read View 时当前数据库中应该给下一个事务的 id 值</strong>，也就是<strong>全局事务中最大的事务 id 值 + 1</strong>；</li></ul>
 <ul><li><strong>creator_trx_id</strong> ：指的是<strong>创建该 Read View 的事务的事务 id</strong>。</li></ul>
-<p><img alt="image.png" src="/assets/img/flowus-86774ee8aa4644df.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-86774ee8aa4644df.webp"></p>
 <h3 id="3-聚簇索引记录中的两个隐藏列">3.聚簇索引记录中的两个隐藏列</h3>
 <p>假设在账户余额表插入一条小林余额为 100 万的记录，然后我把这两个隐藏列也画出来，该记录的整个示意图如下：</p>
-<p><img alt="f595d13450878acd04affa82731f76c5.png" src="/assets/img/flowus-f51d9f703f035622.png"></p>
+<p><img loading="lazy" decoding="async" alt="f595d13450878acd04affa82731f76c5.png" src="/assets/img/flowus-f51d9f703f035622.png"></p>
 <p>对于使用 InnoDB 存储引擎的数据库表，它的聚簇索引记录中都<strong>包含下面两个隐藏列</strong>：</p>
 <ul><li><strong>trx_id</strong>，当一个事务对某条聚簇索引记录进行改动时，就会<strong>把该事务的事务 id 记录在 trx_id 隐藏列里</strong>；</li></ul>
 <ul><li><strong>roll_pointer</strong>，每次对某条聚簇索引记录进行改动时，都会<strong>把旧版本的记录写入到 undo 日志中</strong>，然后<strong>这个隐藏列是个指针，指向每一个旧版本记录</strong>，于是就可以通过它找到修改前的记录。</li></ul>
 <p>因此，在创建 Read View 后，我们可以将记录中的 trx_id 划分这<strong>三种情况</strong>：</p>
-<p><img alt="image.png" src="/assets/img/flowus-817a9243ad1d8e07.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-817a9243ad1d8e07.png"></p>
 <p><strong>一个事务去访问记录的时候，除了自己的更新记录总是可见之外，还有这几种情况</strong>：</p>
 <ul><li>如果<strong>记录的 trx_id 值小于 Read View 中的 <code>min_trx_id</code> 值</strong>，表示这个版本的记录是<strong>在创建 Read View 前已经提交的事务</strong>生成的，所以该版本的记录对当前事务<strong>可见</strong>。</li></ul>
 <ul><li>如果<strong>记录的 trx_id 值大于等于 Read View 中的 <code>max_trx_id</code> 值</strong>，表示这个版本的记录是<strong>在创建 Read View 后才启动的事务</strong>生成的，所以该版本的记录对当前事务<strong>不可见</strong>。</li></ul>
@@ -162,10 +162,10 @@
 <p>并且在读提交中，这个判定针对的是以下这种情况：</p>
 <blockquote><p>😍 <strong>「如果事务B后启动，事务A读取记录c，事务B修改记录c，事务B提交，此时事务A再读取记录c。就会出现记录的 trx_id 不在 m_ids列表中这种情况。</strong></p></blockquote></div></article></div></main>
 </div>
-<script src="../assets/app.js?v=1796049177"></script>
+<script src="../assets/app.js?v=1796052998"></script>
 <script src="../assets/search.js?v=1796047554"></script>
 <script src="../assets/router.js" defer></script>
 <script src="../assets/scifi.js" defer></script>
-<script src="../assets/article-lightbox.js?v=1795502341"></script><script src="../assets/board-viewer.js?v=1795669802"></script><script src="../assets/pin.js?v=1796009858" defer></script>
+<script src="../assets/article-lightbox.js?v=1795502341"></script><script src="../assets/board-viewer.js?v=1795669802"></script><script src="../assets/pin.js?v=1796051116" defer></script>
 </body>
 </html>

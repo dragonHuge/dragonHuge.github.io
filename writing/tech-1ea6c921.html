@@ -62,7 +62,7 @@
   <main class="content art-page with-toc" id="main"><aside class="toc-wrap"><details class="toc" id="tocBox" open><summary>本篇目录<span class="toc-n">25</span></summary><nav class="toc-list" aria-label="本篇目录"><a class="tl l3" href="#1-索引的分类">1.索引的分类</a><a class="tl l2" href="#2-联合索引的范围查询">2.联合索引的范围查询</a><a class="tl l2" href="#3-索引下推优化-MYSQL-5-6之后">3.索引下推优化(MYSQL 5.6之后)</a><a class="tl l2" href="#4-索引区分度">4.索引区分度</a><a class="tl l2" href="#5-联合索引进行排序-Order-BY-GROUP-BY">5.联合索引进行排序(Order BY/GROUP BY)</a><a class="tl l2" href="#6-什么时候需要-不需要索引">6.什么时候需要/不需要索引</a><a class="tl l3" href="#1-需要">1.需要</a><a class="tl l3" href="#2-不需要">2.不需要</a><a class="tl l2" href="#7-索引的缺点">7.索引的缺点</a><a class="tl l2" href="#8-优化索引的方法">8.优化索引的方法</a><a class="tl l3" href="#1-前缀索引优化">1.前缀索引优化</a><a class="tl l3" href="#2-覆盖索引优化">2.覆盖索引优化</a><a class="tl l3" href="#3-主键索引最好自增">3.主键索引最好自增</a><a class="tl l3" href="#4-索引最好设置为NOT-NULL">4.索引最好设置为NOT NULL</a><a class="tl l3" href="#5-防止索引失效">5.防止索引失效</a><a class="tl l2" href="#9-Explain">9.Explain</a><a class="tl l2" href="#10-为何使用B-Tree作为索引">10.为何使用B+Tree作为索引</a><a class="tl l2" href="#11-Count-1-和Count-的区别-哪个性能最好">11.Count(1)和Count()的区别、哪个性能最好？</a><a class="tl l3" href="#1-Count">1.Count()</a><a class="tl l3" href="#2-Count-1">2.Count(1)</a><a class="tl l3" href="#3-Count-主键字段">3.Count(主键字段)</a><a class="tl l3" href="#4-Count-字段--执行效率最差">4.Count(字段)-执行效率最差</a><a class="tl l3" href="#5-如何优化Count">5.如何优化Count()</a><a class="tl l2" href="#12-模糊查询的IN会走索引吗">12.模糊查询的IN会走索引吗？</a><a class="tl l2" href="#13-MySQL-使用-like-x-索引一定会失效吗">13.MySQL 使用 like “%x“，索引一定会失效吗？</a></nav></details></aside><div class="art-col"><div class="crumb"><a href="../index.html">首页</a> / <a href="../index.html">我的知识体系</a> / <a href="tech/index.html">技术</a></div><article data-pid="tech-1ea6c921"><h1>索引</h1><div class="meta">2024-05-08 · <a class="src-link" href="https://flowus.cn/1ea6c921-ad07-4112-a912-122e4c6ccae0" target="_blank" rel="noopener">飞书原文 ↗</a></div><div class="md"><h3 id="1-索引的分类">1.索引的分类</h3>
 <ul><li>按「数据结构」分类：<strong>B+tree索引、Hash索引、Full-text索引(全文索引)</strong>。</li></ul>
 <blockquote><p>💡 <strong>哈希索引</strong>：基于哈希表实现，只有匹配所有列的查询才有效。对于每一行数据，存储引擎都会对所有索引列计算一个哈希码，哈希码是一个较小的值，不同键值的行计算出的哈希码也不一样。哈希索引将所有的哈希码存储在索引中，同时保存指向每个数据行的指针。</p></blockquote>
-<p><img alt="image.png" src="/assets/img/flowus-a85772ab4034513e.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-a85772ab4034513e.png"></p>
 <ul><li>按「物理存储」分类：<strong>聚簇索引（主键索引）、二级索引（辅助索引）</strong>。</li></ul>
 <blockquote><p>🥰 <strong>聚簇索引</strong>（Clustered Index）是一种数据库索引类型，它对数据表中的行进行物理排序，并<strong>将索引键与数据行存储在同一数据页</strong>（或数据页的连续集合）中。换句话说，<strong>聚簇索引决定了数据在磁盘上的物理存储顺序</strong>。</p></blockquote>
 <p>在<strong>一个数据库表上，只能有一个聚簇索引</strong>，因为它决定了数据行的物理排序。聚簇索引可以提高特定条件下的查询性能。</p>
@@ -186,7 +186,7 @@
 <h2 id="9-Explain">9.Explain</h2>
 <ul><li><strong>作用</strong>：可以<strong>模拟 优化器 执行SQL查询语句</strong>，并<strong>不会去真正的执行这条SQL</strong>，从而知道 MySQL 是如何处理你的SQL语句的。可用来分析你的查询语句或是表结构的性能瓶颈。</li></ul>
 <ul><li>示例图：</li></ul>
-<p><img alt="image.png" src="/assets/img/flowus-89be781041d395d7.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-89be781041d395d7.png"></p>
 <ul><li>参数：</li></ul>
 <ul><li><strong>possible_keys ：</strong>表示<strong>可能用到的索引</strong>；</li></ul>
 <ul><li><strong>key</strong> ：表示<strong>实际用的索引</strong>，如果这一项为 NULL，说明没有使用索引；</li></ul>
@@ -216,13 +216,13 @@
 <h4 id="2-插入和删除效率较高">2、插入和删除效率较高</h4>
 <p><strong>B+ 树有大量的冗余节点</strong>，这样使得<strong>删除一个节点的时候，可以直接从叶子节点中删除，甚至可以不动非叶子节点，这样删除非常快</strong>，</p>
 <p>比如下面这个动图是删除 B+ 树 0004 节点的过程，因为非叶子节点有 0004 的冗余节点，所以在删除的时候，树形结构变化很小：</p>
-<p><img alt="25508b0cd9c44ef6937fdd737020a7f1.gif" src="/assets/img/flowus-48c4f564d3895472.gif"></p>
+<p><img loading="lazy" decoding="async" alt="25508b0cd9c44ef6937fdd737020a7f1.gif" src="/assets/img/flowus-48c4f564d3895472.gif"></p>
 <p>下面这个动图是删除 B 树 0008 节点的过程，可能会导致树的复杂变化：</p>
-<p><img alt="2be62679487640bbaac663fa96c7f35f.gif" src="/assets/img/flowus-9a98a96e97526148.gif"></p>
+<p><img loading="lazy" decoding="async" alt="2be62679487640bbaac663fa96c7f35f.gif" src="/assets/img/flowus-9a98a96e97526148.gif"></p>
 <p>甚至，B+ 树在删除根节点的时候，由于存在冗余的节点，所以不会发生复杂的树的变形，比如下面这个动图是删除 B+ 树根节点的过程：</p>
-<p><img alt="23730b5af987480fabff0f1d142a2b6c.gif" src="/assets/img/flowus-c0f399659a988bdb.gif"></p>
+<p><img loading="lazy" decoding="async" alt="23730b5af987480fabff0f1d142a2b6c.gif" src="/assets/img/flowus-c0f399659a988bdb.gif"></p>
 <p>B 树则不同，B 树没有冗余节点，删除节点的时候非常复杂，比如删除根节点中的数据，可能涉及复杂的树的变形，比如下面这个动图是删除 B 树根节点的过程：</p>
-<p><img alt="7552002f9b8195ab650d431bfe66cce2.gif" src="/assets/img/flowus-bd6d1dc77ddd6415.gif"></p>
+<p><img loading="lazy" decoding="async" alt="7552002f9b8195ab650d431bfe66cce2.gif" src="/assets/img/flowus-bd6d1dc77ddd6415.gif"></p>
 <p>B+ 树的插入也是一样，有冗余节点，插入可能存在节点的分裂（如果节点饱和），但是最多只涉及树的一条路径。而且 B+ 树会自动平衡，不需要像更多复杂的算法，类似红黑树的旋转操作等。</p>
 <p>因此，<strong>B+ 树的插入和删除效率更高</strong>。</p>
 <h4 id="3-范围查询">3、范围查询</h4>
@@ -232,7 +232,7 @@
 <blockquote><p>😍 并且MYSQL的B+树中，<strong>叶子节点之间是用「双向链表」进行连接。</strong>这样的好处是既能向右遍历，也能向左遍历。</p></blockquote>
 <p>因此，存在大量范围检索的场景，适合使用 B+树，比如数据库。而对于大量的单个索引查询的场景，可以考虑 B 树，比如 nosql 的MongoDB。</p>
 <h2 id="11-Count-1-和Count-的区别-哪个性能最好">11.Count(1)和Count(*)的区别、哪个性能最好？</h2>
-<p><img alt="image.png" src="/assets/img/flowus-e096b029bd35b77e.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-e096b029bd35b77e.png"></p>
 <p>Count()函数的作用：<strong>统计符合查询条件的记录中，函数指定的参数不为 NULL 的记录有多少个</strong>。</p>
 <h3 id="1-Count">1.Count(*)</h3>
 <p>看到 <code>*</code> 这个字符的时候，是不是大家觉得是读取记录中的所有字段值？</p>
@@ -284,10 +284,10 @@
 <p>如果数据库表中的字段只有主键+二级索引，那么即使使用了左模糊匹配，也不会走全表扫描（type=all），而是走全扫描二级索引树(type=index)。</p>
 <p>再说一个类似的情况：我们都知道联合索引要遵循最左匹配才能走索引，但是如果数据库表中的字段都是索引的话，即使查询过程中，没有遵循最左匹配原则，也是走全扫描二级索引树(type=index)。</p></div></article></div></main>
 </div>
-<script src="../assets/app.js?v=1796049177"></script>
+<script src="../assets/app.js?v=1796052998"></script>
 <script src="../assets/search.js?v=1796047554"></script>
 <script src="../assets/router.js" defer></script>
 <script src="../assets/scifi.js" defer></script>
-<script src="../assets/article-lightbox.js?v=1795502341"></script><script src="../assets/board-viewer.js?v=1795669802"></script><script src="../assets/pin.js?v=1796009858" defer></script>
+<script src="../assets/article-lightbox.js?v=1795502341"></script><script src="../assets/board-viewer.js?v=1795669802"></script><script src="../assets/pin.js?v=1796051116" defer></script>
 </body>
 </html>

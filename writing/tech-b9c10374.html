@@ -60,7 +60,7 @@
 <a class="nav-link" href="../deals/index.html"><span>羊毛线报</span><span class="nav-count">15</span></a>
 </div></nav></aside><button class="mask" id="mask" aria-label="关闭导航"></button>
   <main class="content art-page with-toc" id="main"><aside class="toc-wrap"><details class="toc" id="tocBox" open><summary>本篇目录<span class="toc-n">17</span></summary><nav class="toc-list" aria-label="本篇目录"><a class="tl l2" href="#Hadoop">Hadoop</a><a class="tl l2" href="#1-HDFS-分布式文件系统">1.HDFS-分布式文件系统</a><a class="tl l3" href="#1-简介">1.简介</a><a class="tl l3" href="#2-HDFS节点">2.HDFS节点</a><a class="tl l3" href="#3-HDFS进程">3.HDFS进程</a><a class="tl l3" href="#4-HDFS的数据存储">4.HDFS的数据存储</a><a class="tl l3" href="#5-HDFS架构">5.HDFS架构</a><a class="tl l3" href="#6-HDFS读取-写入文件">6.HDFS读取/写入文件</a><a class="tl l3" href="#7-HDFS-优点-缺点">7.HDFS 优点/缺点</a><a class="tl l3" href="#8-HDFS特性">8.HDFS特性</a><a class="tl l3" href="#总结">总结</a><a class="tl l2" href="#2-MapReduce">2.MapReduce</a><a class="tl l3" href="#1-简介-1">1.简介</a><a class="tl l3" href="#2-MapReduce的工作过程">2.MapReduce的工作过程</a><a class="tl l2" href="#3-YARN">3.YARN</a><a class="tl l3" href="#1-简介-2">1.简介</a><a class="tl l3" href="#2-YARN的工作流程">2.YARN的工作流程</a></nav></details></aside><div class="art-col"><div class="crumb"><a href="../index.html">首页</a> / <a href="../index.html">我的知识体系</a> / <a href="tech/index.html">技术</a></div><article data-pid="tech-b9c10374"><h1>大数据基本概念(Hadoop/HDFS/MapReduce/YARN)</h1><div class="meta">2024-10-30 · <a class="src-link" href="https://flowus.cn/b9c10374-d873-408e-9485-8590ad95aeac" target="_blank" rel="noopener">飞书原文 ↗</a></div><div class="md"><p>大数据生态体系：</p>
-<p><img alt="image.png" src="/assets/img/flowus-bb8b526c475494a1.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-bb8b526c475494a1.png"></p>
 <h2 id="Hadoop">Hadoop</h2>
 <p>见文章：<a href="https://blog.csdn.net/baidu_28398971/article/details/70821114">https://blog.csdn.net/baidu_28398971/article/details/70821114</a></p>
 <blockquote><p>👿 <strong>Hadoop是一个处理大数据的架构平台！！！！</strong></p></blockquote>
@@ -75,8 +75,8 @@
 <ul><li>YARN是<strong>Hadoop的资源管理器</strong>，用于<strong>协调集群资源和调度作业</strong>。</li></ul>
 <ul><li>它负责分配和管理集群中的计算资源，确保不同作业的资源需求得到满足。</li></ul>
 <p>Hadoop具有成熟的生态系统，包括众多的开源工具，从下图可以大致看出Hadoop生态圈的庞大。</p>
-<p><img alt="image.png" src="/assets/img/flowus-e093fe1a67497862.png"></p>
-<p><img alt="image.png" src="/assets/img/flowus-5e00f366a9994911.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-e093fe1a67497862.webp"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-5e00f366a9994911.webp"></p>
 <h2 id="1-HDFS-分布式文件系统">1.HDFS-分布式文件系统</h2>
 <h3 id="1-简介">1.简介</h3>
 <p>Hdfs是hadoop的核心组件，<strong>hdfs上的文件被分成块进行存储</strong>，默认块的大小是128MB，块是文件存储处理的逻辑单元。</p>
@@ -84,7 +84,7 @@
 <p>Hadoop HDFS是Hadoop和其他组件的数据存储层。HDFS是运行在由价格廉价的商用机器组成的集群上的，而价格低廉的机器发生故障的几率比较高，但是<strong>HDFS利用数据副本技术把数据存放在若干个机器上，保证数据的高可用性</strong>，使得数据不至于因为某几个机器发生故障发生丢失不可用的情况。</p>
 <p><strong>HDFS以数据并发访问的方式达到高吞吐量的目的</strong>。</p>
 <h3 id="2-HDFS节点">2.HDFS节点</h3>
-<p><img alt="image.png" src="/assets/img/flowus-eb8a45dbbe3f7176.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-eb8a45dbbe3f7176.png"></p>
 <p>Hadoop是以<strong>主从结构</strong>的方式运行的，HDFS也是以同样的方式工作的，它也有两种节点类型，分别是：</p>
 <ol><li><strong>NameNode节点(</strong>Master 节点<strong>)—— 存储元数据</strong></li></ol>
 <p>Namenode会规范客户端对文件的访问，它<strong>维护和管理Slave节点</strong>，并<strong>把读写任务分配给Slave节点</strong>。</p>
@@ -107,18 +107,18 @@
 <h3 id="4-HDFS的数据存储">4.HDFS的数据存储</h3>
 <p>把文件写入到HDFS的时候，HDFS会<strong>把文件分割成很多分片，</strong>也就是<strong>块（block</strong>）。默认情况下，HDFS块大小为128MB，块大小可以按需要修改。</p>
 <p>文件分割成块之后，HDFS会把他们以<strong>分布式方式存储在集群的不多节点上</strong>。这<strong>为MapReduce在集群并行化处理数据提供了很好的基础。</strong></p>
-<p><img alt="image.png" src="/assets/img/flowus-c7af47b8e59906dc.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-c7af47b8e59906dc.png"></p>
 <p>datanode根据<strong>副本因子</strong>把每个块的副本存放在集群的不同节点磁盘上，默认情况下<strong>副本因子为3</strong>，<strong>副本技术</strong>实现了<strong>数据的容错性、可靠性以及高可用特性。</strong></p>
 <h3 id="5-HDFS架构">5.HDFS架构</h3>
-<p><img alt="image.png" src="/assets/img/flowus-c6a7dd4c65fb075c.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-c6a7dd4c65fb075c.png"></p>
 <p>上面这个图清楚描述了HDFS的架构。</p>
 <p>一个用于存储元数据的Namenode和多个用于存储数据的Datanode。<strong>节点是在机架上的</strong>，而<strong>数据块的副本存储在不同机架上以达到容错的目的。</strong></p>
 <h3 id="6-HDFS读取-写入文件">6.HDFS读取/写入文件</h3>
 <p><strong>读取文件：</strong></p>
-<p><img alt="image.png" src="/assets/img/flowus-2752707e0b5e31d8.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-2752707e0b5e31d8.png"></p>
 <p>客户端从HDFS读取文件时，必须要先和Namenode交互，因为Namenode是唯一存储数据节点元数据的地方。<strong>数据存储在哪个Slave节点由Namenode来决定</strong>。客户端将和Namenode指定的数据节点交互，并从该节点读取数据。为了安全和身份认证，namenode会给客户端提供token，在客户端从datanode读取数据之前，客户端会把它提供给datanode做身份认证，认证成功之后，才开始读取文件。</p>
 <p><strong>写入文件：</strong></p>
-<p><img alt="image.png" src="/assets/img/flowus-3c547e306c8d2700.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-3c547e306c8d2700.png"></p>
 <p>客户端一旦完成数据块的写入操作，slave节点就开始把它复制到另一个节点，这个节点会把块复制到第三个节点。因为默认的副本因子是3。副本创建完之后，slave节点会给客户端发送一个最终的确认信息。而身份认证和读操作是一样的。</p>
 <p>客户端一旦完成第一个块的写入，那么第一个datanode将会把写入的块复制到其他节点，该节点接收到块之后，开始把它复制到第三个节点。第三个节点会把数据已写入的确认信息发送给第二个datanode，而第二个datanode则会把数据已写入的确认信息发送给第一个datanode，然后第一个datanode会发送最终的确认信息（副本因子默认为3的情况下）。</p>
 <p>当<strong>datanode复制数据块时，客户端只发送一个数据副本，而不考虑复制因子</strong>。因此，在Hadoop HDFS写入文件成本并不高，因为在多个datanode上并行地写入多个块。</p>
@@ -186,7 +186,7 @@
 <p>每个阶段都用 key/value 作为输入和输出；每个阶段都需要定义函数，也就是 map 函数和 reduce 函数；可以简单认为 <strong>map 函数是对原始数据提出出有用的部分，而 reduce 函数则是对提取出来的数据进行处理。</strong></p>
 <h3 id="2-MapReduce的工作过程">2.MapReduce的工作过程</h3>
 <p>整个MapReduce的过程大致分为 <strong>Map--&gt;Shuffle（排序）--&gt;Combine（组合）--&gt;Reduce</strong>。</p>
-<p><img alt="image.png" src="/assets/img/flowus-3af3f974787f8d37.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-3af3f974787f8d37.png"></p>
 <p>1.<strong>将文件拆分成splits(片)</strong>，并将每个split按行分割形成&lt;key,value&gt;对。这一步由MapReduce框架自动完成，其中偏移量即key值；</p>
 <p>2.将分割好的&lt;key,value&gt;对交给用户定义的<strong>map方法进行处理，生成新的&lt;key,value&gt;对</strong>；</p>
 <p>3.得到map方法输出的&lt;key,value&gt;对后，Mapper会将它们<strong>按照key值进行Shuffle（排序）</strong>，并<strong>执行Combine过程</strong>，将key值相同得value值累加，得到Mapper的最终输出结果；</p>
@@ -204,7 +204,7 @@
 <p>第一个阶段是启动ApplicationMaster；</p>
 <p>第二个阶段是由ApplicationMaster创建应用程序，为它申请资源，并监控它的整个运行过程，直到运行完成。</p>
 <p>如图5所示，YARN的工作流程分为以下几个步骤：</p>
-<p><img alt="image.png" src="/assets/img/flowus-7afed856fdf09950.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-7afed856fdf09950.webp"></p>
 <p>Step1：用户向YARN中提交应用程序，其中包括ApplicationMaster程序、启动ApplicationMaster的命令、用户程序等；</p>
 <p>Step2：ResourceManager为该应用程序分配第一个Container，并与对应的Node-Manager通信，要求它在这个Container中启动应用程序的ApplicationMaster；</p>
 <p>Step3：ApplicationMaster首先向ResourceManager注册，这样用户可以直接通过ResourceManager查看应用程序的运行状态，然后它将为各个任务申请资源，并监控它的运行状态，直到运行结束，即重复步骤4~7；</p>
@@ -214,10 +214,10 @@
 <p>Step7：各个任务通过某个RPC协议向ApplicationMaster汇报自己的状态和进度，以让ApplicationMaster随时掌握各个任务的运行状态，从而可以在任务失败时重新启动任务。 在应用程序运行过程中，用户可随时通过RPC向ApplicationMaster查询应用程序的当前运行状态；</p>
 <p>Step8：应用程序运行完成后，ApplicationMaster向ResourceManager注销并关闭自己。</p></div></article></div></main>
 </div>
-<script src="../assets/app.js?v=1796049177"></script>
+<script src="../assets/app.js?v=1796052998"></script>
 <script src="../assets/search.js?v=1796047554"></script>
 <script src="../assets/router.js" defer></script>
 <script src="../assets/scifi.js" defer></script>
-<script src="../assets/article-lightbox.js?v=1795502341"></script><script src="../assets/board-viewer.js?v=1795669802"></script><script src="../assets/pin.js?v=1796009858" defer></script>
+<script src="../assets/article-lightbox.js?v=1795502341"></script><script src="../assets/board-viewer.js?v=1795669802"></script><script src="../assets/pin.js?v=1796051116" defer></script>
 </body>
 </html>
