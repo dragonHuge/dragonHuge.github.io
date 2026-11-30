@@ -133,3 +133,26 @@
 .mm-search input{width:100%;max-width:420px;padding:10px 13px;border-radius:10px;
   border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-size:13.5px}
 .mm-search input:focus{outline:none;border-color:var(--accent)}
+
+/* ---- 顶部主导航（结构性样式，明暗都要加载） ---- */
+.topnav{display:flex;align-items:center;gap:2px;margin-left:10px;min-width:0}
+.topnav a{position:relative;padding:8px 11px;border-radius:9px;color:var(--muted);
+  font-size:13px;font-weight:550;white-space:nowrap;text-decoration:none}
+.topnav a:hover{color:var(--text);background:color-mix(in srgb,var(--ink) 5%,transparent);text-decoration:none}
+.topnav a.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.topnav a.on::after{content:"";position:absolute;left:11px;right:11px;bottom:3px;height:2px;border-radius:2px;
+  background:var(--accent);opacity:.85}
+@media (max-width:1180px){.topnav{display:none}}
+
+/* ---- 侧栏折叠（功能性） ---- */
+.nav-label::after{content:"−";margin-left:auto;color:var(--muted);font-size:12px;letter-spacing:0}
+.nav-group.collapsed .nav-label::after{content:"+"}
+.nav-group.collapsed .nav-link{display:none}
+
+/* ---- 阅读进度 / 回到顶部（JS 注入，明暗通用） ---- */
+.scifi-progress{position:fixed;left:0;top:0;height:2px;width:0;z-index:60;
+  background:var(--accent);opacity:.9}
+.scifi-top{position:fixed;right:22px;bottom:26px;z-index:55;width:40px;height:40px;border-radius:11px;
+  display:none;place-items:center;cursor:pointer;color:var(--accent);
+  background:var(--panel);border:1px solid var(--line);box-shadow:0 6px 20px -10px rgba(0,0,0,.4)}
+.scifi-top.show{display:grid}
