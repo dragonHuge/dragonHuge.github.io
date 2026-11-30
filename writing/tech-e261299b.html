@@ -9,10 +9,11 @@
 <link rel="manifest" href="/assets/manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
 <title>HashMap、ConcurrentHashMap · DragonHuge · 知识花园</title>
-<link rel="stylesheet" href="../assets/style.css?v=1795365815">
+<link rel="stylesheet" href="../assets/style.css?v=1796058673">
 <link rel="stylesheet" href="../assets/ui.css">
 <link id="themeDark" rel="stylesheet" href="../assets/scifi.css" disabled>
 <script src="../assets/theme-init.js"></script>
+<style>html{background:#f7f7f5}html[data-theme='dark']{background:#05070e}body{margin:0 auto;max-width:980px;padding:70px 24px 60px;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;line-height:1.7;color:#23282d}body a{color:#0e7a52;text-decoration:none}body .nav-link,body .nav-sub,body .topnav{display:block;padding:3px 0}body .nav-count{opacity:.6;font-size:.85em;margin-left:4px}body .nav-label{font-weight:700;margin-top:14px;letter-spacing:.1em}body .nav-group{margin-top:8px}body .sidebar{border-right:1px solid #e6e6e2;padding-right:14px}</style>
 </head>
 <body>
 
@@ -67,14 +68,14 @@
 <h3 id="1-HashMap的底层原理">1.HashMap的底层原理</h3>
 <p>依旧分为JDK1.8之前和JDK1.8之后两个版本。</p>
 <ol><li>JDK1.8之前：<strong>数组链表(拉链法)</strong></li></ol>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-76462002ebfc7023.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-76462002ebfc7023.png" width="464" height="298"></p>
 <p>JDK1.8 之前 <code>HashMap</code> 底层是 <strong>数组和链表</strong> 结合在一起使用也就是 <strong>链表散列</strong>。</p>
 <p>HashMap 通过 key 的 <code>hashcode</code> 经过扰动函数处理过后得到 hash 值，然后通过 <strong><code>(n - 1) &amp;amp; hash</code></strong> <strong>判断当前元素存放的位置</strong>（这里的 <strong>n 指的是数组的长度</strong>），如果当前位置存在元素的话，就判断该元素与要存入的元素的 hash 值以及 key 是否相同，如果相同的话，直接覆盖，不相同就通过拉链法解决冲突。</p>
 <p>所谓扰动函数指的就是 HashMap 的 <code>hash</code> 方法。使用 <code>hash</code> 方法也就是扰动函数是为了防止一些实现比较差的 <code>hashCode()</code> 方法 换句话说<strong>使用扰动函数之后可以减少碰撞</strong>。</p>
 <ol><li>JDK1.8之后：<strong>数组+链表+红黑树</strong></li></ol>
 <p>JDK1.8 之后在解决哈希冲突时有了较大的变化：</p>
 <p><strong>当链表长度大于阈值</strong>（默认为 8）（<strong>将链表转换成红黑树</strong>前会判断，<strong>如果当前数组的长度小于 64</strong>，那么会选择<strong>先进行数组扩容</strong>，而不是转换为红黑树）时，将链表转化为红黑树，以减少搜索时间。</p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-cbbfe309218bdd27.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-cbbfe309218bdd27.png" width="486" height="437"></p>
 <p><strong>红黑树</strong>就是为了<strong>解决二叉查找树的缺陷</strong>，因为二叉查找树在某些情况下会退化成一个线性结构。</p>
 <h3 id="2-HashMap的扩容机制">2.HashMap的扩容机制：</h3>
 <p>HashMap 的扩容机制是指当 HashMap 中的元素个数达到容量的一定比例（<strong>负载因子</strong>），就会触发扩容操作，以保持其性能。</p>
@@ -126,20 +127,20 @@
 <p><strong>后果</strong>：调用get()方法时可能陷入死循环. 为什么会出现循环链表呢?</p>
 <p><strong>产生循环链表的过程:主要发生在扩容操作中。</strong></p>
 <ol><li>如下所示的hashmap, 有两个元素, 它们的<strong>key分别是1和3</strong>, <strong>假设再增加一个元素时会触发扩容操作</strong></li></ol>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-11971f7e47b65acf.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-11971f7e47b65acf.png" width="209" height="242"></p>
 <ol><li>此时<strong>线程1和线程2都执行put()操作,</strong> 便都会<strong>触发hashmap的扩容操作</strong>,</li></ol>
 <p>假设线程1扩容时, 执行完<strong>transfer()中的<code>Entry&amp;lt;K,V&amp;gt; next = e.next;</code>被挂起</strong>, 此时<strong>e指向1</strong>, <strong>next指向3</strong>, 如下图所示</p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-27d8b4cbecc562d3.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-27d8b4cbecc562d3.png" width="338" height="293"></p>
 <ol><li>假设<strong>1和3在新的数组中仍然发生哈希碰撞</strong>, 假设<strong>线程2完成了扩容</strong>, 那么此时哈希表的样子如下图所示</li></ol>
 <p>可以发现, 由于使用了头插法, 所以<strong>3变成了头结点</strong>。</p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-617e98f7ab359b4c.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-617e98f7ab359b4c.png" width="370" height="289"></p>
 <ol><li><strong>回到线程1</strong>, <strong>e指向的是1, next指向的是3</strong>, 继续向下执行</li></ol>
 <p>当执行完<strong><code>e.next = newTable[i];</code></strong>便出现了循环链表, 其中,<code>newTable[i]</code>是3。</p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-69c5afff1476ddd2.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-69c5afff1476ddd2.png" width="476" height="296"></p>
 <blockquote><p>💡 <strong>Q3：tranfer()方法源码</strong></p></blockquote>
 <p>```Java //newTable表示新创建的扩容后的数组 //rehash表示元素是否需要重新计算哈希值 void transfer(Entry[] newTable, boolean rehash) { //记录新数组的容量 int newCapacity = newTable.length; //遍历原数组的桶位置 for (Entry&lt;K,V&gt; e : table) { //如果桶位置不为空，则遍历链表的元素 while(null != e) { //next表示原数组链表的下一个节点 Entry&lt;K,V&gt; next = e.next; //确定元素在新数组的索引位置 if (rehash) { e.hash = null == e.key ? 0 : hash(e.key); } int i = indexFor(e.hash, newCapacity); // 头插法，新元素始终指向新数组对应桶位置的第一个元素 e.next = newTable[i]; // 新插入的元素成为桶位置的第一个元素 newTable[i] = e; //遍历原数组链表的下一个元素 e = next; } } } ```</p>
 <h3 id="5-HashMap的7种遍历方式">5.HashMap的7种遍历方式</h3>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-757fdcc294821988.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-757fdcc294821988.png" width="806" height="480"></p>
 <p>HashMap <strong>遍历从大的方向来说，可分为以下 4 类</strong>：</p>
 <ol><li><strong>迭代器（Iterator）</strong>方式遍历；</li></ol>
 <ol><li><strong>For Each</strong> 方式遍历；</li></ol>
@@ -202,7 +203,7 @@
 <p>存储结构：<strong>Segment 数组(分段锁) + HashEntry 数组 + 链表。</strong></p>
 <p>对<strong>同一 <code>Segment</code> 的并发写入会被阻塞</strong>，<strong>不同 <code>Segment</code> 的写入是可以并发执行的。</strong></p>
 <p>在 JDK1.7 的时候，<code>ConcurrentHashMap</code> 对整个桶数组进行了分割分段(<strong><code>Segment</code>，分段锁</strong>)，<strong>每一把锁只锁容器其中一部分数据</strong>，多线程访问容器里不同数据段的数据，就不会存在锁竞争，提高并发访问率。</p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-137e3f0e8f8e1c9d.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-137e3f0e8f8e1c9d.png" width="691" height="426"></p>
 <ol><li>首先将数据分为一段一段（这个“段”就是 <code>Segment</code>）的存储，然后给<strong>每一段数据配一把锁</strong>，<strong>当一个线程占用锁访问其中一个段数据时，其他段的数据也能被其他线程访问</strong>。</li></ol>
 <p><code>Segment</code> 继承了 <code>ReentrantLock</code>,所以 <strong><code>Segment</code> 是一种可重入锁，扮演锁的角色</strong>。<code>HashEntry</code> 用于存储键值对数据。</p>
 <ol><li><strong>一个 <code>ConcurrentHashMap</code> 里包含一个 <code>Segment</code> 数组</strong>，<code>Segment</code> 的个数一旦<strong>初始化就不能改变</strong>。 </li></ol>
@@ -216,8 +217,8 @@
 <p>(JDK1.6 以后 <code>synchronized</code> 锁做了很多优化） <strong>整个看起来就像是优化过且线程安全的 <code>HashMap</code></strong>，虽然在 JDK1.8 中还能看到 <code>Segment</code> 的数据结构，但是已经简化了属性，只是为了兼容旧版本；</p>
 <p><strong><code>ConcurrentHashMap</code> 的初始化</strong>是通过<strong>自旋和 CAS</strong> 操作完成的</p>
 <p>ConcurrentHashMap 中 synchronized <strong>只锁定当前链表或红黑二叉树的首节点</strong>，<strong>只要节点 <a href="https://so.csdn.net/so/search?q=hash&amp;spm=1001.2101.3001.7020">hash</a> 不冲突，就不会产生并发</strong>。</p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-2296d7f81326e32d.png"></p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-c9b3d20a17989231.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-2296d7f81326e32d.png" width="662" height="363"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-c9b3d20a17989231.png" width="663" height="371"></p>
 <blockquote><p>💡 CAS是<strong>Compare And Swap</strong>的缩写，直译就是比较并交换。CAS是现代CPU广泛支持的一种对内存中的共享数据进行操作的一种特殊指令，这个指令会对内存中的共享数据做原子的读写操作。其作用是<strong>让CPU比较内存中某个值是否和预期的值相同</strong>，如果<strong>相同则将这个值更新为新值</strong>，<strong>不相同则不做更新</strong>。</p></blockquote>
 <blockquote><p>💡 本质上来讲CAS是一种无锁的解决方案，也是一种<strong>基于乐观锁的操作</strong>，可以保证在多线程并发中保障共享资源的原子性操作，相对于synchronized或Lock来说，是一种轻量级的实现方案。</p></blockquote>
 <h4 id="1-JDK1-8为何弃用分段锁-segment">1.JDK1.8为何弃用分段锁(segment)</h4>
@@ -339,9 +340,8 @@ final V putVal(K key, V value, boolean onlyIfAbsent) {
     return null;
 }</code></pre></div></article></div></main>
 </div>
-<script src="../assets/app.js?v=1796052998"></script>
+<script src="../assets/app.js?v=1796056582"></script>
 <script src="../assets/search.js?v=1796047554"></script>
-<script src="../assets/router.js" defer></script>
 <script src="../assets/scifi.js" defer></script>
 <script src="../assets/article-lightbox.js?v=1795502341"></script><script src="../assets/board-viewer.js?v=1795669802"></script><script src="../assets/pin.js?v=1796051116" defer></script>
 </body>

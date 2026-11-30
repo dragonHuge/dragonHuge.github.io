@@ -9,10 +9,11 @@
 <link rel="manifest" href="/assets/manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
 <title>3.新项目-线上开发环境搭建 SOP流程总结 · DragonHuge · 知识花园</title>
-<link rel="stylesheet" href="../assets/style.css?v=1795365815">
+<link rel="stylesheet" href="../assets/style.css?v=1796058673">
 <link rel="stylesheet" href="../assets/ui.css">
 <link id="themeDark" rel="stylesheet" href="../assets/scifi.css" disabled>
 <script src="../assets/theme-init.js"></script>
+<style>html{background:#f7f7f5}html[data-theme='dark']{background:#05070e}body{margin:0 auto;max-width:980px;padding:70px 24px 60px;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;line-height:1.7;color:#23282d}body a{color:#0e7a52;text-decoration:none}body .nav-link,body .nav-sub,body .topnav{display:block;padding:3px 0}body .nav-count{opacity:.6;font-size:.85em;margin-left:4px}body .nav-label{font-weight:700;margin-top:14px;letter-spacing:.1em}body .nav-group{margin-top:8px}body .sidebar{border-right:1px solid #e6e6e2;padding-right:14px}</style>
 </head>
 <body>
 
@@ -95,9 +96,8 @@ RUN mkdir -p /home/work/log/ &amp;&amp; \
 COPY --from=0 /home/work/dist /home/work/dist
 COPY nginx.conf /etc/nginx/nginx.conf</code></pre><p><mark style="background:#d0ebff;color:inherit;padding:0 2px;border-radius:3px"><strong>Q2</strong></mark><strong>：在完成 "构建并推送docker镜像" 这一步时，配置好前置处理操作</strong></p><p>即：在<strong>“高级配置</strong>”这里，根据我们的项目文件，配置好对应的执行脚本。</p><blockquote><p>此处的执行脚本如下，含义是：</p><p><strong>使用 </strong><strong><code>sed</code></strong><strong> 工具来处理文本文件 </strong><strong><code>风控平台-web-static/nginx/nginx-matrix.conf</code></strong><strong>，将文件中的所有 </strong><strong><code>[内部链接]</code></strong><strong> 替换为 </strong><strong><code>[内部链接]</code></strong><strong>，并将结果输出到 </strong><strong><code>风控平台-web-static/nginx.conf</code></strong><strong> 文件中。</strong></p><pre><code>sed 's/[内部链接] 风控平台-web-static/nginx/nginx-matrix.conf &gt; 风控平台-web-static/nginx.conf</code></pre></blockquote><h2 id="sec-3">3.Matrix下创建应用 &amp; 部署空间</h2><ol></ol><ol></ol><div class="fs-callout" style="background:#ffe8cc;border-left-color:#f5a623"><div class="fs-callout-e">🎉</div><div class="fs-callout-b"><p>因此在操作Matrix前，需要提前 <strong>建好Git代码仓库</strong> 和 <strong>对应流水线</strong>。</p></div></div><p>在此时，就可以回过头去，完善上边的流水线了，如下：</p><p>在下图中可以看到在最后一步"Matrix发布"中，需要绑定"部署空间"：</p><h2 id="sec-4">4.申请域名 &amp; 开放端口</h2><p>在代码仓库→流水线→Matrix发布容器配置好后，就去申请域名，如下图（测试环境）。</p><p>申请好后，记得一定要 “<mark style="background:#fff3bf;color:inherit;padding:0 2px;border-radius:3px"><strong>申请解析 → 并上线</strong></mark>”</p><p>然后再进行<mark style="background:#fff3bf;color:inherit;padding:0 2px;border-radius:3px"><strong>转发配置</strong></mark>，使该域名映射到我们的项目容器，并转发到对应端口。</p><div class="fs-callout" style="background:#ffe8cc;border-left-color:#f5a623"><div class="fs-callout-e">💡</div><div class="fs-callout-b"><p><span style="color:#d83931"><strong>注意</strong></span><strong>：在进行转发配置之前，需首先去部署空间，配置好项目的暴露端口。如此一来，访问该域名时才可以访问到项目。</strong></p><p>如下图：</p></div></div></div></article></div></main>
 </div>
-<script src="../assets/app.js?v=1796052998"></script>
+<script src="../assets/app.js?v=1796056582"></script>
 <script src="../assets/search.js?v=1796047554"></script>
-<script src="../assets/router.js" defer></script>
 <script src="../assets/scifi.js" defer></script>
 <script src="../assets/article-lightbox.js?v=1795502341"></script><script src="../assets/board-viewer.js?v=1795669802"></script><script src="../assets/pin.js?v=1796051116" defer></script>
 </body>

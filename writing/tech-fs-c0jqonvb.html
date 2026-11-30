@@ -9,10 +9,11 @@
 <link rel="manifest" href="/assets/manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
 <title>2025-09-09 高并发场景下HTTP Client配置踩坑 · DragonHuge · 知识花园</title>
-<link rel="stylesheet" href="../assets/style.css?v=1795365815">
+<link rel="stylesheet" href="../assets/style.css?v=1796058673">
 <link rel="stylesheet" href="../assets/ui.css">
 <link id="themeDark" rel="stylesheet" href="../assets/scifi.css" disabled>
 <script src="../assets/theme-init.js"></script>
+<style>html{background:#f7f7f5}html[data-theme='dark']{background:#05070e}body{margin:0 auto;max-width:980px;padding:70px 24px 60px;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;line-height:1.7;color:#23282d}body a{color:#0e7a52;text-decoration:none}body .nav-link,body .nav-sub,body .topnav{display:block;padding:3px 0}body .nav-count{opacity:.6;font-size:.85em;margin-left:4px}body .nav-label{font-weight:700;margin-top:14px;letter-spacing:.1em}body .nav-group{margin-top:8px}body .sidebar{border-right:1px solid #e6e6e2;padding-right:14px}</style>
 </head>
 <body>
 
@@ -104,9 +105,8 @@ return HttpClientBuilder
         .connectionPool(new ConnectionPool(64, 5, TimeUnit.MINUTES))
         .build();</code></pre><p>参数设计依据：</p><table><tr><th><p>参数</p></th><th><p>取值</p></th><th><p>依据</p></th></tr><tr><td><p>connectTimeout</p></td><td><p>500ms</p></td><td><p>内网建连通常毫秒级，留线上抖动冗余；整体仍受 callTimeout 约束</p></td></tr><tr><td><p>writeTimeout</p></td><td><p>2000ms</p></td><td><p>写<strong>间隔</strong>超时（非整体传输时长），2MB body 持续写出即可</p></td></tr><tr><td><p>readTimeout</p></td><td><p>2000ms</p></td><td><p>读<strong>间隔</strong>超时，与 callTimeout 同档不卡边</p></td></tr><tr><td><p>callTimeout</p></td><td><p>2000ms</p></td><td><p><strong>DNS+连接+写+读全程硬预算</strong>，超时真正中断请求、立即释放线程</p></td></tr><tr><td><p>ConnectionPool</p></td><td><p>64 空闲 / 5min</p></td><td><p>空闲连接保留策略（非并发上限）：峰值并发约 120 连接，64 覆盖大部分复用需求，省建连+绕开 TCP 慢启动</p></td></tr></table><p>两个关键取舍：</p><ol><li><strong>等待类超时不卡边业务配置</strong>（2s 而非贴着 650ms）：插件侧超时是 Nacos 热更项，业务可能放宽到 1.2~1.6s，HTTP 层若卡边会在业务调参后反而先断，需再改代码发版——留足冗余让 HTTP 层永不成为主动瓶颈；</li></ol><ol><li><strong>callTimeout 是唯一能"真正中断"的配置</strong>：正常路径仍由上层先取消，它只在 cancel 失效、服务端彻底无响应时兜底自断，僵尸窗口从 20s 压到 2s（10 倍改善）。</li></ol><h2 id="sec-9">通用检查清单</h2><div class="fs-callout" style="background:#d0ebff;border-left-color:#3370ff"><div class="fs-callout-e">💡</div><div class="fs-callout-b"><p>任何带超时的调用链，自上而下检查一遍每层的超时预算：<strong>上层超时应单调小于下层超时</strong>；下层超时的职责是"异常路径最终自断"，而不是"比业务预算大一个数量级"。连接池只管空闲连接复用，不是并发上限——同步调用不受 Dispatcher 限制，真正限制并发的永远是线程池和 callTimeout。</p></div></div></div></article></div></main>
 </div>
-<script src="../assets/app.js?v=1796052998"></script>
+<script src="../assets/app.js?v=1796056582"></script>
 <script src="../assets/search.js?v=1796047554"></script>
-<script src="../assets/router.js" defer></script>
 <script src="../assets/scifi.js" defer></script>
 <script src="../assets/article-lightbox.js?v=1795502341"></script><script src="../assets/board-viewer.js?v=1795669802"></script><script src="../assets/pin.js?v=1796051116" defer></script>
 </body>

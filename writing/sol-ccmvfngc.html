@@ -9,10 +9,11 @@
 <link rel="manifest" href="/assets/manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
 <title>复盘 · 标签库代码误删导致部分名单不生效 · DragonHuge · 知识花园</title>
-<link rel="stylesheet" href="../assets/style.css?v=1795365815">
+<link rel="stylesheet" href="../assets/style.css?v=1796058673">
 <link rel="stylesheet" href="../assets/ui.css">
 <link id="themeDark" rel="stylesheet" href="../assets/scifi.css" disabled>
 <script src="../assets/theme-init.js"></script>
+<style>html{background:#f7f7f5}html[data-theme='dark']{background:#05070e}body{margin:0 auto;max-width:980px;padding:70px 24px 60px;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;line-height:1.7;color:#23282d}body a{color:#0e7a52;text-decoration:none}body .nav-link,body .nav-sub,body .topnav{display:block;padding:3px 0}body .nav-count{opacity:.6;font-size:.85em;margin-left:4px}body .nav-label{font-weight:700;margin-top:14px;letter-spacing:.1em}body .nav-group{margin-top:8px}body .sidebar{border-right:1px solid #e6e6e2;padding-right:14px}</style>
 </head>
 <body>
 
@@ -96,9 +97,8 @@ items.addToTags(tagItem);
 部分名单不生效 ── 黑名单放行恶意团伙请求
 </code></pre><p><strong>根因</strong>：代码撰写不严谨 + 需求实现到上线流程不严谨。</p><p>具体来说：</p><ol><li><strong>代码 Review 不充分</strong>：MR 中的误删未在 Code Review 环节被发现</li></ol><ol><li><strong>变更与上线脱节</strong>：代码合入主干后未及时上线，导致后续无关变更上线时携带了未验证的改动</li></ol><ol><li><strong>缺乏增量变更验证</strong>：JVM 调优上线时，未对本次上线包含的所有代码变更做完整回归</li></ol><hr><h2 id="sec-9">五、改进措施</h2><table><tr><th><p>#</p></th><th><p>改进项</p></th><th><p>负责人</p></th><th><p>预计完成</p></th></tr><tr><td><p>1</p></td><td><p><strong>严格 Code Review</strong>：MR 合入前逐行审查 diff，尤其关注非预期的删除行</p></td><td><p>孙小龙</p></td><td><p>长期执行</p></td></tr><tr><td><p>2</p></td><td><p><strong>合入即上线原则</strong>：代码合入主干后应尽快上线验证，避免"写了不上"的悬挂状态</p></td><td><p>孙小龙</p></td><td><p>长期执行</p></td></tr><tr><td><p>3</p></td><td><p><strong>上线前增量 diff 检查</strong>：每次上线前，对比上一次线上版本的完整 diff，确认无非预期变更</p></td><td><p>孙小龙</p></td><td><p>长期执行</p></td></tr><tr><td><p>4</p></td><td><p><strong>关键逻辑加单测覆盖</strong>：为 <code>addToTags</code> 等名单核心写入逻辑补充单元测试，防止误删后无感知</p></td><td><p>孙小龙</p></td><td><p>04-30</p></td></tr></table><hr><h2 id="sec-10">六、经验教训</h2><blockquote><strong>一行代码的误删，可以静默潜伏数周，直到一次无关的上线将它带到生产环境。</strong></blockquote><ul><li>非功能性 MR 也要认真逐行 Review，"改得少"不等于"改得对"</li></ul><ul><li>合入不上线 = 给未来埋雷，任何已合入的变更都应尽快闭环</li></ul><ul><li>上线不只是看自己的改动，还要看"从上次上线到现在，主干上到底多了什么"</li></ul></div></article></div></main>
 </div>
-<script src="../assets/app.js?v=1796052998"></script>
+<script src="../assets/app.js?v=1796056582"></script>
 <script src="../assets/search.js?v=1796047554"></script>
-<script src="../assets/router.js" defer></script>
 <script src="../assets/scifi.js" defer></script>
 <script src="../assets/article-lightbox.js?v=1795502341"></script><script src="../assets/board-viewer.js?v=1795669802"></script><script src="../assets/pin.js?v=1796051116" defer></script>
 </body>

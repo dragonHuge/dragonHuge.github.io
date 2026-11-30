@@ -280,9 +280,20 @@ window.dhPinInit();
   window.addEventListener("resize", function () { if (!raf) raf = requestAnimationFrame(spy); }, { passive: true });
   spy();
   links.forEach(function (a) {
-    a.addEventListener("click", function () {
+    a.addEventListener("click", function (e) {
       var h = document.getElementById(a.getAttribute("href").slice(1));
-      if (h) setTimeout(function () { h.focus({ preventScroll: true }); }, 350);
+      if (!h) return;
+      /* 2026-12-01：懒加载图会改变布局，锚点跳转后布局仍漂移 → 300/700/1200ms 三次校准 */
+      [300, 700, 1200].forEach(function (t) {
+        setTimeout(function () {
+          var hh = document.getElementById(a.getAttribute("href").slice(1));
+          if (hh) {
+            var top = hh.getBoundingClientRect().top + window.scrollY - 76;
+            if (Math.abs(hh.getBoundingClientRect().top - 76) > 4) window.scrollTo(0, top);
+            hh.focus({ preventScroll: true });
+          }
+        }, t);
+      });
     });
   });
 })();

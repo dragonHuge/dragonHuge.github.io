@@ -9,10 +9,11 @@
 <link rel="manifest" href="/assets/manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
 <title>锁 · DragonHuge · 知识花园</title>
-<link rel="stylesheet" href="../assets/style.css?v=1795365815">
+<link rel="stylesheet" href="../assets/style.css?v=1796058673">
 <link rel="stylesheet" href="../assets/ui.css">
 <link id="themeDark" rel="stylesheet" href="../assets/scifi.css" disabled>
 <script src="../assets/theme-init.js"></script>
+<style>html{background:#f7f7f5}html[data-theme='dark']{background:#05070e}body{margin:0 auto;max-width:980px;padding:70px 24px 60px;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;line-height:1.7;color:#23282d}body a{color:#0e7a52;text-decoration:none}body .nav-link,body .nav-sub,body .topnav{display:block;padding:3px 0}body .nav-count{opacity:.6;font-size:.85em;margin-left:4px}body .nav-label{font-weight:700;margin-top:14px;letter-spacing:.1em}body .nav-group{margin-top:8px}body .sidebar{border-right:1px solid #e6e6e2;padding-right:14px}</style>
 </head>
 <body>
 
@@ -148,12 +149,12 @@
 <ol><li>用于<strong>锁定一个值范围之间的空间</strong>，而不是具体的行，来防止其他事务在范围内插入新的数据，从而确保事务的隔离性和一致性。</li></ol>
 <ol><li><strong>只存在于可重复读隔离级别</strong>，目的是<strong>为了解决可重复读隔离级别下幻读</strong>的现象。</li></ol>
 <ol><li>假设，表中有一个范围 id 为（3，5）间隙锁，那么其他事务就无法插入 id = 4 这条记录了，这样就<strong>有效的防止幻读现象的发生</strong>。</li></ol>
-<p><img loading="lazy" decoding="async" alt="gap%E9%94%81.drawio.png" src="/assets/img/flowus-64d5ebcf860ec895.png"></p>
+<p><img loading="lazy" decoding="async" alt="gap%E9%94%81.drawio.png" src="/assets/img/flowus-64d5ebcf860ec895.png" width="411" height="231"></p>
 <p>间隙锁虽然存在 X 型间隙锁和 S 型间隙锁，但是并没有什么区别，<strong>间隙锁之间是兼容的，即两个事务可以同时持有包含共同间隙范围的间隙锁，并不存在互斥关系，因为间隙锁是防止插入幻影记录而提出的。</strong></p>
 <h4 id="3-Next-Key-Lock-临键锁-Record-Lock-Gap-Lock-的组合-锁定一个范围-并且锁定记录本身">3.Next-Key Lock(临键锁)：Record Lock + Gap Lock 的组合，锁定一个范围，并且锁定记录本身。</h4>
 <blockquote><p>😍 <strong>next-key lock 是前开后闭(闭的那个元素所对应的行数据不可修改)；间隙锁是前开后开</strong>。</p></blockquote>
 <p>假设，表中有一个范围 id 为（<strong>3，5]</strong> 的 next-key lock，那么其他事务即不能插入 id = 4 记录，也<strong>不能修改 id = 5 这条记录</strong>。</p>
-<p><img loading="lazy" decoding="async" alt="%E4%B8%B4%E9%94%AE%E9%94%81.drawio.png" src="/assets/img/flowus-0d9f82e1491f7029.png"></p>
+<p><img loading="lazy" decoding="async" alt="%E4%B8%B4%E9%94%AE%E9%94%81.drawio.png" src="/assets/img/flowus-0d9f82e1491f7029.png" width="411" height="231"></p>
 <ol><li>所以，next-key lock 即能保护该记录，又能阻止其他事务将新纪录插入到被保护记录前面的间隙中。</li></ol>
 <ol><li><strong>next-key lock 是包含间隙锁+记录锁的，如果一个事务获取了 X 型的 next-key lock，那么另外一个事务在获取相同范围的 X 型的 next-key lock 时，是会被阻塞的</strong>。</li></ol>
 <ol><li>比如，一个事务持有了范围为 (1, 10] 的 X 型的 next-key lock，那么另外一个事务在获取相同范围的 X 型的 next-key lock 时，就会被阻塞。</li></ol>
@@ -181,7 +182,7 @@ update table .... where id = 1;
 // 对操作的记录加独占锁(X型锁)
 delete from table where id = 1;</code></pre>
 <p>共享锁（S锁）满足读读共享，读写互斥。独占锁（X锁）满足写写互斥、读写互斥。</p>
-<p><img loading="lazy" decoding="async" alt="https://cdn.xiaolincoding.com/gh/xiaolincoder/mysql/%E9%94%81/x%E9%94%81%E5%92%8Cs%E9%94%81.png" src="/assets/img/flowus-6d38851f5e4b607f.png"></p>
+<p><img loading="lazy" decoding="async" alt="https://cdn.xiaolincoding.com/gh/xiaolincoder/mysql/%E9%94%81/x%E9%94%81%E5%92%8Cs%E9%94%81.png" src="/assets/img/flowus-6d38851f5e4b607f.png" width="572" height="226"></p>
 <h3 id="2-MYSQL是怎么加行级锁的">2.MYSQL是怎么加行级锁的？</h3>
 <blockquote><p>💡 <strong>加锁的对象是索引，加锁的基本单位是 next-key lock。</strong></p></blockquote>
 <blockquote><p>它是由记录锁和间隙锁组合而成的，<strong>next-key lock 是前开后闭区间，而间隙锁是前开后开区间</strong>。</p></blockquote>
@@ -197,7 +198,7 @@ delete from table where id = 1;</code></pre>
 <ul><li>① 由于主键具有唯一性，所以<strong>其他事务插入 id = 1 的时候，会因为主键冲突，导致无法插入 id = 1 的新记录</strong>。这样事务 A 在多次查询 id = 1 的记录的时候，不会出现前后两次查询的结果集不同，也就避免了幻读的问题。</li></ul>
 <ul><li>② 由于对 id = 1 加了记录锁，<strong>其他事务无法删除该记录</strong>，这样事务 A 在多次查询 id = 1 的记录的时候，不会出现前后两次查询的结果集不同，也就避免了幻读的问题。</li></ul>
 <ul><li><strong>情况2</strong>：当查询的记录是<strong>「不存在」</strong>的，在索引树<strong>找到第一条大于该查询记录的记录后</strong>，将该记录的索引中的 next-key lock 会<strong>退化成「间隙锁」</strong>。</li></ul>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-315b2d7dcd6ef675.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-315b2d7dcd6ef675.png" width="832" height="622"></p>
 <ul><li><strong>Q1</strong>：<strong>间隙锁的范围<code>(1, 5)</code> ，是怎么确定的</strong>？锁范围的<strong>「左边界</strong>」是<strong>表中 id 为 5 的上一条记录的 id 值</strong>，即 1；<strong>右边界</strong>是<strong>第一条大于该查询的记录id值。</strong></li></ul>
 <ul><li><strong>Q2</strong>：<strong>为什么唯一索引等值查询并且查询记录「不存在」的场景下，在索引树找到第一条大于该查询记录的记录后，要将该记录的索引中的 next-key lock 会退化成「间隙锁」</strong>？</li></ul>
 <p>原因就是：在唯一索引等值查询并且查询记录不存在的场景下，<strong>仅靠间隙锁就能避免幻读的问题</strong>。</p>
@@ -211,7 +212,7 @@ delete from table where id = 1;</code></pre>
 <ul><li>当条件值的<strong>记录不在表中</strong>，那么不管是「小于」还是「小于等于」条件的范围查询，<strong>扫描到终止范围查询的记录时，该记录的索引的 next-key 锁会退化成间隙锁</strong>，其他扫描到的记录，都是在这些记录的索引上加 next-key 锁。</li></ul>
 <ul><li>当条件值的<strong>记录在表中</strong>，如果是<strong>「小于」</strong>条件的范围查询，<strong>扫描到终止范围查询的记录时，该记录的索引的 next-key 锁会退化成间隙锁</strong>，其他扫描到的记录，都是在这些记录的索引上加 next-key 锁；如果<strong>「小于等于」</strong>条件的范围查询，扫描到终止范围查询的记录时，该记录的索引 next-key 锁不会退化成间隙锁。其他扫描到的记录，都是在这些记录的索引上加 next-key 锁。</li></ul>
 <h4 id="唯一索引-主键索引-加锁流程图">唯一索引(主键索引)加锁流程图：</h4>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-86e88b268b4d5715.webp"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-86e88b268b4d5715.png" width="2264" height="1292"></p>
 <h4 id="3-非唯一索引等值查询">3.非唯一索引等值查询</h4>
 <p>当我们用非唯一索引进行等值查询的时候，<strong>因为存在两个索引，一个是主键索引，一个是非唯一索引（二级索引），所以在加锁时，同时会对这两个索引都加锁，但是对主键索引加锁的时候，只有满足查询条件的记录才会对它们的主键索引加锁(记录锁)</strong>。</p>
 <p>针对非唯一索引等值查询时，查询的记录存不存在，加锁的规则也会不同：</p>
@@ -225,7 +226,7 @@ delete from table where id = 1;</code></pre>
 <p>Q1：在 age &gt;= 22 的范围查询中，明明查询 age = 22 的记录存在并且属于等值查询，为什么不会像唯一索引那样，将 age = 22 记录的二级索引上的 next-key 锁退化为记录锁？</p>
 <p>原因： <strong>age 字段</strong>是非唯一索引，<strong>不具有唯一性</strong>，所以<strong>如果只加记录锁（记录锁无法防止插入，只能防止删除或者修改）</strong>，就会导致其他事务插入一条 age = 22 的记录，这样前后两次查询的结果集就不相同了，出现了幻读现象。</p>
 <h4 id="非唯一索引加锁流程图">非唯一索引加锁流程图</h4>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-b7e950bed9c3264e.webp"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-b7e950bed9c3264e.png" width="1020" height="1554"></p>
 <h4 id="5-没有加索引的查询">5.没有加索引的查询</h4>
 <p><strong>如果锁定读查询语句，没有使用索引列作为查询条件，或者查询语句没有走索引查询，导致扫描是全表扫描。</strong></p>
 <p><strong>那么，每一条记录的索引上都会加 next-key 锁，这样就相当于锁住的全表，这时如果其他事务对该表进行增、删、改操作的时候，都会被阻塞</strong>。</p>
@@ -235,9 +236,8 @@ delete from table where id = 1;</code></pre>
 <p>结论：MySQL 记录锁+间隙锁<strong>可以防止</strong>删除操作而导致的幻读问题</p>
 <p>有一点要注意的是，在执行 update、delete、select ... for update 等具有加锁性质的语句，一定要检查语句是否走了索引，如果是全表扫描的话，会对每一个索引加 next-key 锁，相当于把整个表锁住了，这是挺严重的问题。</p></div></article></div></main>
 </div>
-<script src="../assets/app.js?v=1796052998"></script>
+<script src="../assets/app.js?v=1796056582"></script>
 <script src="../assets/search.js?v=1796047554"></script>
-<script src="../assets/router.js" defer></script>
 <script src="../assets/scifi.js" defer></script>
 <script src="../assets/article-lightbox.js?v=1795502341"></script><script src="../assets/board-viewer.js?v=1795669802"></script><script src="../assets/pin.js?v=1796051116" defer></script>
 </body>

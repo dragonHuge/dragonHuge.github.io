@@ -9,10 +9,11 @@
 <link rel="manifest" href="/assets/manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
 <title>GC垃圾回收 · DragonHuge · 知识花园</title>
-<link rel="stylesheet" href="../assets/style.css?v=1795365815">
+<link rel="stylesheet" href="../assets/style.css?v=1796058673">
 <link rel="stylesheet" href="../assets/ui.css">
 <link id="themeDark" rel="stylesheet" href="../assets/scifi.css" disabled>
 <script src="../assets/theme-init.js"></script>
+<style>html{background:#f7f7f5}html[data-theme='dark']{background:#05070e}body{margin:0 auto;max-width:980px;padding:70px 24px 60px;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;line-height:1.7;color:#23282d}body a{color:#0e7a52;text-decoration:none}body .nav-link,body .nav-sub,body .topnav{display:block;padding:3px 0}body .nav-count{opacity:.6;font-size:.85em;margin-left:4px}body .nav-label{font-weight:700;margin-top:14px;letter-spacing:.1em}body .nav-group{margin-top:8px}body .sidebar{border-right:1px solid #e6e6e2;padding-right:14px}</style>
 </head>
 <body>
 
@@ -66,7 +67,7 @@
 <ol><li><strong>新生代内存</strong>(Young Generation)：<strong>Eden 区、两个 Survivor 区 S0 和 S1</strong></li></ol>
 <ol><li><strong>老生代</strong>(Old Generation)</li></ol>
 <ol><li><strong>永久代</strong>(Permanent Generation)：<strong>JDK 8 版本之后 PermGen(永久) 已被 Metaspace(元空间) 取代</strong></li></ol>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-049cb07117875820.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-049cb07117875820.png" width="871" height="415"></p>
 <h2 id="2-内存分配和回收原则">2.内存分配和回收原则</h2>
 <ol><li><strong>对象优先在Eden区分配</strong></li></ol>
 <p>大多数情况下，对象在新生代中 Eden 区分配。<strong>当 Eden 区没有足够空间进行分配</strong>时，虚拟机将发起一次 <strong>Minor GC</strong>。</p>
@@ -100,7 +101,7 @@
 <ul><li>当引用失效，计数器就减 1；</li></ul>
 <ul><li>任何时候计数器为 0 的对象就是不可能再被使用的。</li></ul>
 <p><strong>这个方法实现简单，效率高，但是目前主流的虚拟机中并没有选择这个算法来管理内存，其最主要的原因是它很难解决对象之间循环引用的问题。</strong></p>
-<p><img loading="lazy" decoding="async" alt="object-circular-reference.png" src="/assets/img/flowus-b827a13ecd1e6960.png"></p>
+<p><img loading="lazy" decoding="async" alt="object-circular-reference.png" src="/assets/img/flowus-b827a13ecd1e6960.png" width="361" height="177"></p>
 <ul><li><strong>对象之间循环引用</strong></li></ul>
 <p>所谓对象之间的相互引用问题，指除两个对象相互引用着对方之外，这两个对象之间再无任何引用。</p>
 <p>但是他们因为互相引用对方，导致它们的引用计数器都不为 0，于是引用计数算法无法通知 GC 回收器回收他们。</p>
@@ -108,7 +109,7 @@
 <ol><li>基本思想：通过一系列的称为 <strong>“GC Roots”</strong> 的<strong>对象作为起点</strong>，从这些节点开始<strong>向下搜索</strong>，<strong>节点所走过的路径</strong>称为<strong>引用链。</strong></li></ol>
 <ol><li><strong>当一个对象到 GC Roots 没有任何引用链相连</strong>的话，则证明此对象是不可用的，<strong>需要被回收</strong>。</li></ol>
 <p>下图中的 <code>Object 6 ~ Object 10</code> 之间虽有引用关系，但它们到 GC Roots 不可达，因此为需要被回收的对象。</p>
-<p><img loading="lazy" decoding="async" alt="jvm-gc-roots.png" src="/assets/img/flowus-663f4d0e9dd55d36.png"></p>
+<p><img loading="lazy" decoding="async" alt="jvm-gc-roots.png" src="/assets/img/flowus-663f4d0e9dd55d36.png" width="721" height="541"></p>
 <h4 id="1-哪些对象可以作为-GC-Roots-呢"><strong>1.哪些对象可以作为 GC Roots 呢？</strong></h4>
 <ol><li><strong>虚拟机栈</strong>：<strong>栈帧中的局部变量表中引用的对象</strong></li></ol>
 <ol><li><strong>本地方法栈</strong>：Native 方法中引用的对象</li></ol>
@@ -128,7 +129,7 @@
 <p>无论是通过引用计数法判断对象引用数量，还是通过可达性分析法判断对象的引用链是否可达，判定对象的存活都与“引用”有关。</p>
 <ul><li><strong>JDK1.2 之前</strong>，Java 中引用的定义很传统：如果 reference 类型的数据存储的数值<strong>代表的是另一块内存的起始地址</strong>，就称<strong>这块内存代表一个引用</strong>。</li></ul>
 <ul><li><strong>JDK1.2 以后</strong>，Java 对引用的概念进行了扩充，将引用分为<strong>强引用、软引用、弱引用、虚引用</strong>四种（引用强度逐渐减弱）</li></ul>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-933ea614a3bdabe9.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-933ea614a3bdabe9.png" width="541" height="222"></p>
 <ol><li><strong>强引用（StrongReference）：</strong>常常 <strong>new 出来的对象就是强引用类型，不回收！</strong></li></ol>
 <p>以前我们使用的大部分引用实际上都是强引用，这是使用最普遍的引用。</p>
 <p>如果一个对象具有强引用，那就类似于<strong>必不可少的生活用品</strong>，<strong>垃圾回收器绝不会回收它</strong>。</p>
@@ -180,7 +181,7 @@
 <ol><li><strong>效率问题</strong>：标记和清除两个过程<strong>效率都不高</strong>。</li></ol>
 <ol><li><strong>空间问题</strong>：标记清除后会产生<strong>大量不连续的内存碎片</strong>。</li></ol>
 <p>它是最基础的收集算法，后续的算法都是对其不足进行改进得到。</p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-6b051df5b55a1b7f.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-6b051df5b55a1b7f.png" width="651" height="451"></p>
 <h3 id="2-复制算法">2.复制算法</h3>
 <p>为了解决标记-清除算法的效率和内存碎片问题，复制（Copying）收集算法出现了。</p>
 <ol><li><strong>算法思想</strong>：它可以<strong>将内存分为大小相同的两块，每次使用其中的一块</strong>。</li></ol>
@@ -188,12 +189,12 @@
 <ol><li><strong>问题</strong>：</li></ol>
 <ol><li><strong>可用内存变小</strong>：可用内存<strong>缩小为原来的一半</strong>。</li></ol>
 <ol><li><strong>不适合老年代</strong>：如果存活对象数量比较大，复制性能会变得很差</li></ol>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-f77ff9b3b78d5f7c.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-f77ff9b3b78d5f7c.png" width="741" height="451"></p>
 <h3 id="3-标记-整理算法">3.标记-整理算法</h3>
 <p>标记-整理（Mark-and-Compact）算法是<strong>根据老年代的特点提出的一种标记算法。</strong></p>
 <ol><li><strong>算法思路</strong>：<strong>标记过程仍然与“标记-清除”算法一样</strong>，但<strong>后续步骤不是直接对可回收对象回收</strong>，而是<strong>让所有存活的对象向一端移动</strong>，然后<strong>直接清理掉端边界以外的内存。</strong></li></ol>
 <ol><li>问题：<strong>多了整理这一步</strong>，因此<strong>效率也不高</strong>，<strong>适合老年代这种垃圾回收频率不是很高的场景</strong>。</li></ol>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-5a5ddac116a99ccf.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-5a5ddac116a99ccf.png" width="661" height="451"></p>
 <h3 id="4-分代收集算法">4.分代收集算法</h3>
 <p>当前虚拟机的垃圾收集都采用分代收集算法，这种算法没有什么新的思想，<strong>只是根据对象存活周期的不同将内存分为几块</strong>。</p>
 <ol><li><strong>核心思想</strong>：可以<strong>根据各个年代的特点选择合适的垃圾收集算法</strong>。</li></ol>
@@ -300,7 +301,7 @@
 <ul><li>调优的<strong>核心思路</strong>：尽可能<strong>降低Full GC的频率。</strong></li></ul>
 <ul><li>核心操作就是：<strong>根据不同的场景，调JVM的参数</strong>。</li></ul>
 <table><thead><tr><th>参数</th><th></th></tr></thead><tbody><tr><td>-Xmx</td><td>Memory Maxumaximum 理解为max的缩写mx  堆的最大内存值</td></tr><tr><td>-Xms</td><td>Memory Start-up   JVM启动时，堆的初始化大小</td></tr><tr><td>-Xmn</td><td>Memory new         新生代初始化大小</td></tr><tr><td>-Xss</td><td>Stack size                每个线程的栈大小</td></tr></tbody></table>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-6c84726b4a4b7b20.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-6c84726b4a4b7b20.png" width="1196" height="323"></p>
 <h3 id="1-GC调优原则">1.GC调优原则</h3>
 <p>1、多数的Java应用不需要在服务器上进行GC优化；</p>
 <p>2、多数导致GC问题的情况，都不是因为设置参数错误造成的，而是代码问题；</p>
@@ -323,9 +324,8 @@
 <ol><li><strong>监控和分析 GC 日志</strong></li></ol>
 <ol><li><strong>选择合适的垃圾回收器</strong></li></ol></div></article></div></main>
 </div>
-<script src="../assets/app.js?v=1796052998"></script>
+<script src="../assets/app.js?v=1796056582"></script>
 <script src="../assets/search.js?v=1796047554"></script>
-<script src="../assets/router.js" defer></script>
 <script src="../assets/scifi.js" defer></script>
 <script src="../assets/article-lightbox.js?v=1795502341"></script><script src="../assets/board-viewer.js?v=1795669802"></script><script src="../assets/pin.js?v=1796051116" defer></script>
 </body>

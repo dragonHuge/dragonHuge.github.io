@@ -9,10 +9,11 @@
 <link rel="manifest" href="/assets/manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
 <title>日志 · DragonHuge · 知识花园</title>
-<link rel="stylesheet" href="../assets/style.css?v=1795365815">
+<link rel="stylesheet" href="../assets/style.css?v=1796058673">
 <link rel="stylesheet" href="../assets/ui.css">
 <link id="themeDark" rel="stylesheet" href="../assets/scifi.css" disabled>
 <script src="../assets/theme-init.js"></script>
+<style>html{background:#f7f7f5}html[data-theme='dark']{background:#05070e}body{margin:0 auto;max-width:980px;padding:70px 24px 60px;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;line-height:1.7;color:#23282d}body a{color:#0e7a52;text-decoration:none}body .nav-link,body .nav-sub,body .topnav{display:block;padding:3px 0}body .nav-count{opacity:.6;font-size:.85em;margin-left:4px}body .nav-label{font-weight:700;margin-top:14px;letter-spacing:.1em}body .nav-group{margin-top:8px}body .sidebar{border-right:1px solid #e6e6e2;padding-right:14px}</style>
 </head>
 <body>
 
@@ -72,7 +73,7 @@
 <ul><li>在<strong>更新</strong>一条记录时，要把被更新的列的旧值记下来，这样之后回滚时再把这些列<strong>更新为旧值</strong>就好了。</li></ul>
 <ul><li><strong>实现 MVCC（多版本并发控制）关键因素之一</strong>。MVCC 是通过 <strong>ReadView + undo log</strong> 实现的。</li></ul>
 <p>undo log 为每条记录保存多份历史数据，MySQL 在执行快照读（普通 select 语句）的时候，会根据事务的 Read View 里的信息，顺着 <strong>undo log 的版本链</strong>找到满足其可见性的记录。</p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-6c4a3836ba6c8706.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-6c4a3836ba6c8706.png" width="854" height="577"></p>
 <h2 id="2-为何需要Buffer-Pool-缓冲池">2.为何需要Buffer Pool(缓冲池)</h2>
 <ol><li>主要目的：来<strong>提高数据库的读写性能</strong></li></ol>
 <ol><li>分析：</li></ol>
@@ -85,7 +86,7 @@
 <ol><li>Buffer Pool 同样需要<strong>按「页」来划分</strong>。</li></ol>
 <ol><li>在 MySQL 启动的时候，<strong>InnoDB 会为 Buffer Pool 申请一片连续的内存空间，然后按照默认的<code>16KB</code>的大小划分出一个个的页， Buffer Pool 中的页就叫做缓存页</strong>。</li></ol>
 <ol><li>缓存内容：Buffer Pool 除了缓存「<strong>索引页</strong>」和「<strong>数据页</strong>」，还包括了 <strong>Undo 页</strong>，<strong>插入缓存</strong>、<strong>自适应哈希索引</strong>、<strong>锁信息</strong>等等。</li></ol>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-3ca9d8f0a3c806e6.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-3ca9d8f0a3c806e6.png" width="818" height="382"></p>
 <ol><li><strong>Undo页记录</strong>什么？</li></ol>
 <p>开启事务后，<strong>InnoDB 层更新记录前，首先要记录相应的 undo log</strong>，如果是更新操作，<strong>需要把被更新的列的旧值记下来</strong>，也就是要生成一条 undo log链，undo log 会写入 Buffer Pool 中的 Undo 页面。</p>
 <ol><li><strong>查询一条记录，就只需要缓冲一条记录吗</strong>？</li></ol>
@@ -99,7 +100,7 @@
 <ol><li>当有一条记录需要更新的时候，InnoDB 引擎就会先更新内存（同时标记为脏页），然后将本次对这个页的修改以 redo log 的形式记录下来，<strong>这个时候更新就算完成了</strong>。</li></ol>
 <ol><li>后续，InnoDB 引擎会在适当的时候，由后台线程将缓存在 Buffer Pool 的脏页刷新到磁盘里，这就是 <strong>WAL （Write-Ahead Logging）技术</strong>。</li></ol>
 <p><strong>WAL 技术指的是， MySQL 的写操作并不是立刻写到磁盘上，而是先写日志，然后在合适的时间再写到磁盘上</strong>。</p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-7bfca34ddb0a7b96.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-7bfca34ddb0a7b96.png" width="985" height="766"></p>
 <ol><li><strong>什么是redo log？</strong></li></ol>
 <p>redo log 是<strong>物理日志</strong>，记录了某个数据页做了什么修改，比如<strong>对 XXX 表空间中的 YYY 数据页 ZZZ 偏移量的地方做了AAA 更新</strong>，每当执行一个事务就会产生这样的一条或者多条物理日志。</p>
 <p>在事务提交时，<strong>只要先将 redo log 持久化到磁盘</strong>即可，可以<strong>不需要等到将缓存在 Buffer Pool 里的脏页数据持久化到磁盘</strong>。</p>
@@ -151,7 +152,7 @@
 <ul><li>redo log 是 Innodb 存储引擎实现的日志；</li></ul>
 <ol><li><strong><em>文件格式不同</strong>：</em></li></ol>
 <ul><li><strong>binlog 是逻辑日志，有 3 种格式类型</strong>，分别是 Statement（默认格式）、ROW、 MIXED，区别如下：</li></ul>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-e0b9242230bf057c.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-e0b9242230bf057c.png" width="837" height="177"></p>
 <ul><li>r<strong>edo log 是物理日志</strong>，记录的是在某个数据页做了什么修改，比如对 XXX 表空间中的 YYY 数据页 ZZZ 偏移量的地方做了AAA 更新；</li></ul>
 <ol><li><strong><em>写入方式不同：</em></strong></li></ol>
 <ul><li>binlog 是<strong>追加写</strong>，写满一个文件，就创建一个新的文件继续写，不会覆盖以前的日志，<strong>保存的是全量的日志</strong>。</li></ul>
@@ -187,7 +188,7 @@
 <p>MySQL 给<strong>每个线程分配了一片内存</strong>用于缓冲 binlog ，该内存叫 <strong>binlog cache。</strong></p>
 <p>在<strong>事务提交的时候</strong>，执行器<strong>把 binlog cache 里的完整事务写入到 binlog 文件中</strong>，并清空 binlog cache。</p>
 <p>虽然每个线程有自己 binlog cache，但是<strong>最终都写到同一个 binlog 文件。</strong></p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-88166b8a08e699f2.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-88166b8a08e699f2.png" width="881" height="569"></p>
 <ul><li>图中的 <strong>write</strong>，指的就是指<strong>把日志写入到 binlog 文件</strong>，但是<strong>并没有把数据持久化到磁盘</strong>，因为数据还缓存在文件系统的 <strong>page cache</strong> 里，write 的写入速度还是比较快的，因为不涉及磁盘 I/O。</li></ul>
 <ul><li>图中的 <strong>fsync</strong>，才是<strong>将数据持久化到磁盘</strong>的操作，这里就会涉及磁盘 I/O，所以频繁的 fsync 会导致磁盘的 I/O 升高。</li></ul>
 <p>MySQL提供一个 <strong>sync_binlog 参数</strong>来<strong>控制数据库的 binlog 刷到磁盘上的频率</strong>：</p>
@@ -213,7 +214,7 @@
 <p>在 MySQL 的 InnoDB 存储引擎中，开启 binlog 的情况下，MySQL 会同时维护 binlog 日志与 InnoDB 的 redo log，为了保证这两个日志的一致性，MySQL 使用了<strong>内部 XA 事务。</strong></p>
 <p>内部 XA 事务由： <strong>binlog 作为协调者</strong>，<strong>存储引擎是参与者</strong>。</p>
 <p>当客户端执行 commit 语句或者在自动提交的情况下，MySQL 内部开启一个 XA 事务，<strong>分两阶段来完成 XA 事务的提交</strong>，如下图：</p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-cfa5f14d6e9cd4b8.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-cfa5f14d6e9cd4b8.png" width="803" height="534"></p>
 <p>从图中可看出，事务的提交过程有两个阶段，就是<strong>将 redo log 的写入拆成了两个步骤：prepare 和 commit，中间再穿插写入binlog</strong>，具体如下：</p>
 <ul><li><strong>prepare 阶段</strong>：将 XID（内部 XA 事务的 ID） 写入到 redo log，同时将 redo log 对应的事务状态设置为 prepare，然后将 redo log 持久化到磁盘（innodb_flush_log_at_trx_commit = 1 的作用）；</li></ul>
 <ul><li><strong>commit 阶段</strong>：把 XID 写入到 binlog，然后将 binlog 持久化到磁盘（sync_binlog = 1 的作用），接着调用引擎的提交事务接口，将 redo log 状态设置为 commit，此时该状态并不需要持久化到磁盘，只需要 write 到文件系统的 page cache 中就够了，因为只要 binlog 写磁盘成功，就算 redo log 的状态还是 prepare 也没有关系，一样会被认为事务已经执行成功；</li></ul>
@@ -252,21 +253,21 @@
 <ol><li>至此，一条更新语句执行完成。</li></ol>
 <h2 id="10-慢查询日志-slow-query-log">10.慢查询日志(slow query log)</h2>
 <h3 id="1-慢查询日志的作用">1.慢查询日志的作用：</h3>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-8aed8636e2789b18.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-8aed8636e2789b18.png" width="842" height="177"></p>
 <ul><li><strong>查看慢查询日志是否开启</strong>：</li></ul>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-d26816f0290ecc60.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-d26816f0290ecc60.png" width="868" height="340"></p>
 <ul><li><strong>开启慢查询日志</strong>：</li></ul>
 <p>```SQL SET GLOBAL slow_query_log = ON ```</p>
 <ul><li><strong>查看并更改long_query_time:</strong></li></ul>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-b211e39aba18c7f4.png"></p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-ac84dba3445747a3.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-b211e39aba18c7f4.png" width="853" height="567"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-ac84dba3445747a3.png" width="857" height="78"></p>
 <h3 id="2-如何查询当前慢查询语句的个数">2.如何查询当前慢查询语句的个数？</h3>
 <p>MYSQL中专门有一个变量记录当前慢查询语句的个数：<strong>Slow_queries</strong></p>
 <pre><code>show global status like &#x27;%Slow_queries%&#x27;</code></pre>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-7454f93717b6319b.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-7454f93717b6319b.png" width="853" height="328"></p>
 <h3 id="3-如何优化慢SQL">3.如何优化慢SQL？</h3>
 <p><strong>EXPLAIN命令+慢查询日志、</strong></p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-29270e1a2f751c0a.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-29270e1a2f751c0a.png" width="861" height="363"></p>
 <p>具体优化看如下文章：密码cnk4</p>
 <p><a href="https://www.yuque.com/snailclimb/mf2z3k/abc2sv">https://www.yuque.com/snailclimb/mf2z3k/abc2sv</a></p>
 <h3 id="4-常见的MYSQL优化方法">4.常见的MYSQL优化方法</h3>
@@ -311,11 +312,11 @@ Select score From cur_order  Limit 1000000,10;</code></pre>
 <ol><li><strong>日期类型</strong>，<strong>一定不要用字符串</strong>，用：DateTime、TimeStamp</li></ol>
 <ol><li><strong>金额</strong>用decimal</li></ol>
 <ol><li><strong>不用NULL作为列默认值</strong></li></ol>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-b8080ebe4a9360d2.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-b8080ebe4a9360d2.png" width="992" height="402"></p>
 <h4 id="5-尽量使用批量操作">5.尽量使用批量操作</h4>
 <p>尽量批量插入等，而不是一条条插入。</p>
 <p>好处：<strong>减少请求数据库的次数</strong>，提高性能。</p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-2e18236f5a751eb8.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-2e18236f5a751eb8.png" width="929" height="190"></p>
 <h4 id="6-正确使用索引">6.正确使用索引</h4>
 <p>见索引篇</p>
 <h3 id="5-MYSQL表数据太多如何优化">5.MYSQL表数据太多如何优化？</h3>
@@ -334,9 +335,8 @@ Select score From cur_order  Limit 1000000,10;</code></pre>
 <ol><li><strong>按数据量分区</strong>：</li></ol>
 <ul><li>将数据按数据量大小进行分区，例如按数据的前缀或者后缀进行分区。这种方式可以将数据平均地分布到多个数据表中，避免了单表数据量过大的问题。</li></ul></div></article></div></main>
 </div>
-<script src="../assets/app.js?v=1796052998"></script>
+<script src="../assets/app.js?v=1796056582"></script>
 <script src="../assets/search.js?v=1796047554"></script>
-<script src="../assets/router.js" defer></script>
 <script src="../assets/scifi.js" defer></script>
 <script src="../assets/article-lightbox.js?v=1795502341"></script><script src="../assets/board-viewer.js?v=1795669802"></script><script src="../assets/pin.js?v=1796051116" defer></script>
 </body>

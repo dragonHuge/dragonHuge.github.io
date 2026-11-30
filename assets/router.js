@@ -48,6 +48,22 @@
     return true;
   }
 
+  /* 2026-12-01：同步 <head> 的 CSS <link>（含版本参数）——
+     文章页与列表页的 ui.css / style.css 引用可能带不同 ?v=，swap 后保持与目标页一致，
+     避免出现「CSS 双版本并存」导致的样式错乱。 */
+  function syncStylesheets(doc) {
+    try {
+      [].forEach.call(doc.querySelectorAll('link[rel="stylesheet"]'), function (nl) {
+        var href = nl.getAttribute("href") || "";
+        var key = href.split("?")[0].split("/").pop();
+        var cur = [].slice.call(document.querySelectorAll('link[rel="stylesheet"]'))
+          .find(function (l) { return (l.getAttribute("href") || "").split("?")[0].split("/").pop() === key; });
+        if (cur && cur.getAttribute("href") !== href) cur.setAttribute("href", href);
+        else if (!cur) document.head.appendChild(nl.cloneNode(true));
+      });
+    } catch (e) {}
+  }
+
   function rebindExtraScripts(doc) {
     try {
       var wanted = [];
@@ -100,6 +116,7 @@
       .then(function (text) {
         var parts = parseDOM(text);
         if (!swap(parts)) throw new Error("no main");
+        syncStylesheets(parts.doc);
         rebindHeadAssets(parts.doc);
         rebindExtraScripts(parts.doc);
         if (push !== false) history.pushState({}, "", url);

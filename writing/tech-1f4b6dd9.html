@@ -9,10 +9,11 @@
 <link rel="manifest" href="/assets/manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
 <title>JVM · DragonHuge · 知识花园</title>
-<link rel="stylesheet" href="../assets/style.css?v=1795365815">
+<link rel="stylesheet" href="../assets/style.css?v=1796058673">
 <link rel="stylesheet" href="../assets/ui.css">
 <link id="themeDark" rel="stylesheet" href="../assets/scifi.css" disabled>
 <script src="../assets/theme-init.js"></script>
+<style>html{background:#f7f7f5}html[data-theme='dark']{background:#05070e}body{margin:0 auto;max-width:980px;padding:70px 24px 60px;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;line-height:1.7;color:#23282d}body a{color:#0e7a52;text-decoration:none}body .nav-link,body .nav-sub,body .topnav{display:block;padding:3px 0}body .nav-count{opacity:.6;font-size:.85em;margin-left:4px}body .nav-label{font-weight:700;margin-top:14px;letter-spacing:.1em}body .nav-group{margin-top:8px}body .sidebar{border-right:1px solid #e6e6e2;padding-right:14px}</style>
 </head>
 <body>
 
@@ -63,9 +64,9 @@
 <p>Java 虚拟机在执行 Java 程序的过程中会把它管理的内存划分成若干个不同的数据区域。</p>
 <p>JDK 1.8 和之前的版本略有不同，我们这里以 JDK 1.7 和 JDK 1.8 这两个版本为例介绍。</p>
 <ul><li><strong>JDK1.7：</strong></li></ul>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-ef79962fa781f00c.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-ef79962fa781f00c.png" width="703" height="763"></p>
 <ul><li><strong>JDK1.8：</strong></li></ul>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-000fe5c6cc1fd324.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-000fe5c6cc1fd324.png" width="631" height="760"></p>
 <ul><li><strong>线程私有</strong>：</li></ul>
 <ul><li><strong>程序计数器（PC）</strong></li></ul>
 <ul><li><strong>虚拟机栈</strong></li></ul>
@@ -123,7 +124,7 @@
 <p>永久代、元空间并不只是名字变了，内部结构也进行了调整。</p>
 <p><strong>永久代使用的是 JVM 的内存</strong>，而<strong>元空间使用的是本地的直接内存</strong>。</p>
 <p>直接内存并不是 JVM 运行时数据区的一部分，因此不会受到 Java 堆的限制。但是它<strong>会受到本机总内存大小以及处理器寻址空间的限制</strong>，所以如果这部分内存也被频繁的使用，<strong>依然会导致 OOM</strong> 错误的出现。</p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-2a976fadc6f56652.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-2a976fadc6f56652.png" width="459" height="272"></p>
 <h4 id="2-为什么要将永久代替换为元空间">2.为什么要将永久代替换为元空间？</h4>
 <ol><li><strong>突破内存限制，减少OOM。</strong> </li></ol>
 <p>整个<strong>永久代有一个 JVM 本身设置的固定大小上限</strong>，无法进行调整（也就是<strong>受到 JVM 内存的限制</strong>）。</p>
@@ -169,7 +170,7 @@
 <p>初始化零值完成之后，<strong>虚拟机要对对象进行必要的设置</strong>，例如这个对象是哪个类的实例、如何才能找到类的元数据信息、对象的哈希码、对象的 GC 分代年龄等信息。 <strong>这些信息存放在对象头中。</strong> 另外，根据虚拟机当前运行状态的不同，如是否启用偏向锁等，对象头会有不同的设置方式。</p>
 <ol><li><strong>执行init方法</strong></li></ol>
 <p>在上面工作都完成之后，从虚拟机的视角来看，一个新的对象已经产生了，但从 Java 程序的视角来看，对象创建才刚开始，<code>&amp;lt;init&amp;gt;</code> 方法还没有执行，所有的字段都还为零。所以一般来说，执行 new 指令之后会接着执行 <code>&amp;lt;init&amp;gt;</code> 方法，<strong>把对象按照程序员的意愿进行初始化</strong>，这样一个真正可用的对象才算完全产生出来。</p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-adcbb91b3306ee6a.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-adcbb91b3306ee6a.png" width="1133" height="453"></p>
 <p>补充第二步的内容：</p>
 <ol><li><strong>内存分配的两种方式</strong> </li></ol>
 <ul><li><strong>指针碰撞</strong>：</li></ul>
@@ -201,10 +202,10 @@
 <ol><li><strong>使用句柄</strong></li></ol>
 <p>使用句柄的话，那么 Java 堆中将会划分出一块内存来作为<strong>句柄池</strong>，reference 中存储的就是<strong>对象的句柄地址</strong>，</p>
 <p>而<strong>句柄中包含了对象实例数据与对象类型数据各自的具体地址信息</strong>。</p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-838887a9d43271e8.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-838887a9d43271e8.png" width="821" height="564"></p>
 <ol><li><strong>直接指针</strong></li></ol>
 <p>reference 中存储的<strong>直接就是对象的地址。</strong></p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-f3ad8e3c3bdfc586.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-f3ad8e3c3bdfc586.png" width="787" height="560"></p>
 <p>这两种对象访问方式各有优势。</p>
 <ol><li>使用<strong>句柄</strong>来访问的最大好处是 <strong>reference 中存储的是稳定的句柄地址</strong>，在<strong>对象被移动时只会改变句柄中的实例数据指针</strong>，而 reference 本身不需要修改。</li></ol>
 <ol><li>使用<strong>直接指针</strong>访问方式最大的好处就是<strong>速度快</strong>，它<strong>节省了一次指针定位的时间开销。</strong></li></ol>
@@ -212,7 +213,7 @@
 <h2 id="3-类加载过程详解">3.类加载过程详解</h2>
 <h4 id="1-类的生命周期-7个阶段">1.类的生命周期(7个阶段)</h4>
 <p>类从<strong>被加载到虚拟机内存中开始到卸载出内存为止</strong>，它的整个生命周期可以简单概括为 <strong>7 个阶段</strong>：加载（Loading）、验证（Verification）、准备（Preparation）、解析（Resolution）、初始化（Initialization）、使用（Using）和卸载（Unloading）。其中，验证、准备和解析这三个阶段可以统称为连接（Linking）。</p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-1f75a9470809781e.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-1f75a9470809781e.png" width="692" height="748"></p>
 <h4 id="2-类加载过程">2.类加载过程</h4>
 <p><strong>Class 文件需要加载到虚拟机中之后才能运行和使用，那么虚拟机是如何加载这些 Class 文件呢？</strong></p>
 <p>系统加载 Class 类型的文件主要三步：<strong>加载-&gt;连接-&gt;初始化</strong>。</p>
@@ -297,9 +298,8 @@
 <p><strong>可以获取到一个程序的执行时间</strong>，包括程序的<strong>实际运行时间(real time)</strong>，以及程序运行在用户态的时间(user time)和内核态的时间(sys time)。用法是<strong>在待执行的命令前加上time</strong>即可。</p>
 <p>```Shell [root@localhost ~]# time ls anaconda-ks.cfg  install.log  install.log.syslog  satools  text real    0m0.009s user    0m0.002s sys     0m0.007s ```</p></div></article></div></main>
 </div>
-<script src="../assets/app.js?v=1796052998"></script>
+<script src="../assets/app.js?v=1796056582"></script>
 <script src="../assets/search.js?v=1796047554"></script>
-<script src="../assets/router.js" defer></script>
 <script src="../assets/scifi.js" defer></script>
 <script src="../assets/article-lightbox.js?v=1795502341"></script><script src="../assets/board-viewer.js?v=1795669802"></script><script src="../assets/pin.js?v=1796051116" defer></script>
 </body>

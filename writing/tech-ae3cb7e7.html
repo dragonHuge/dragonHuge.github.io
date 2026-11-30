@@ -9,10 +9,11 @@
 <link rel="manifest" href="/assets/manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
 <title>常见面试题（Redis） · DragonHuge · 知识花园</title>
-<link rel="stylesheet" href="../assets/style.css?v=1795365815">
+<link rel="stylesheet" href="../assets/style.css?v=1796058673">
 <link rel="stylesheet" href="../assets/ui.css">
 <link id="themeDark" rel="stylesheet" href="../assets/scifi.css" disabled>
 <script src="../assets/theme-init.js"></script>
+<style>html{background:#f7f7f5}html[data-theme='dark']{background:#05070e}body{margin:0 auto;max-width:980px;padding:70px 24px 60px;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;line-height:1.7;color:#23282d}body a{color:#0e7a52;text-decoration:none}body .nav-link,body .nav-sub,body .topnav{display:block;padding:3px 0}body .nav-count{opacity:.6;font-size:.85em;margin-left:4px}body .nav-label{font-weight:700;margin-top:14px;letter-spacing:.1em}body .nav-group{margin-top:8px}body .sidebar{border-right:1px solid #e6e6e2;padding-right:14px}</style>
 </head>
 <body>
 
@@ -128,8 +129,8 @@
 <p><strong>分布式缓存</strong></p>
 <h2 id="3-Redis数据类型">3.Redis数据类型</h2>
 <h3 id="1-Redis常用数据类型">1.Redis常用数据类型</h3>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-85c405856aab8a2b.webp"></p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-acf6893edf6be45f.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-85c405856aab8a2b.png" width="1134" height="609"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-acf6893edf6be45f.png" width="798" height="331"></p>
 <p><strong>5 种基础数据类型</strong>：String（字符串）、List（列表）、Set（集合）、Hash（散列）、Zset（<strong>有序集合</strong>）。</p>
 <p><strong>3 种特殊数据类型</strong>：HyperLog（基数统计）、Bitmap （位图）、Geospatial (地理位置)。</p>
 <hr>
@@ -148,7 +149,7 @@
 <ul><li>字符串的结尾是以 “0” 字符标识，字符串里面不能包含有 “0” 字符，因此<strong>不能保存二进制数据</strong>；</li></ul>
 <ul><li>字符串操作函数不高效且不安全，比如有<strong>缓冲区溢出</strong>的风险，有可能会造成程序运行终止；</li></ul>
 <h5 id="SDS结构设计">SDS结构设计</h5>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-c4f62b6b149cdf3c.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-c4f62b6b149cdf3c.png" width="527" height="441"></p>
 <ul><li><strong>len，记录了字符串长度</strong>。这样获取字符串长度的时候，只需要返回这个成员变量值就行，时间复杂度只需要 O（1）。</li></ul>
 <ul><li><strong>alloc，分配给字符数组的空间长度</strong>。这样在修改字符串的时候，可以通过 <code>alloc - len</code> 计算出剩余的空间大小，可以用来判断空间是否满足修改需求，如果不满足的话，就会自动将 SDS 的空间扩展至执行修改所需的大小，然后才执行实际的修改操作，所以使用 SDS 既不需要手动修改 SDS 的空间大小，也不会出现前面所说的缓冲区溢出的问题。</li></ul>
 <ul><li><strong>flags，用来表示不同类型的 SDS</strong>。一共设计了 5 种类型，分别是 sdshdr5、sdshdr8、sdshdr16、sdshdr32 和 sdshdr64，后面在说明区别之处。</li></ul>
@@ -184,7 +185,7 @@
 <p>跳表是一个<strong>带有层级关系的链表</strong>，而且<strong>每一层级可以包含多个节点</strong>，每一个节点通过指针连接起来。</p>
 <p>Redis 只有 Zset 对象的底层实现用到了跳表，跳表的优势是<strong>能支持平均 O(logN) 复杂度的节点查找</strong>。</p>
 <p>链表在查找元素的时候，因为需要逐一查找，所以查询效率非常低，时间复杂度是O(N)，于是就出现了跳表。<strong>跳表是在链表基础上改进过来的，实现了一种「多层」的有序链表</strong>，这样的好处是<strong>能快速定位数据</strong>。</p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-8212be05429f5d95.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-8212be05429f5d95.png" width="857" height="207"></p>
 <ol><li><strong>跳表结点如何实现多层级：跳表结点的数据结构</strong></li></ol>
 <p>Zset 对象要同时保存<strong>「元素」</strong>和<strong>「元素的权重」</strong>，对应到跳表节点结构里就是 sds 类型的 ele 变量和 double 类型的 score 变量。每个跳表节点都有一个<strong>后向指针</strong>（struct zskiplistNode *backward），指向前一个节点，目的是为了方便从跳表的尾节点开始访问节点，这样倒序查找时很方便。</p>
 <p>跳表是一个带有层级关系的链表，而且每一层级可以包含多个节点，每一个节点通过指针连接起来，实现这一特性就是靠跳表节点结构体中的<strong>zskiplistLevel 结构体类型的 level 数组</strong>。</p>
@@ -200,7 +201,7 @@
 <ul><li><strong>在做范围查找的时候，跳表比平衡树操作要简单</strong>。在平衡树上，我们找到指定范围的小值之后，还需要以中序遍历的顺序继续寻找其它不超过大值的节点。如果不对平衡树进行一定的改造，这里的中序遍历并不容易实现。而在跳表上进行范围查找就非常简单，只需要在找到小值之后，对第 1 层链表进行若干步的遍历就可以实现。</li></ul>
 <ul><li><strong>从算法实现难度上来比较，跳表比平衡树要简单得多</strong>。平衡树的插入和删除操作可能引发子树的调整，逻辑复杂，而跳表的插入和删除只需要修改相邻节点的指针，操作简单又快速</li></ul>
 <h4 id="2-压缩列表">2.压缩列表</h4>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-2f5a2cfab3f879a6.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-2f5a2cfab3f879a6.png" width="830" height="302"></p>
 <ol><li>简介：</li></ol>
 <p>压缩列表是 Redis <strong>为了节约内存</strong>而开发的，它是<strong>由连续内存块组成的顺序型数据结构</strong>，有点类似于数组。用于<strong>存储较小列表（List）</strong>数据的，可以<strong>同时存储多个列表元素</strong>，并且通过灵活的编码方式来节省内存空间。</p>
 <p>它被设计成一种<strong>内存紧凑型的数据结构</strong>，占用<strong>一块连续的内存空间</strong>，不仅可以利用 CPU 缓存，而且会针对不同长度的数据，进行相应编码，这种方法可以<strong>有效地节省内存开销</strong>。</p>
@@ -368,7 +369,7 @@
 <p>Redis 对象头中的 lru 字段，在 LRU 算法下和 LFU 算法下使用方式并不相同。</p>
 <p><strong>在 LRU 算法中</strong>，Redis 对象头的 24 bits 的 lru 字段是用来记录 <strong>key 的访问时间戳</strong>，因此在 LRU 模式下，Redis可以根据对象头中的 lru 字段记录的值，来比较最后一次 key 的访问时间长，从而淘汰最久未被使用的 key。</p>
 <p><strong>在 LFU 算法中</strong>，Redis对象头的 24 bits 的 lru 字段被分成两段来存储，高 <strong>16bit 存储 ldt(Last Decrement Time)，低 8bit 存储 logc</strong>(Logistic Counter)。</p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-8854bc9a3ed8078a.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-8854bc9a3ed8078a.png" width="818" height="250"></p>
 <h2 id="6-Redis实战">6.Redis实战</h2>
 <h3 id="1-如何使用Redis实现分布式锁">1.如何使用Redis实现分布式锁</h3>
 <blockquote><p>💡 Redis 中带有 <strong>NX（Not Exists）选项的 SET 命令是原子操作</strong>。当使用 NX 选项时，只有在键不存在时才会设置键值对，否则不执行任何操作，并返回空值。</p></blockquote>
@@ -422,7 +423,7 @@
 <p><strong>后台线程相当于一个消费者</strong>，<strong>生产者把耗时任务丢到任务队列中</strong>，消费者（BIO）不停轮询这个队列，拿出任务就去执行对应的方法即可。</p>
 <h3 id="2-Redis的单线程模型是怎样的">2.Redis的单线程模型是怎样的？</h3>
 <p>IO多路复用模型(epoll)</p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-c35d4f154c182da5.webp"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-c35d4f154c182da5.png" width="1622" height="1547"></p>
 <p>图中的蓝色部分是一个事件循环，是由主线程负责的，可以看到网络 I/O 和命令处理都是单线程。</p>
 <ol><li><strong>Redis 初始化</strong>的时候，会做下面这几件事情：</li></ol>
 <ul><li>首先，调用 <strong>epoll_create()</strong> 创建一个 <strong>epoll 对象</strong>和调用 <strong>socket()</strong> 创建一个服务端 socket</li></ul>
@@ -481,7 +482,7 @@
 <p><strong>既保证了 Redis 重启速度，又降低数据丢失风险。</strong></p>
 <p>混合持久化工作在 <strong>AOF 日志重写过程。</strong></p>
 <p>使用了混合持久化，AOF 文件的<strong>前半部分是 RDB 格式的全量数据，后半部分是 AOF 格式的增量数据</strong>。</p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-4fd8eb9dbce24620.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-4fd8eb9dbce24620.png" width="409" height="471"></p>
 <p>这样的好处在于，重启 Redis 加载数据的时候，由于前半部分是 RDB 内容，这样<strong>加载的时候速度会很快</strong>。</p>
 <p>加载完 RDB 的内容后，才会加载后半部分的 AOF 内容，这里的内容是 Redis 后台子进程重写 AOF 期间，主线程处理的操作命令，可以使得<strong>数据更少的丢失</strong>。</p>
 <p><strong>混合持久化优点：</strong></p>
@@ -509,9 +510,8 @@
 <ul><li>服务端异步队列将请求出队，出队成功的请求可以然后<strong>进行秒杀逻辑，减库存–&gt;下订单–&gt;写入秒杀订单</strong>，成功了就返回成功。</li></ul>
 <ul><li>当后台订单创建成功之后可以通过<code>websocket</code>向用户发送一个秒杀成功通知。前端以此来判断是否秒杀成功，秒杀成功则进入秒杀订单详情，否则秒杀失败。</li></ul></div></article></div></main>
 </div>
-<script src="../assets/app.js?v=1796052998"></script>
+<script src="../assets/app.js?v=1796056582"></script>
 <script src="../assets/search.js?v=1796047554"></script>
-<script src="../assets/router.js" defer></script>
 <script src="../assets/scifi.js" defer></script>
 <script src="../assets/article-lightbox.js?v=1795502341"></script><script src="../assets/board-viewer.js?v=1795669802"></script><script src="../assets/pin.js?v=1796051116" defer></script>
 </body>

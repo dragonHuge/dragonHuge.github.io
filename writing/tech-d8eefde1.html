@@ -9,10 +9,11 @@
 <link rel="manifest" href="/assets/manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
 <title>SpringCloud Gateway常见问题 · DragonHuge · 知识花园</title>
-<link rel="stylesheet" href="../assets/style.css?v=1795365815">
+<link rel="stylesheet" href="../assets/style.css?v=1796058673">
 <link rel="stylesheet" href="../assets/ui.css">
 <link id="themeDark" rel="stylesheet" href="../assets/scifi.css" disabled>
 <script src="../assets/theme-init.js"></script>
+<style>html{background:#f7f7f5}html[data-theme='dark']{background:#05070e}body{margin:0 auto;max-width:980px;padding:70px 24px 60px;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;line-height:1.7;color:#23282d}body a{color:#0e7a52;text-decoration:none}body .nav-link,body .nav-sub,body .topnav{display:block;padding:3px 0}body .nav-count{opacity:.6;font-size:.85em;margin-left:4px}body .nav-label{font-weight:700;margin-top:14px;letter-spacing:.1em}body .nav-group{margin-top:8px}body .sidebar{border-right:1px solid #e6e6e2;padding-right:14px}</style>
 </head>
 <body>
 
@@ -63,7 +64,7 @@
 <p>Spring Cloud Gateway 属于 <strong>Spring Cloud 生态系统中的网关</strong>，其诞生的目标是为了替代老牌网关 <strong>Zuul</strong>。准确点来说，应该是 Zuul 1.x。Spring Cloud Gateway 起步要比 Zuul 2.x 更早。</p>
 <p>为了提升网关的性能，Spring Cloud Gateway 基于 Spring WebFlux 。Spring WebFlux <strong>使用 Reactor 库来实现响应式编程模型</strong>，<strong>底层基于 Netty 实现同步非阻塞的 I/O。</strong></p>
 <h2 id="2-SpringCloud-GateWay的工作流程">2.SpringCloud GateWay的工作流程？</h2>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-f21b8415edfeeeba.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-f21b8415edfeeeba.png" width="846" height="398"></p>
 <p>具体的流程分析：</p>
 <ol><li><strong>路由判断</strong>：客户端的请求到达网关后，先经过 Gateway Handler Mapping 处理，这里面会做断言（Predicate）判断，看下符合哪个路由规则，这个路由映射后端的某个服务。</li></ol>
 <ol><li><strong>请求过滤</strong>：然后请求到达 Gateway Web Handler，这里面有很多过滤器，组成过滤器链（Filter Chain），这些过滤器可以对请求进行拦截和修改，比如添加请求头、参数校验等等，有点像净化污水。然后将请求转发到实际的后端服务。这些过滤器逻辑上可以称作 Pre-Filters，Pre 可以理解为“在...之前”。</li></ol>
@@ -75,9 +76,9 @@
 <p>断言（Predicate）这个词听起来极其深奥，它是一种编程术语，我们生活中根本就不会用它。说白了它就是<strong>对一个表达式进行 if 判断，结果为真或假，如果为真则做这件事，否则做那件事。</strong></p>
 <p>在 Gateway 中，如果<strong>客户端发送的请求满足了断言的条件</strong>，则<strong>映射到指定的路由器</strong>，就能<strong>转发到指定的服务上进行处理</strong>。</p>
 <p>断言配置的示例如下，配置了两个路由规则，有一个 predicates 断言配置，当请求 url 中包含 <code>api/thirdparty</code>，就匹配到了第一个路由 <code>route_thirdparty</code>。</p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-65a7b55dea88ba68.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-65a7b55dea88ba68.png" width="808" height="520"></p>
 <h2 id="4-路由和断言是什么关系">4.路由和断言是什么关系？</h2>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-ab99697bd553813b.webp"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-ab99697bd553813b.png" width="1080" height="1196"></p>
 <ol><li><strong>一对多</strong>：<strong>一个路由规则可以包含多个断言</strong>。如上图中路由 Route1 配置了三个断言 Predicate。</li></ol>
 <ol><li><strong>同时满足</strong>：如果<strong>一个路由规则中有多个断言，则需要同时满足才能匹配</strong>。如上图中路由 Route2 配置了两个断言，客户端发送的请求必须同时满足这两个断言，才能匹配路由 Route2。</li></ol>
 <ol><li><strong>第一个匹配成功</strong>：如果<strong>一个请求可以匹配多个路由，则映射第一个匹配成功的路由</strong>。如上图所示，客户端发送的请求满足 Route3 和 Route4 的断言，但是 Route3 的配置在配置文件中靠前，所以只会匹配 Route3。</li></ol>
@@ -88,9 +89,8 @@
 <p>其实这些复杂的步骤并不需要我们手动实现，通过 Nacos Server 和 Spring Cloud Alibaba Nacos Config 即可实现配置的动态变更，官方文档地址：<a href="https://github.com/alibaba/spring-cloud-alibaba/wiki/Nacos-config">https://github.com/alibaba/spring-cloud-alibaba/wiki/Nacos-configopen in new window</a> 。</p>
 <h2 id="6">6.</h2></div></article></div></main>
 </div>
-<script src="../assets/app.js?v=1796052998"></script>
+<script src="../assets/app.js?v=1796056582"></script>
 <script src="../assets/search.js?v=1796047554"></script>
-<script src="../assets/router.js" defer></script>
 <script src="../assets/scifi.js" defer></script>
 <script src="../assets/article-lightbox.js?v=1795502341"></script><script src="../assets/board-viewer.js?v=1795669802"></script><script src="../assets/pin.js?v=1796051116" defer></script>
 </body>

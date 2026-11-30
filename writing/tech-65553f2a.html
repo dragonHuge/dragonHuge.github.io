@@ -9,10 +9,11 @@
 <link rel="manifest" href="/assets/manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
 <title>synchronized、volatile、ReentrantLock、CountDownLatch、Condition · DragonHuge · 知识花园</title>
-<link rel="stylesheet" href="../assets/style.css?v=1795365815">
+<link rel="stylesheet" href="../assets/style.css?v=1796058673">
 <link rel="stylesheet" href="../assets/ui.css">
 <link id="themeDark" rel="stylesheet" href="../assets/scifi.css" disabled>
 <script src="../assets/theme-init.js"></script>
+<style>html{background:#f7f7f5}html[data-theme='dark']{background:#05070e}body{margin:0 auto;max-width:980px;padding:70px 24px 60px;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;line-height:1.7;color:#23282d}body a{color:#0e7a52;text-decoration:none}body .nav-link,body .nav-sub,body .topnav{display:block;padding:3px 0}body .nav-count{opacity:.6;font-size:.85em;margin-left:4px}body .nav-label{font-weight:700;margin-top:14px;letter-spacing:.1em}body .nav-group{margin-top:8px}body .sidebar{border-right:1px solid #e6e6e2;padding-right:14px}</style>
 </head>
 <body>
 
@@ -63,7 +64,7 @@
 <h3 id="1-什么是sychronized">1.什么是sychronized</h3>
 <p><code>synchronized</code> 是 <strong>Java 中的一个关键字</strong>，翻译成中文是同步的意思，主要解决的是多个线程之间访问资源的同步性，可以保证被它修饰的方法或者代码块在任意时刻只能有一个线程执行。</p>
 <h3 id="2-怎么使用sychronized关键字">2.怎么使用sychronized关键字</h3>
-<p><img loading="lazy" decoding="async" alt="2b197dce-3531-4636-a40a-c80d34333e4b-23882752.jpg" src="/assets/img/flowus-b2744b95b079ad60.jpg"></p>
+<p><img loading="lazy" decoding="async" alt="2b197dce-3531-4636-a40a-c80d34333e4b-23882752.jpg" src="/assets/img/flowus-b2744b95b079ad60.jpg" width="720" height="352"></p>
 <ol><li><strong>修饰实例方法</strong>：锁当前<strong>对象实例</strong>。</li></ol>
 <p>给当前对象实例加锁，进入同步代码前要获得 <strong>当前对象实例的锁</strong> 。</p>
 <p>```Java synchronized void method() { //业务代码 } ```</p>
@@ -87,8 +88,8 @@
 <p>构造方法不需要同步化，因为<strong>它只可能发生在一个线程里</strong>，<strong>在构造方法返回值前没有其他线程可以使用该对象</strong>。</p>
 <p>（一个线程已经在构造方法里面了，另外一个线程也可以调用构造方法，第一个线程里面生成的对象和第二个线程里面生成的对象是不同的对象。）</p>
 <h3 id="4-sychronized底层原理了解吗">4.sychronized底层原理了解吗？</h3>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-91c7c28d127da4a4.png"></p>
-<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-fe227c6785b7ff26.png"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-91c7c28d127da4a4.png" width="663" height="734"></p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-fe227c6785b7ff26.png" width="667" height="732"></p>
 <p><code>synchronized</code> 同步语句块的实现使用的是 <code>monitorenter</code> 和 <code>monitorexit</code> 指令，其中 <strong><code>monitorenter</code> 指令指向同步代码块的开始位置</strong>，<strong><code>monitorexit</code> 指令则指明同步代码块的结束位置</strong>。</p>
 <blockquote><p>💡 <strong>Q1：这两个指令的作用是？</strong></p></blockquote>
 <p><code>monitorenter</code> 指令和 <code>monitorexit</code> 指令是 <strong>Java 虚拟机（JVM）中用于实现同步的指令</strong>。</p>
@@ -180,15 +181,15 @@ public ReentrantLock(boolean fair) {
 <p>这种方式相比于传统的 wait()/notify() 方法更加灵活，因为它<strong>允许线程等待在不同的条件下</strong>，并且<strong>可以唤醒一个或多个等待的线程</strong>。</p>
 <p>这种灵活性使得 Condition 可以更好地用于复杂的线程协作场景，例如生产者-消费者模式、读写锁等。</p>
 <h3 id="2-与Object的区别">2.与Object的区别</h3>
-<p><img loading="lazy" decoding="async" alt="024f6979-2d78-4e6b-b9cd-21a1a002ef5a-23882752.jpg" src="/assets/img/flowus-32c4020ee8d5978e.jpg"></p>
+<p><img loading="lazy" decoding="async" alt="024f6979-2d78-4e6b-b9cd-21a1a002ef5a-23882752.jpg" src="/assets/img/flowus-32c4020ee8d5978e.jpg" width="970" height="445"></p>
 <h3 id="3-使用注意事项">3.使用注意事项</h3>
 <ol><li><strong>Condition依赖于Lock对象→Lock.newCondition()</strong></li></ol>
 <p>Condition对象是由Lock对象（调用Lock对象的newCondition()方法），<strong>获取一个Condition必须通过Lock的newCondition()方法</strong></p>
-<p><img loading="lazy" decoding="async" alt="d37e87f6-b876-47cc-acef-72a980f7305f-23882752.jpg" src="/assets/img/flowus-2c39fe27c320c0d9.jpg"></p>
+<p><img loading="lazy" decoding="async" alt="d37e87f6-b876-47cc-acef-72a980f7305f-23882752.jpg" src="/assets/img/flowus-2c39fe27c320c0d9.jpg" width="499" height="199"></p>
 <ol><li><strong>与Lock配合实现等待/通知模式</strong></li></ol>
 <p>Condition定义了等待(await)/通知(signal)两种类型的方法。</p>
 <p><strong>当前线程调用这些方法时</strong>，<strong>需要提前获取到Condition对象关联的锁。</strong></p>
-<p><img loading="lazy" decoding="async" alt="ac79813e-f52b-4e92-9f08-8dd8f421b026-23882752.jpg" src="/assets/img/flowus-bf316a2849af5e4a.jpg"></p>
+<p><img loading="lazy" decoding="async" alt="ac79813e-f52b-4e92-9f08-8dd8f421b026-23882752.jpg" src="/assets/img/flowus-bf316a2849af5e4a.jpg" width="804" height="504"></p>
 <p>Condition 接口定义了以下几个重要的方法：</p>
 <ul><li><strong><code>await()</code></strong>：<strong>使当前线程进入等待状态</strong>，并<strong>释放当前线程持有的锁</strong>。</li></ul>
 <p>当其他线程调用 signal() 或 signalAll() 方法时，当前线程会被唤醒，并且重新竞争锁。</p>
@@ -206,9 +207,8 @@ public ReentrantLock(boolean fair) {
 <ol><li><strong>定时任务等待/唤醒</strong>：在定时任务执行的场景中，可以使用 Condition 来实现线程等待一定时间后再继续执行的机制。当定时任务超时时，可以通过 Condition 的 signal() 方法唤醒等待的线程。</li></ol>
 <p>总的来说，Condition 提供了一种灵活的线程协作机制，可以根据具体的需求和场景灵活地实现线程的等待和唤醒，从而更好地控制线程的执行顺序和并发度。</p></div></article></div></main>
 </div>
-<script src="../assets/app.js?v=1796052998"></script>
+<script src="../assets/app.js?v=1796056582"></script>
 <script src="../assets/search.js?v=1796047554"></script>
-<script src="../assets/router.js" defer></script>
 <script src="../assets/scifi.js" defer></script>
 <script src="../assets/article-lightbox.js?v=1795502341"></script><script src="../assets/board-viewer.js?v=1795669802"></script><script src="../assets/pin.js?v=1796051116" defer></script>
 </body>
