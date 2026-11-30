@@ -230,3 +230,17 @@
     })
     .catch(function () {});
 })();
+
+/* 主题样式强制刷新（2026-11-30）：页面里 ui.css / scifi.css 没有版本号，
+   CDN 会缓存旧版。这里统一加 ?v=，保证样式改动立刻生效。 */
+(function () {
+  var V = "20261130c";
+  try {
+    var ls = document.querySelectorAll('link[rel="stylesheet"]');
+    [].forEach.call(ls, function (l) {
+      var h = l.getAttribute("href") || "";
+      if (!/(assets\/ui\.css|assets\/scifi\.css)/.test(h) || /[?&]v=/.test(h)) return;
+      l.setAttribute("href", h + (h.indexOf("?") >= 0 ? "&" : "?") + "v=" + V);
+    });
+  } catch (e) {}
+})();
