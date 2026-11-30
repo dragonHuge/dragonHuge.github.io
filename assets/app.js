@@ -181,7 +181,22 @@ window.dhPinInit();
   restore();
   // 供 router 在局部刷新后重跑
   document.addEventListener("dh:route", function () { store(); restore(); });
-  document.addEventListener("dh:route", function () { window.dhPinInit(); });
+  document.addEventListener("dh:route", function () {
+    window.dhPinInit();
+    try { if (window.__feishuBoardBoot) window.__feishuBoardBoot(); } catch (e) {}
+    try { if (window.__feishuLightboxInit) window.__feishuLightboxInit(); } catch (e) {}
+    /* extra script 动态注入时 readyState 已 complete，脚本自己不会 boot —— 载入完成后手动 boot */
+    [].forEach.call(document.querySelectorAll('script[src*="board-viewer.js"]'), function (el) {
+      if (el.__bound) return;
+      el.__bound = 1;
+      el.addEventListener("load", function () {
+        try { if (window.__feishuBoardBoot) window.__feishuBoardBoot(); } catch (e) {}
+      });
+    });
+    setTimeout(function () {
+      try { if (window.__feishuBoardBoot) window.__feishuBoardBoot(); } catch (e) {}
+    }, 400);
+  });
 })();
 
 (function () {

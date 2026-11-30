@@ -19,6 +19,7 @@
     if (!h || h.charAt(0) === "#" || h.indexOf("javascript:") === 0 || h.indexOf("mailto:") === 0) return false;
     var u = new URL(a.href, location.href);
     if (u.pathname === location.pathname && u.search === location.search && u.hash) return false; /* 纯锚点 */
+    if (u.hash && u.pathname === location.pathname) return false; /* hash 锚点交给浏览器原生处理 */
     if (u.pathname.indexOf("/app") === 0) return false;              /* App 壳页有自己的逻辑 */
     if (/\/assets\/|\.pdf$|\.png$|\.jpg$|\.gif$|\.svg$|\.zip$/.test(u.pathname)) return false;
     if (a.closest(".card-ctl") || a.hasAttribute("data-external")) return false;
@@ -31,7 +32,8 @@
       title: doc.title || "",
       main: doc.querySelector("main.content, main.xh, main"),
       sidebar: doc.querySelector("#sidebar"),
-      bodyClass: doc.body.className || ""
+      bodyClass: doc.body.className || "",
+      doc: doc
     };
   }
 
@@ -44,6 +46,25 @@
     document.title = parts.title;
     if (parts.bodyClass !== undefined) document.body.className = parts.bodyClass;
     return true;
+  }
+
+  function rebindExtraScripts(doc) {
+    try {
+      var wanted = [];
+      var scope = doc.body || doc.documentElement;
+      [].forEach.call(scope.querySelectorAll("script[src]"), function (el) {
+        var src = el.getAttribute("src") || "";
+        if (/assets\/(article-lightbox|board-viewer)\.js/.test(src)) wanted.push(src);
+      });
+      [].forEach.call(wanted, function (src) {
+        var base = src.split("?")[0];
+        if (document.querySelector('script[src^="' + base + '"]')) return;
+        var el = document.createElement("script");
+        /* 相对路径按当前目录解析会拼错（/writing/assets/...），统一改站点根路径 */
+        el.src = base.replace(/^\.\.\/|^\.\.\/\.\.\//, "/");
+        document.body.appendChild(el);
+      });
+    } catch (e) {}
   }
 
   function rebindHeadAssets(doc) {
@@ -79,11 +100,20 @@
       .then(function (text) {
         var parts = parseDOM(text);
         if (!swap(parts)) throw new Error("no main");
-        rebindHeadAssets(parts.main.ownerDocument || document);
+        rebindHeadAssets(parts.doc);
+        rebindExtraScripts(parts.doc);
         if (push !== false) history.pushState({}, "", url);
         window.scrollTo(0, 0);
         /* 触发依赖 DOM 的脚本重新初始化：pin/目录保持/进度条都监听 DOMContentLoaded 或自执行 */
         document.dispatchEvent(new CustomEvent("dh:route", { detail: { url: url } }));
+        /* board-viewer / lightbox 是动态注入的，等 load 后再 boot 一次 */
+        setTimeout(function () {
+          try {
+            [].forEach.call(document.querySelectorAll(".fs-board[data-board]"), function (f) { f.__bv = 0; });
+            if (window.__feishuBoardBoot) window.__feishuBoardBoot();
+            else if (window.__feishuBoardInit) [].forEach.call(document.querySelectorAll(".fs-board[data-board]"), function (f) { window.__feishuBoardInit(f); });
+          } catch (e) {}
+        }, 600);
       })
       .catch(function (err) { window.__routeLog.push("FAIL:"+((err&&err.message)||err)); location.href = url; })
       .finally(function () { state.nav = false; document.documentElement.removeAttribute("data-route-loading"); });
