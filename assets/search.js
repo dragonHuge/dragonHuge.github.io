@@ -1,3 +1,33 @@
+/* 侧栏目录保持（并入 search.js：tech/qa/daily 等页只加载这一个脚本） */
+(function () {
+  var KEY = "dh-sidebar-snapshot";
+  function store() {
+    try {
+      var nav = document.querySelector("#sidebar .context-nav");
+      if (nav && nav.querySelector("a")) sessionStorage.setItem(KEY, nav.outerHTML);
+    } catch (e) {}
+  }
+  function restore() {
+    try {
+      var sb = document.querySelector("#sidebar .primary-nav");
+      if (!sb) return;
+      var isKeep = location.pathname === "/search.html" || location.pathname.indexOf("/aihot") === 0;
+      var old = sb.querySelector(".context-nav");
+      if (!isKeep) {
+        if (old) old.remove();
+        return;
+      }
+      if (old) old.remove();
+      var html = sessionStorage.getItem(KEY);
+      if (!html) return;
+      sb.insertAdjacentHTML("beforeend", html);
+      [].forEach.call(sb.querySelectorAll(".context-nav .active"), function (a) { a.classList.remove("active"); });
+    } catch (e) {}
+  }
+  store();
+  restore();
+})();
+
 /* 全站搜索 v2（2026-11-30）
    1) 顶栏回车：不再跳搜索页，直接在下拉里展开完整结果（可滚动、点空白处关闭）
    2) 下拉底部固定「在全站搜索页打开 →」入口，主动点击才会跳转
@@ -157,6 +187,7 @@
       if (box) { e.preventDefault(); box.focus(); box.select(); }
     }
   });
+
 
   /* ---------------- 搜索结果页 ---------------- */
   var pq = document.getElementById("pageq");

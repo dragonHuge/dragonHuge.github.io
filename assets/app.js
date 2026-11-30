@@ -1,3 +1,33 @@
+/* 侧栏目录保持（2026-11-30） */
+(function () {
+  var KEY = "dh-sidebar-snapshot";
+  function store() {
+    try {
+      var nav = document.querySelector("#sidebar .context-nav");
+      if (nav && nav.querySelector("a")) sessionStorage.setItem(KEY, nav.outerHTML);
+    } catch (e) {}
+  }
+  function restore() {
+    try {
+      var sb = document.querySelector("#sidebar .primary-nav");
+      if (!sb) return;
+      var isKeep = location.pathname === "/search.html" || location.pathname.indexOf("/aihot") === 0;
+      var old = sb.querySelector(".context-nav");
+      if (!isKeep) {
+        if (old) old.remove();
+        return;
+      }
+      if (old) old.remove();
+      var html = sessionStorage.getItem(KEY);
+      if (!html) return;
+      sb.insertAdjacentHTML("beforeend", html);
+      [].forEach.call(sb.querySelectorAll(".context-nav .active"), function (a) { a.classList.remove("active"); });
+    } catch (e) {}
+  }
+  store();
+  restore();
+})();
+
 (function () {
   var btn = document.getElementById("menuBtn");
   var side = document.getElementById("sidebar");
@@ -236,11 +266,14 @@
 (function () {
   var V = "20261130c";
   try {
-    var ls = document.querySelectorAll('link[rel="stylesheet"]');
-    [].forEach.call(ls, function (l) {
-      var h = l.getAttribute("href") || "";
-      if (!/(assets\/ui\.css|assets\/scifi\.css)/.test(h) || /[?&]v=/.test(h)) return;
-      l.setAttribute("href", h + (h.indexOf("?") >= 0 ? "&" : "?") + "v=" + V);
+    var els = document.querySelectorAll('link[rel="stylesheet"], script[src*="search.js"]');
+    [].forEach.call(els, function (el) {
+      var attr = el.tagName === "SCRIPT" ? "src" : "href";
+      var h = el.getAttribute(attr) || "";
+      if (!h || /[?&]v=/.test(h)) return;
+      if (!/assets\/(ui\.css|scifi\.css|search\.js)/.test(h)) return;
+      var sep = h.indexOf("?") >= 0 ? "&" : "?";
+      el.setAttribute(attr, h + sep + "v=" + V);
     });
   } catch (e) {}
 })();
