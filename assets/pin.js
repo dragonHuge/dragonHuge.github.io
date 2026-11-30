@@ -2,7 +2,7 @@
    1) 页首「置顶」区块：全站置顶（frontmatter pin）+ 本地星标（localStorage.dh-pins）
    2) 列表内：被置顶的行移到各自列表最顶部，并带「置顶」徽标
    3) 文章页：meta 里「☆ 置顶这篇」按钮（本地记忆） */
-(function () {
+window.dhPinInit = function () {
   var KEY = "dh-pins";
   var pins = [];
   try { pins = JSON.parse(localStorage.getItem(KEY) || "[]") || []; } catch (e) { pins = []; }
@@ -150,4 +150,7 @@
   });
 
   render();
-})();
+};
+
+
+window.dhPinInit();
