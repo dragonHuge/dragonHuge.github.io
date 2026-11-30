@@ -264,8 +264,8 @@ properties.setProperty(TalosClientConfigKeys.GALAXY_TALOS_CONSUMER_FETCH_INTERVA
 properties.setProperty(TalosClientConfigKeys.GALAXY_TALOS_CLIENT_TIMEOUT_MILLI_SECS, "20000"); // 容错调高，防止：网络抖动导致的超时
 properties.setProperty(TalosClientConfigKeys.GALAXY_TALOS_PRODUCER_THREAD_POOL_SIZE, "8"); // passport_action最多有32个分区</code></pre></li></ol><p><mark style="background:#b2f2bb;color:inherit;padding:0 2px;border-radius:3px"><strong>结论</strong></mark>：</p><ul><li>2台4核8G机器。</li></ul><ul><li>单机线程池配置：<code>CorePoolSize</code>: <strong>25、</strong><code>MaxPoolSize</code>: <strong>50、</strong><code>LinkedBlockingQueue</code><strong>：2500。</strong></li></ul><p><mark style="background:#ffe066;color:inherit;padding:0 2px;border-radius:3px"><strong>上线实测</strong></mark>：</p><p><mark style="background:#ffd8a8;color:inherit;padding:0 2px;border-radius:3px"><strong>Q2</strong></mark>：<strong>若Talos producer 峰值QPS涨到3w，Talos有32个分区，又该如何调整？又该需多少个机器？</strong></p><p><strong>若按Q1中的配置</strong>：</p><ul><li>容器配置：<s>4核8G </s> 8核16G（<strong>数据量大，首先升级容器配置</strong>）。</li></ul><ul><li>线程池：核心线程25、最大线程50、等待队列2500。</li></ul><ul><li>Talos consumer： 拉取间隔50ms，单次拉取最大消息数1000，超时时间20s，单消费者可消费的分区数为8.</li></ul><ul><li>消费平均耗时：50ms。</li></ul><ul><li><strong>首先</strong>：32个分区，且单consumer可消费分区数为8，因此容器数至少为4。</li></ul><ul><li><strong>其次</strong>：8核，在保证CPU&lt;=70%的条件下，可用核数≈6核。保守估计单次请求CPU耗时5ms。那么<strong>单机最大安全QPS=6/0.005=1200QPS</strong>。因此所需的机器数为：30000/1200 ≈ 25台。</li></ul></div></article></div></main>
 </div>
-<script src="../assets/app.js?v=1796005835"></script>
-<script src="../assets/search.js?v=1796044231"></script>
+<script src="../assets/app.js?v=1796049177"></script>
+<script src="../assets/search.js?v=1796047554"></script>
 <script src="../assets/scifi.js" defer></script>
 <script src="../assets/article-lightbox.js?v=1795502341"></script><script src="../assets/board-viewer.js?v=1795669802"></script><script src="../assets/pin.js?v=1796009858" defer></script>
 </body>
