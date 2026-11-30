@@ -110,10 +110,9 @@
         setTimeout(function () {
           try {
             [].forEach.call(document.querySelectorAll(".fs-board[data-board]"), function (f) { f.__bv = 0; });
-            if (window.__feishuBoardBoot) window.__feishuBoardBoot();
-            else if (window.__feishuBoardInit) [].forEach.call(document.querySelectorAll(".fs-board[data-board]"), function (f) { window.__feishuBoardInit(f); });
+            if (window.__feishuBoardInit) [].forEach.call(document.querySelectorAll(".fs-board[data-board]"), function (f) { window.__feishuBoardInit(f); });
           } catch (e) {}
-        }, 600);
+        }, 900);
       })
       .catch(function (err) { window.__routeLog.push("FAIL:"+((err&&err.message)||err)); location.href = url; })
       .finally(function () { state.nav = false; document.documentElement.removeAttribute("data-route-loading"); });
