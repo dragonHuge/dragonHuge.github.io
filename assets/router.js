@@ -41,6 +41,10 @@
     var main = document.querySelector("main.content, main.xh, main");
     var sb = document.getElementById("sidebar");
     if (!parts.main || !main) return false;
+    /* 2026-12-01：布局形态（有/无侧栏）不一致时放弃局部刷新，由调用方回退整页跳转。
+       否则 no-side 页（首页/搜索）→ side 页（知识体系/文章）swap 后侧栏丢失；
+       side 页 → no-side 页 swap 后旧侧栏残留。 */
+    if (!!sb !== !!parts.sidebar) return false;
     main.replaceWith(parts.main);
     if (sb && parts.sidebar) sb.replaceWith(parts.sidebar);
     document.title = parts.title;
