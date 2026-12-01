@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/ui.css">
 <link id="themeDark" rel="stylesheet" href="../assets/scifi.css" disabled>
 <script src="../assets/theme-init.js"></script>
-<style>html{background:#f7f7f5}html[data-theme='dark']{background:#05070e}body{margin:0 auto;max-width:980px;padding:70px 24px 60px;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;line-height:1.7;color:#23282d}body a{color:#0e7a52;text-decoration:none}body .nav-link,body .nav-sub,body .topnav{display:block;padding:3px 0}body .nav-count{opacity:.6;font-size:.85em;margin-left:4px}body .nav-label{font-weight:700;margin-top:14px;letter-spacing:.1em}body .nav-group{margin-top:8px}body .sidebar{border-right:1px solid #e6e6e2;padding-right:14px}</style>
+<style>html{background:#f7f7f5}html[data-theme='dark']{background:#05070e}</style>
 </head>
 <body>
 
@@ -88,7 +88,7 @@
 <em>2. 命中有效的禁止改密记录（命中改密白名单），则可以改密</em>
 <em>3. 没有命中有效的改密记录（没有命中白名单），则无法改密</em></p></blockquote><p>测试结果如下，接口逻辑链路执行完成，Redis读取顺利，日志记录正常。综上可得，redis代理连接无异常。</p><p>开始灰度全量发布。</p><h2 id="sec-3">data-center</h2><p>data-center中Redis主要做缓存，因此在灰度发布后查看日志反馈。</p><h1 id="sec-4">2.账号安全风控ind </h1><blockquote><p><code>risk-riskcontrol-store-pn</code>、印度</p></blockquote><h2 id="sec-5">risk-common-utils-server - done</h2><p>直接查看Redis的ping响应即可。</p><h2 id="sec-6">risk-data-center - done</h2><p>同理eur，灰度后观察。如下图所示Redis连接成功，再接着观察一段时间日志。</p><h1 id="sec-7">3.风控系统sgp</h1><blockquote><p>risk-risk-sgp-v1、新加坡</p></blockquote><h2 id="sec-8">risk-common-utils-server - done</h2><h2 id="sec-9">risk-data-center - done</h2><h2 id="sec-10">passport-api</h2><p>经代码检验核实，此项目中并未直连Redis，待后续再次扫描确认......</p><h1 id="sec-11">4. 风控系统mos</h1><blockquote><p><code>risk-risk-mos</code>、俄罗斯(rus)</p></blockquote><h2 id="sec-12">Risk-common-utils-server</h2><h2 id="sec-13">risk-data-center - done</h2><h1 id="sec-14">物理机Redis代理接入</h1><p>追溯到物理机上有一些也需要接入代理。</p><p>代理接入、Redis测通后重启任务即可。preview01.bj：</p><ol><li><div class="fs-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="fs-col"></div><div class="fs-col"></div></div></li><li></li></ol><ol><li><div class="fs-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="fs-col"></div><div class="fs-col"></div></div></li><li></li><li></li></ol><ol><li><div class="fs-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="fs-col"></div><div class="fs-col"></div></div></li></ol><ol><li><div class="fs-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="fs-col"></div><div class="fs-col"></div></div></li><li></li></ol><p>全部已测通，接下来重启各任务即可。重启任务条件：国外、RUNNING的任务。</p><p>重启前：</p><p>重启后：</p><p>抽查了一些日志之后，无异常。</p><p>物理机批量重启任务指令：</p><pre><code>supervisorctl status | grep RUNNING | awk -F' ' '{print $1}' | xargs -I{} supervisorctl restart {}</code></pre><p>supervisorctl、ipython</p><h1 id="sec-15">Spark任务Redis代理接入</h1><p>在重新扫描后，发现有一些Spark任务也需要改动。</p><p>20250220 改完了改完了</p></div></article></div></main>
 </div>
-<script src="../assets/app.js?v=1796056582"></script>
+<script src="../assets/app.js?v=1796062733"></script>
 <script src="../assets/search.js?v=1796047554"></script>
 <script src="../assets/scifi.js" defer></script>
 <script src="../assets/article-lightbox.js?v=1795502341"></script><script src="../assets/board-viewer.js?v=1795669802"></script><script src="../assets/pin.js?v=1796051116" defer></script>
