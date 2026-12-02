@@ -241,6 +241,8 @@
     fig.__bvExit = exitBig;
     fig.__bvLive = function () { return live; };
     open.addEventListener("click", function (e) { e.stopPropagation(); enterBig(); });
+    /* 双保险：按钮的 pointerdown 不冒泡到 vp 的拖拽捕获 */
+    bar.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
     function animate(to) {
       cancelAnimationFrame(anim);
       var f = { s: st.s, x: st.x, y: st.y }, t0 = performance.now();
@@ -285,6 +287,10 @@
     var ptrs = new Map(), startDist = 0, startScale = 1, drag = null, tap = null, moved = false;
     vp.addEventListener("pointerdown", function (e) {
       if (!live) return;
+      /* 2026-12-02：工具栏按钮（退出/适应/1:1/看大图）不进拖拽捕获。
+         否则 setPointerCapture 会把 click 的 target 重定向到 vp，
+         bar 的 closest("button") 拿到 null，点"退出"没反应。 */
+      if (e.target.closest && e.target.closest(".bv-bar")) return;
       try { vp.setPointerCapture(e.pointerId); } catch (err) {}
       ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (ptrs.size === 1) { drag = { x: e.clientX, y: e.clientY }; moved = false; tap = { x: e.clientX, y: e.clientY, t: Date.now(), el: e.target.closest(".bv-n") }; }
@@ -502,6 +508,13 @@
     if (fig && fig.__bvExit) { fig.__bvExit(); return true; }
     return false;
   };
+  /* 2026-12-02：Esc 退出全屏画板（此前 keydown 从未绑定，Esc 无效） */
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      var fig = document.querySelector(".fs-board.big");
+      if (fig && fig.__bvExit) { fig.__bvExit(); e.preventDefault(); }
+    }
+  });
   window.addEventListener("popstate", function () {
     var fig = document.querySelector(".fs-board.big");
     if (fig && fig.__bvExit) fig.__bvExit();
