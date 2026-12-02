@@ -60,21 +60,16 @@
 <div class="nav-group"><div class="nav-label">工具</div>
 <a class="nav-link" href="../deals/index.html"><span>羊毛线报</span><span class="nav-count">15</span></a>
 </div></nav></aside><button class="mask" id="mask" aria-label="关闭导航"></button>
-  <main class="content art-page with-toc" id="main"><aside class="toc-wrap"><details class="toc" id="tocBox" open><summary>本篇目录<span class="toc-n">11</span></summary><nav class="toc-list" aria-label="本篇目录"><a class="tl l2" href="#背景-为什么要做名单库">背景：为什么要做名单库</a><a class="tl l2" href="#目标">目标</a><a class="tl l2" href="#核心架构设计">核心架构设计</a><a class="tl l2" href="#Redis-存储结构设计-重点">Redis 存储结构设计（重点）</a><a class="tl l2" href="#标签元信息与数据变更规则">标签元信息与数据变更规则</a><a class="tl l2" href="#查询逻辑">查询逻辑</a><a class="tl l2" href="#存储表设计">存储表设计</a><a class="tl l2" href="#接口设计-Thrift">接口设计（Thrift）</a><a class="tl l2" href="#租户与鉴权">租户与鉴权</a><a class="tl l2" href="#评审遗留-TODO">评审遗留 TODO</a><a class="tl l2" href="#与站内其它标签库文章的定位关系">与站内其它标签库文章的定位关系</a></nav></details></aside><div class="art-col"><div class="crumb"><a href="../index.html">首页</a> / <a href="../index.html">我的知识体系</a> / <a href="solution/index.html">平台方案架构设计</a></div><article data-pid="sol-mdlib001"><h1>名单库 · 整体方案设计</h1><div class="meta">2025-09-29<em class="fs-tag" style="display:inline-block;font-size:10.5px;line-height:1;padding:3px 7px;border-radius:99px;background:rgba(51,112,255,.10);color:#3370ff;margin-left:6px;vertical-align:1px;font-style:normal">&quot;飞书工作积累 · 我主导的设计&quot;</em></div><div class="md"><style>
-.fs-board{position:relative;margin:16px 0;border:1px solid #e2e2da;border-radius:10px;background:#fafafa;height:clamp(320px,52vh,520px);overflow:hidden}
-.fs-board .board-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8f959e;font-size:12.5px}
-.art-page .fs-board{margin-left:-16px;margin-right:-16px;border-radius:8px}
-</style>
-
-<h2 id="背景-为什么要做名单库">背景：为什么要做名单库</h2>
+  <main class="content art-page with-toc" id="main"><aside class="toc-wrap"><details class="toc" id="tocBox" open><summary>本篇目录<span class="toc-n">11</span></summary><nav class="toc-list" aria-label="本篇目录"><a class="tl l2" href="#背景-为什么要做名单库">背景：为什么要做名单库</a><a class="tl l2" href="#目标">目标</a><a class="tl l2" href="#核心架构设计">核心架构设计</a><a class="tl l2" href="#Redis-存储结构设计-重点">Redis 存储结构设计（重点）</a><a class="tl l2" href="#标签元信息与数据变更规则">标签元信息与数据变更规则</a><a class="tl l2" href="#查询逻辑">查询逻辑</a><a class="tl l2" href="#存储表设计">存储表设计</a><a class="tl l2" href="#接口设计-Thrift">接口设计（Thrift）</a><a class="tl l2" href="#租户与鉴权">租户与鉴权</a><a class="tl l2" href="#评审遗留-TODO">评审遗留 TODO</a><a class="tl l2" href="#与站内其它标签库文章的定位关系">与站内其它标签库文章的定位关系</a></nav></details></aside><div class="art-col"><div class="crumb"><a href="../index.html">首页</a> / <a href="../index.html">我的知识体系</a> / <a href="solution/index.html">平台方案架构设计</a></div><article data-pid="sol-mdlib001"><h1>名单库 · 整体方案设计</h1><div class="meta">2025-09-29<em class="fs-tag" style="display:inline-block;font-size:10.5px;line-height:1;padding:3px 7px;border-radius:99px;background:rgba(51,112,255,.10);color:#3370ff;margin-left:6px;vertical-align:1px;font-style:normal">&quot;飞书工作积累 · 我主导的设计&quot;</em></div><div class="md"><h2 id="背景-为什么要做名单库">背景：为什么要做名单库</h2>
 <p><strong>名单分散，管理复杂。</strong> 各类名单能力（IP 白名单、账户黑名单、申诉名单等）当时都按需自建，简单存储在 Redis、配置中心里——没有统一注册、没有共享机制，稳定性不可控，跨业务复用只能靠人工同步。</p>
 <p><strong>缺少风险画像的基础数据读写能力。</strong> 风险识别能力要对账号/设备/IP 等实体做统一画像，但底层缺少一个能按「实体 → 标签集合」稳定读写名单的底座。</p>
 <h2 id="目标">目标</h2>
 <p>搭建<strong>通用的名单库服务</strong>：以「标签（tag）」的方式存储名单数据，实现<strong>存储与计算分离</strong>——写入口统一、在线查询走 Redis、离线分析走数仓，上层业务只面对一层简单接口。</p>
 <h2 id="核心架构设计">核心架构设计</h2>
 <p>核心设计一张图说完（可拖动/缩放/点节点聚焦）：</p>
-<figure class="fs-board" data-board="Fy0Ewh34Sh7xaZbDi8Uct9u6nAh"><div class="board-ph">正在加载画板…</div></figure>
-
+<p><img loading="lazy" decoding="async" alt="名单库核心架构：写 MySQL+Redis / 读 Redis / 同步 Iceberg / 变更广播 Talos" src="/assets/img/board-arch.png" width="2560" height="2560"></p>
+<p><em>图中五条通路：管理后台与写入走 MySQL+Redis 事务双写；在线查询只走 Redis（组装 key → hgetall）；MySQL 天级全量同步 Iceberg 供离线；Redis 变更写 Talos 消息队列供业务监听；统计类查询走 MySQL。</em></p>
+<p>点击图片可全屏放大查看细节。</p>
 <p>架构分五条数据通路：</p>
 <table><thead><tr><th>通路</th><th>说明</th></tr></thead><tbody><tr><td><strong>写路径（在线）</strong></td><td>标签管理（增删改标签）与标签数据（写入/更新/删除）<strong>事务写 MySQL + Redis</strong>，MySQL 为事实源</td></tr><tr><td><strong>读路径（在线）</strong></td><td>查询只走 Redis：组装 key → <code>hgetall</code> → 查询逻辑 → 返回标签信息，<strong>在线读不碰 MySQL</strong></td></tr><tr><td><strong>离线同步</strong></td><td>MySQL <strong>天级别全量同步</strong>到 Iceberg 离线表，离线场景自行关联</td></tr><tr><td><strong>变更通知</strong></td><td>标签数据变更后 <strong>写 Talos 消息队列</strong>，其他业务可监听标签数据变化做实时联动</td></tr><tr><td><strong>统计类查询</strong></td><td>标签量统计类逻辑（count/分布）<strong>直接查 MySQL</strong>，不进热路径</td></tr></tbody></table>
 <p>几个关键决策：</p>
@@ -95,8 +90,9 @@ value     : &#x27;{expired}|{updated}&#x27;   // 增加字段则按顺序通过�
 <table><thead><tr><th>对象</th><th>操作</th><th>规则</th></tr></thead><tbody><tr><td>标签元信息</td><td>增加标签</td><td>直接新增</td></tr><tr><td>标签元信息</td><td>修改标签</td><td>仅允许改<strong>名称、描述</strong>；不允许直接编辑标签状态</td></tr><tr><td>标签元信息</td><td>上下线</td><td>标签<strong>默认上线</strong>；下线需先梳理上下游、清理名单，<strong>人工下线</strong></td></tr><tr><td>标签数据</td><td>写入 / 更新</td><td>事务写 MySQL + Redis</td></tr><tr><td>标签数据</td><td>删除</td><td>状态设为失效 + 过期时间置为当前时间（逻辑删除）</td></tr><tr><td>标签数据</td><td>查询</td><td>指定「类型 + 值 + 标签」查询；管理后台查 MySQL，离线场景查离线表</td></tr></tbody></table>
 <h2 id="查询逻辑">查询逻辑</h2>
 <p>查询接口有两种语义，对应两类调用方（可拖动看细节）：</p>
-<figure class="fs-board" data-board="PnYCwPTxOhGnNhbJE7tcGvqNn6e"><div class="board-ph">正在加载画板…</div></figure>
-
+<p><img loading="lazy" decoding="async" alt="查询逻辑：业务侧子标签链路 / 风控平台补父标签链路" src="/assets/img/board-query.png" width="2560" height="2560"></p>
+<p><em>左链路（业务侧）：查询主体存在标签及其子标签；右链路（风控平台）：查询主体存在标签及其父标签。两个接口在「是否传入 tag 条件」处分支：传了则取指定 tag + 全部子标签作为过滤条件，没传则直接返回（风控平台版本会补父标签）。</em></p>
+<p>点击图片可全屏放大查看细节。</p>
 <table><thead><tr><th>调用方</th><th>接口</th><th>语义</th></tr></thead><tbody><tr><td>业务侧</td><td><code>queryTags</code></td><td>查询主体存在的标签<strong>及其子标签</strong></td></tr><tr><td>风控平台</td><td><code>queryTagsWithParent</code></td><td>查询主体存在的标签<strong>及其父标签</strong></td></tr></tbody></table>
 <p>两个接口内部逻辑一致：</p>
 <ul><li><strong>传了 tag 条件</strong> → 取「指定 tag 及其所有子标签」作为过滤条件，过滤已存在的标签后返回；</li><li><strong>没传 tag 条件</strong> → 返回主体当前全部标签；<code>queryTagsWithParent</code> 会<strong>补充所有标签的父标签</strong>再返回。注意：补充的父标签本身没有有效期与更新时间信息，因此<strong>父标签不返回 <code>expired/updated</code></strong>。</li></ul>
