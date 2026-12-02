@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="manifest" href="/assets/manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
+<title>名单库 · 整体方案设计 · DragonHuge · 知识花园</title>
+<link rel="stylesheet" href="../assets/style.css?v=1796058673">
+<link rel="stylesheet" href="../assets/ui.css">
+<link id="themeDark" rel="stylesheet" href="../assets/scifi.css" disabled>
+<script src="../assets/theme-init.js"></script>
+<style>html{background:#f7f7f5}html[data-theme='dark']{background:#05070e}</style>
+</head>
+<body>
+
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="topbar">
+    <button class="menu-btn" id="menuBtn" aria-label="打开导航" aria-expanded="false" aria-controls="sidebar">
+      <span></span><span></span><span></span>
+    </button>
+    <a class="brand" href="../index.html">
+      <span class="brand-name">DragonHuge</span><span class="brand-sub">知识花园</span>
+    </a>
+    <nav class="topnav" aria-label="主导航"><a class="" href="../index.html">首页</a><a class="on" href="../writing/index.html">知识体系</a><a class="" href="../qa/index.html">问答</a><a class="" href="../ext/index.html">外部沉淀</a><a class="" href="../deals/index.html">羊毛</a><a class="" href="../requirements/index.html">需求</a><a class="" href="../aihot.html">AI 热点</a></nav>
+    <button class="mode-switch" id="themeBtn" type="button" aria-label="切换深色" title="切换深色">☾</button>
+    <button class="mode-switch" id="modeSwitch" type="button" title="切换到 App 版">App 版</button>
+    <a class="search-m" href="../search.html" aria-label="搜索"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></a>
+    <div class="searchbox">
+      <input type="search" id="topq" placeholder="搜索文章…" autocomplete="off" aria-label="搜索全站">
+            <kbd class="qk">/</kbd>
+            <div class="sug" id="sug" hidden></div>
+    </div>
+  </header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="站点导航"><div class="sidebar-head"><span>站点导航</span><button class="sidebar-close" id="sidebarClose" aria-label="关闭导航">×</button></div>
+<nav class="primary-nav" aria-label="主导航">
+<div class="nav-group"><div class="nav-label">浏览</div>
+<a class="nav-link" href="../index.html"><span>首页</span></a>
+<a class="nav-link" href="../search.html"><span>全站搜索</span></a>
+<a class="nav-link" href="../aihot.html"><span>AI 热点</span></a>
+</div>
+<div class="nav-group"><div class="nav-label">知识</div>
+<a class="nav-link active" href="../writing/index.html" aria-current="page"><span>我的知识体系</span><span class="nav-count">120</span></a>
+<div class="nav-subwrap"><a class="nav-sub" href="../writing/tech/"><span>技术</span><span class="nav-count">52</span></a><a class="nav-sub" href="../writing/ai/"><span>AI</span><span class="nav-count">36</span></a><a class="nav-sub" href="../writing/exp/"><span>经验沉淀</span><span class="nav-count">21</span></a><a class="nav-sub" href="../writing/solution/"><span>平台方案</span><span class="nav-count">9</span></a><a class="nav-sub" href="../writing/security/"><span>业务安全风控</span><span class="nav-count">2</span></a></div>
+<a class="nav-link" href="../tech/index.html"><span>学习笔记</span><span class="nav-count">22</span></a>
+<a class="nav-link" href="../mindmap/index.html"><span>知识导图</span><span class="nav-count">125</span></a>
+<a class="nav-link" href="../qa/index.html"><span>问答沉淀</span><span class="nav-count">8</span></a>
+<a class="nav-link" href="../daily/index.html"><span>日常沉淀</span><span class="nav-count">19</span></a>
+<a class="nav-link" href="../ext/index.html"><span>外部沉淀</span><span class="nav-count">463</span></a>
+</div>
+<div class="nav-group"><div class="nav-label">工作</div>
+<a class="nav-link" href="../requirements/index.html"><span>需求推进</span><span class="nav-count">11</span></a>
+<a class="nav-link" href="../docs/index.html"><span>飞书文档</span><span class="nav-count">28</span></a>
+<a class="nav-link" href="../media/index.html"><span>自媒体</span><span class="nav-count">0</span></a>
+</div>
+<div class="nav-group"><div class="nav-label">工具</div>
+<a class="nav-link" href="../deals/index.html"><span>羊毛线报</span><span class="nav-count">15</span></a>
+</div></nav></aside><button class="mask" id="mask" aria-label="关闭导航"></button>
+  <main class="content art-page with-toc" id="main"><aside class="toc-wrap"><details class="toc" id="tocBox" open><summary>本篇目录<span class="toc-n">11</span></summary><nav class="toc-list" aria-label="本篇目录"><a class="tl l2" href="#背景-为什么要做名单库">背景：为什么要做名单库</a><a class="tl l2" href="#目标">目标</a><a class="tl l2" href="#核心架构设计">核心架构设计</a><a class="tl l2" href="#Redis-存储结构设计-重点">Redis 存储结构设计（重点）</a><a class="tl l2" href="#标签元信息与数据变更规则">标签元信息与数据变更规则</a><a class="tl l2" href="#查询逻辑">查询逻辑</a><a class="tl l2" href="#存储表设计">存储表设计</a><a class="tl l2" href="#接口设计-Thrift">接口设计（Thrift）</a><a class="tl l2" href="#租户与鉴权">租户与鉴权</a><a class="tl l2" href="#评审遗留-TODO">评审遗留 TODO</a><a class="tl l2" href="#与站内其它标签库文章的定位关系">与站内其它标签库文章的定位关系</a></nav></details></aside><div class="art-col"><div class="crumb"><a href="../index.html">首页</a> / <a href="../index.html">我的知识体系</a> / <a href="solution/index.html">平台方案架构设计</a></div><article data-pid="sol-mdlib001"><h1>名单库 · 整体方案设计</h1><div class="meta">2025-09-29<em class="fs-tag" style="display:inline-block;font-size:10.5px;line-height:1;padding:3px 7px;border-radius:99px;background:rgba(51,112,255,.10);color:#3370ff;margin-left:6px;vertical-align:1px;font-style:normal">&quot;飞书工作积累 · 我主导的设计&quot;</em></div><div class="md"><style>
+.fs-board{position:relative;margin:16px 0;border:1px solid #e2e2da;border-radius:10px;background:#fafafa;height:clamp(320px,52vh,520px);overflow:hidden}
+.fs-board .board-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8f959e;font-size:12.5px}
+.art-page .fs-board{margin-left:-16px;margin-right:-16px;border-radius:8px}
+</style>
+
+<h2 id="背景-为什么要做名单库">背景：为什么要做名单库</h2>
+<p><strong>名单分散，管理复杂。</strong> 各类名单能力（IP 白名单、账户黑名单、申诉名单等）当时都按需自建，简单存储在 Redis、配置中心里——没有统一注册、没有共享机制，稳定性不可控，跨业务复用只能靠人工同步。</p>
+<p><strong>缺少风险画像的基础数据读写能力。</strong> 风险识别能力要对账号/设备/IP 等实体做统一画像，但底层缺少一个能按「实体 → 标签集合」稳定读写名单的底座。</p>
+<h2 id="目标">目标</h2>
+<p>搭建<strong>通用的名单库服务</strong>：以「标签（tag）」的方式存储名单数据，实现<strong>存储与计算分离</strong>——写入口统一、在线查询走 Redis、离线分析走数仓，上层业务只面对一层简单接口。</p>
+<h2 id="核心架构设计">核心架构设计</h2>
+<p>核心设计一张图说完（可拖动/缩放/点节点聚焦）：</p>
+<figure class="fs-board" data-board="Fy0Ewh34Sh7xaZbDi8Uct9u6nAh"><div class="board-ph">正在加载画板…</div></figure>
+
+<p>架构分五条数据通路：</p>
+<table><thead><tr><th>通路</th><th>说明</th></tr></thead><tbody><tr><td><strong>写路径（在线）</strong></td><td>标签管理（增删改标签）与标签数据（写入/更新/删除）<strong>事务写 MySQL + Redis</strong>，MySQL 为事实源</td></tr><tr><td><strong>读路径（在线）</strong></td><td>查询只走 Redis：组装 key → <code>hgetall</code> → 查询逻辑 → 返回标签信息，<strong>在线读不碰 MySQL</strong></td></tr><tr><td><strong>离线同步</strong></td><td>MySQL <strong>天级别全量同步</strong>到 Iceberg 离线表，离线场景自行关联</td></tr><tr><td><strong>变更通知</strong></td><td>标签数据变更后 <strong>写 Talos 消息队列</strong>，其他业务可监听标签数据变化做实时联动</td></tr><tr><td><strong>统计类查询</strong></td><td>标签量统计类逻辑（count/分布）<strong>直接查 MySQL</strong>，不进热路径</td></tr></tbody></table>
+<p>几个关键决策：</p>
+<ul><li><strong>存储与计算分离</strong>：MySQL 承担事实存储与后台管理查询，Redis 只承担在线高并发读——两边职责不混；</li><li><strong>一致性策略</strong>：写路径事务双写（MySQL + Redis），辅以兜底对比逻辑保障一致；数据一致性机制的完善按业务需要逐步演进；</li><li><strong>鉴权前置</strong>：读写均需要鉴权，接入方以租户身份持有凭证（见下文「租户与鉴权」）；</li><li><strong>有效性语义</strong>：一个实体的某个标签最终是否有效，以 <code>expired &amp;gt;= 当前时间</code> 为唯一判定，不做物理删除。</li></ul>
+<h2 id="Redis-存储结构设计-重点">Redis 存储结构设计（重点）</h2>
+<p>在线查询的全部分答就靠这一个结构——<strong>一个实体一个 hash，一次取全</strong>：</p>
+<pre><code>存储结构：Redis Hash
+redis key : risk:t:{obj_type}:{obj_value}
+field     : {tag_id}
+value     : &#x27;{expired}|{updated}&#x27;   // 增加字段则按顺序通过竖线分割追加</code></pre>
+<p>示例（<code>hgetall risk:t:uid:123</code> 的真实返回形态）：</p>
+<pre><code>key = risk:t:uid:123
+1) &quot;1001&quot;                    // field = tag_id
+2) &quot;1730271374|1730271300&quot;   // value = expired 时间戳 | updated 时间戳</code></pre>
+<p>设计要点：</p>
+<ol><li><strong>按实体聚合</strong>：key 以 <code>obj_type + obj_value</code>（如 <code>uid:123</code>）为粒度，一个主体的所有标签都在这一个 hash 里——查询主体标签只需一次 <code>hgetall</code>，天然避免多次往返；</li><li><strong>标签用 field 表达</strong>：<code>tag_id</code> 作为 field，标签增删改就是字段级的 <code>hset/hdel</code>，互不影响；</li><li><strong>过期时间内嵌在 value</strong>：<code>expired</code> 与 <code>updated</code> 都用时间戳（秒），顺序固化、新增字段往后追加（竖线分割）。<strong>不使用 Redis TTL</strong>——删除语义是「状态失效 + 过期时间置为当前时间」，数据保留可追溯，且便于兜底对比；</li><li><strong>有效性判定在应用层</strong>：<code>expired &amp;gt;= now</code> 即有效，因此同一实体可以保留历史失效记录而不影响查询正确性；</li><li><strong>前缀统一</strong>：<code>risk:t:</code> 前缀隔离名单库占用，避免与其它业务 key 冲突。</li></ol>
+<h2 id="标签元信息与数据变更规则">标签元信息与数据变更规则</h2>
+<table><thead><tr><th>对象</th><th>操作</th><th>规则</th></tr></thead><tbody><tr><td>标签元信息</td><td>增加标签</td><td>直接新增</td></tr><tr><td>标签元信息</td><td>修改标签</td><td>仅允许改<strong>名称、描述</strong>；不允许直接编辑标签状态</td></tr><tr><td>标签元信息</td><td>上下线</td><td>标签<strong>默认上线</strong>；下线需先梳理上下游、清理名单，<strong>人工下线</strong></td></tr><tr><td>标签数据</td><td>写入 / 更新</td><td>事务写 MySQL + Redis</td></tr><tr><td>标签数据</td><td>删除</td><td>状态设为失效 + 过期时间置为当前时间（逻辑删除）</td></tr><tr><td>标签数据</td><td>查询</td><td>指定「类型 + 值 + 标签」查询；管理后台查 MySQL，离线场景查离线表</td></tr></tbody></table>
+<h2 id="查询逻辑">查询逻辑</h2>
+<p>查询接口有两种语义，对应两类调用方（可拖动看细节）：</p>
+<figure class="fs-board" data-board="PnYCwPTxOhGnNhbJE7tcGvqNn6e"><div class="board-ph">正在加载画板…</div></figure>
+
+<table><thead><tr><th>调用方</th><th>接口</th><th>语义</th></tr></thead><tbody><tr><td>业务侧</td><td><code>queryTags</code></td><td>查询主体存在的标签<strong>及其子标签</strong></td></tr><tr><td>风控平台</td><td><code>queryTagsWithParent</code></td><td>查询主体存在的标签<strong>及其父标签</strong></td></tr></tbody></table>
+<p>两个接口内部逻辑一致：</p>
+<ul><li><strong>传了 tag 条件</strong> → 取「指定 tag 及其所有子标签」作为过滤条件，过滤已存在的标签后返回；</li><li><strong>没传 tag 条件</strong> → 返回主体当前全部标签；<code>queryTagsWithParent</code> 会<strong>补充所有标签的父标签</strong>再返回。注意：补充的父标签本身没有有效期与更新时间信息，因此<strong>父标签不返回 <code>expired/updated</code></strong>。</li></ul>
+<h2 id="存储表设计">存储表设计</h2>
+<p><strong>MySQL：标签元信息（<code>tag_meta</code>）</strong></p>
+<pre><code>CREATE TABLE `tag_meta` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT &#x27;id&#x27;,
+  `tag_id` int(11) NOT NULL DEFAULT &#x27;0&#x27; COMMENT &#x27;标签 ID&#x27;,
+  `tag_name` varchar(64) NOT NULL DEFAULT &#x27;&#x27; COMMENT &#x27;标签名称&#x27;,
+  `parent_tag_id` int(11) NOT NULL DEFAULT &#x27;0&#x27; COMMENT &#x27;父标签 id&#x27;,
+  `status` tinyint(3) NOT NULL DEFAULT &#x27;1&#x27; COMMENT &#x27;标签状态 1: online 0: offline&#x27;,
+  `description` varchar(256) NOT NULL DEFAULT &#x27;&#x27; COMMENT &#x27;标签描述&#x27;,
+  `updated_by` varchar(64) NOT NULL DEFAULT &#x27;risk&#x27; COMMENT &#x27;更新人&#x27;,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT &#x27;更新时间&#x27;,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_tid_ptid` (`tag_id`,`parent_tag_id`),
+  KEY `idx_pid` (`parent_tag_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=&#x27;标签元信息&#x27;;</code></pre>
+<p><code>parent_tag_id</code> 支撑标签树（查询逻辑里的父/子标签语义），<code>uk_tid_ptid</code> 保证同一父标签下 tag_id 唯一。</p>
+<p><strong>数仓：名单事实表（行存，供离线关联）</strong></p>
+<pre><code>CREATE TABLE &lt;holo_schema&gt;.infosec_risk.tag_list (
+    obj_type    text,
+    obj_value   text,
+    tag_id      int4,
+    expired     int8,
+    reason      text,
+    updated_by  text,
+    updated_at  TIMESTAMP DEFAULT now(),
+    PRIMARY KEY (obj_type, obj_value, tag_id)
+);
+-- orientation = row：名单查询是「按主键点查 + 按标签筛实体」，行存更合适</code></pre>
+<h2 id="接口设计-Thrift">接口设计（Thrift）</h2>
+<pre><code>namespace java com.example.risk.taglist
+
+exception ListServiceException {
+    1: required i32 code;
+    2: required string msg;
+}
+
+struct ListItem {
+    1: required string objType;
+    2: required string objValue;
+    3: required list&lt;TagItem&gt; tags;
+}
+
+struct TagItem {
+    1: required i32 tagId;
+    2: required i64 expired;
+    3: required i64 updated;
+}
+
+service ListService {
+    ListItem queryTags(
+        1: required string objType,
+        2: required string objValue,
+        3: optional list&lt;i32&gt; tags,
+        4: optional i64 expired
+    ) throws (1: ListServiceException e)
+
+    ListItem queryTagsWithParent(
+        1: required string objType,
+        2: required string objValue,
+        3: optional list&lt;i32&gt; tags,
+        4: optional i64 expired
+    ) throws (1: ListServiceException e)
+
+    bool addTags(
+        1: required string objType,
+        2: required string objValue,
+        3: required list&lt;TagItem&gt; tags,
+        4: required string reason,
+        5: required string operator
+    ) throws (1: ListServiceException e)
+}</code></pre>
+<p>三个接口分别对应：业务侧查询、风控平台查询（带父标签）、写标签（带 reason/operator 审计字段）。</p>
+<h2 id="租户与鉴权">租户与鉴权</h2>
+<p>接入方以租户为单位持有凭证，读写均鉴权：</p>
+<p><img loading="lazy" decoding="async" alt="租户信息表" src="/assets/img/board-bz6v-tenant.png" width="2560" height="2560"></p>
+<table><thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead><tbody><tr><td>app_name</td><td>string</td><td>租户应用名（鉴权主体）</td></tr><tr><td>secret_key</td><td>string</td><td>租户密钥</td></tr><tr><td>description</td><td>string</td><td>租户描述</td></tr></tbody></table>
+<h2 id="评审遗留-TODO">评审遗留 TODO</h2>
+<ul><li><input type="checkbox" disabled> <strong>历史名单同步</strong>：待梳理存量名单并迁移入名单库；</li><li><input type="checkbox" disabled> <strong>批量加标签 &amp; 误伤数据清洗</strong>：管理后台提供批量新增、编辑名单能力；</li><li><input type="checkbox" disabled> <strong>标签的降级能力</strong>：查询接口配置降级策略，支持指定标签降级（如上游服务抖动时不阻塞主链路）；</li><li><input type="checkbox" disabled checked> <strong>洗白时效</strong>：在线服务实时生效；走离线表数据的场景取决于同步时效（天级别）。</li></ul>
+<h2 id="与站内其它标签库文章的定位关系">与站内其它标签库文章的定位关系</h2>
+<ul><li>本文是<strong>方案源头</strong>：讲为什么做、架构与存储怎么设计；</li><li>《标签库 · 接口设计》是<strong>接入指南</strong>：接入前准备、ZK 总览、依赖与 Thrift 使用；</li><li>《标签库 · 源码阅读分析》《标签库标签 · 标准化管理》《标签库管理后台建设记录》《复盘 · 标签库代码误删导致部分名单不生效》是落地后的延伸记录。</li></ul></div></article></div></main>
+</div>
+<script src="../assets/app.js?v=1796062733"></script>
+<script src="../assets/search.js?v=1796047554"></script>
+<script src="../assets/scifi.js" defer></script>
+<script src="../assets/article-lightbox.js?v=1795502341"></script><script src="../assets/board-viewer.js?v=1795669802"></script><script src="../assets/pin.js?v=1796051116" defer></script>
+</body>
+</html>
