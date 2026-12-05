@@ -31,6 +31,82 @@
 .xh-wordmark .lw-caret{font-weight:700;color:var(--accent,#0e7a52);animation:dhCaret 1.2s steps(2) infinite}
 @keyframes dhCaret{0%,49%{opacity:1}50%,100%{opacity:0}}
 @media(max-width:640px){.xh-wordmark{font-size:38px;margin-bottom:14px}}
+
+/* 2026-12-01 首页重设计：两大模块信息架构（我的文章 / 外部沉淀）
+   全部使用主题变量（--panel/--line/--accent/--text/--muted），亮暗主题自动适配；
+   样式内联于快照，不影响其他页面，发布只需 index.html 一个文件 */
+/* 模块一：我的文章——JavaGuide 式专栏大卡 */
+.xh2-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.xh2-col{
+  position:relative;display:flex;flex-direction:column;
+  padding:20px 20px 16px;border:1px solid var(--line);border-radius:18px;background:var(--panel);
+  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;overflow:hidden;
+}
+.xh2-col::before{
+  content:"";position:absolute;top:0;left:0;right:0;height:2px;opacity:.85;
+  background:linear-gradient(90deg,transparent,var(--accent) 30%,#E8B84B 70%,transparent);
+}
+.xh2-col:hover{transform:translateY(-3px);border-color:var(--accent);
+  box-shadow:0 14px 34px rgba(14,122,82,.14),0 0 0 1px var(--accent) inset}
+.xh2-col-h{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.xh2-ico{
+  width:38px;height:38px;flex:none;border-radius:11px;display:grid;place-items:center;
+  font-size:17px;color:var(--accent);
+  background:color-mix(in srgb,var(--accent) 12%,transparent);
+  border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);
+}
+.xh2-col-h b{font-size:17px;color:var(--text);letter-spacing:.01em}
+.xh2-col-h em{margin-left:auto;font-style:normal;font-size:12px;color:var(--accent);
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.xh2-col-h em .u{color:var(--muted)}
+.xh2-desc{margin:0 0 10px;font-size:12.5px;color:var(--muted);line-height:1.8}
+.xh2-col ul{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:2px}
+.xh2-col ul li a{display:block;padding:3.5px 0;font-size:12.5px;color:var(--muted);
+  text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.xh2-col ul li a:hover{color:var(--accent);text-decoration:none}
+.xh2-sub{display:flex;align-items:baseline;gap:8px;margin:10px 0 2px;
+  font-size:11px;color:var(--muted);letter-spacing:.08em}
+.xh2-sub b{font-size:12px;color:var(--text);letter-spacing:.02em}
+.xh2-sub .n{margin-left:auto;font-variant-numeric:tabular-nums}
+.xh2-enter{margin-top:auto;padding-top:12px;border-top:1px dashed var(--line);
+  font-size:12.5px;font-weight:600;color:var(--accent);text-decoration:none;display:inline-flex;gap:6px;align-items:center}
+.xh2-enter:hover{text-decoration:none;filter:brightness(1.12)}
+/* 模块二：外部沉淀——横向小卡组 */
+.xh2-extrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.xh2-mini{position:relative;padding:16px;border:1px solid var(--line);border-radius:16px;
+  background:var(--panel);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.xh2-mini:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:0 10px 26px rgba(14,122,82,.12)}
+.xh2-mini-h{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+.xh2-mini-h .ico{font-size:14px;color:var(--accent)}
+.xh2-mini-h b{font-size:14px;color:var(--text)}
+.xh2-mini-h .n{margin-left:auto;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.xh2-mini ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1px}
+.xh2-mini ul li a{display:block;padding:2.5px 0;font-size:12px;color:var(--muted);
+  text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.xh2-mini ul li a:hover{color:var(--accent);text-decoration:none}
+/* 工具与追踪：轻量入口条 */
+.xh2-chips{display:flex;flex-wrap:wrap;gap:10px}
+.xh2-chip{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;
+  border:1px solid var(--line);background:var(--panel);font-size:13px;color:var(--text);
+  text-decoration:none;transition:border-color .15s ease,color .15s ease,transform .15s ease}
+.xh2-chip .ico{color:var(--accent);font-size:12px}
+.xh2-chip .n{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.xh2-chip:hover{border-color:var(--accent);color:var(--accent);text-decoration:none;transform:translateY(-1px)}
+/* 学习路径视觉升级：编号渐变 */
+ol.xh2-path{counter-reset:step;list-style:none;margin:0;padding:0}
+ol.xh2-path li{counter-increment:step;position:relative;padding-left:26px}
+ol.xh2-path li::before{
+  content:counter(step,decimal-leading-zero);position:absolute;left:0;top:1px;
+  font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--accent);opacity:.85}
+/* 修复：1.45fr 的 auto 最小尺寸会被最新更新里的长外链标题撑开（第一列 878px/第二列 161px 溢出），
+   minmax(0,…) 让列严格按比例分配，.t 的 ellipsis 才能生效 */
+.xh-cols{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+/* 模块头右侧总数（card-n 由 build_home.py 以数据刷新） */
+.xh2-total{font-size:20px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.xh2-total-u{font-size:11.5px;color:var(--muted);margin-left:2px}
+@media(max-width:1200px){.xh2-cols{grid-template-columns:1fr 1fr}}
+@media(max-width:980px){.xh2-cols{grid-template-columns:1fr}.xh2-extrow{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.xh2-extrow{grid-template-columns:1fr}.xh2-chip{padding:8px 13px;font-size:12.5px}}
 </style>
 </head>
 <body>
@@ -63,7 +139,7 @@
     <h1>把技术、AI 与风控经验，<br>沉淀成一套可检索的知识系统
       <small>不是日记堆，是能一层层往下读的知识地图。</small>
     </h1>
-    <p class="xh-sub">五年业务安全与实时风控一线经验，叠加 AI Agent 工程化实践。原创文章按「技术 / AI / 经验沉淀 / 平台方案 / 业务安全风控」五类归档，外部阅读与日常问答独立成库，全部可搜索、可追溯。</p>
+    <p class="xh-sub">五年业务安全与实时风控一线经验，叠加 AI Agent 工程化实践。原创文章按「技术 / AI / 经验沉淀」三大专栏归档，外部阅读与日常问答独立成库，全部可搜索、可追溯。</p>
     <div class="xh-cta">
       <a class="xh-btn primary" href="writing/index.html">进入知识体系 →</a>
       <a class="xh-btn" href="search.html">全站搜索</a>
@@ -73,82 +149,79 @@
       <div class="xh-stat"><b data-count="kb">116</b><span>篇原创</span></div>
       <div class="xh-stat"><b data-count="ext">472</b><span>外部沉淀</span></div>
       <div class="xh-stat"><b data-count="idx">712</b><span>条索引</span></div>
-      <div class="xh-stat"><b>5</b><span>个知识分类</span></div>
+      <div class="xh-stat"><b>3</b><span>大专栏</span></div>
     </div>
   </section>
 
-  <section class="xh-sec" id="map">
-    <div class="xh-sec-h"><h2>知识地图</h2><p>三层：专栏 → 分类 → 代表文章</p><a class="xh-more" href="search.html">搜索全部 →</a></div>
-    <div class="xh-map">
+  <section class="xh-sec" id="mine">
+    <div class="xh-sec-h" data-mod="w-kb"><h2>我的文章</h2><p>主体创作 · AI / 技术 / 业务风控经验</p><span class="xh2-total card-n" data-count="kb">116</span><span class="xh2-total-u">篇</span><a class="xh-more" href="writing/index.html">全部文章 →</a></div>
+    <div class="xh2-cols">
 
-      <div class="xh-grp" data-mod="w-kb">
-        <div class="xh-grp-h"><span class="ico">◆</span><b>知识体系</b><em><span class="card-n" data-count="kb">119</span> 篇</em></div>
-        <div class="xh-cat">
-          <a class="xh-cat-h" href="writing/tech/">技术 <span class="n" data-count="c-tech">52</span></a>
-          <ul data-samples="tech"></ul>
-        </div>
-        <div class="xh-cat">
-          <a class="xh-cat-h" href="writing/ai/">AI <span class="n" data-count="c-ai">34</span></a>
-          <ul data-samples="ai"></ul>
-        </div>
-        <div class="xh-cat">
-          <a class="xh-cat-h" href="writing/exp/">经验沉淀 <span class="n" data-count="c-exp">21</span></a>
-          <ul data-samples="exp"></ul>
-        </div>
-        <div class="xh-cat">
-          <a class="xh-cat-h" href="writing/solution/">平台方案架构设计 <span class="n" data-count="c-solution">7</span></a>
-          <ul data-samples="solution"></ul>
-        </div>
-        <div class="xh-cat">
-          <a class="xh-cat-h" href="writing/security/">业务安全风控 <span class="n" data-count="c-security">2</span></a>
-          <ul data-samples="security"></ul>
-        </div>
+      <div class="xh2-col">
+        <div class="xh2-col-h"><span class="ico">✦</span><b>AI</b><em><span data-count="c-ai">34</span> <span class="u">篇</span></em></div>
+        <p class="xh2-desc">Agent 工程化、大模型应用与 AI 提效实践：从模型能力到落地闭环。</p>
+        <ul data-samples="ai"></ul>
+        <a class="xh2-enter" href="writing/ai/">进入 AI 专栏 →</a>
       </div>
 
-      <div class="xh-grp" data-mod="ext">
-        <div class="xh-grp-h"><span class="ico">◇</span><b>沉淀与检索</b><em><span class="card-n" data-count="ext">472</span> 篇外部</em></div>
-        <div class="xh-cat">
-          <a class="xh-cat-h" href="daily/index.html">日常沉淀 <span class="n" data-count="daily">20</span></a>
-          <ul data-samples="daily"></ul>
-        </div>
-        <div class="xh-cat">
-          <a class="xh-cat-h" href="qa/index.html">问答沉淀 <span class="n" data-count="qa">40</span></a>
-          <ul data-samples="qa"></ul>
-        </div>
-        <div class="xh-cat">
-          <a class="xh-cat-h" href="ext/index.html">外部沉淀 <span class="n" data-count="ext2">472</span></a>
-          <ul data-samples="ext"></ul>
-        </div>
-        <div class="xh-cat">
-          <a class="xh-cat-h" href="docs/index.html">飞书文档 <span class="n" data-count="docs">30</span></a>
-          <ul data-samples="docs"></ul>
-        </div>
-        <div class="xh-cat">
-          <a class="xh-cat-h" href="search.html">全站搜索 <span class="n">/</span></a>
-        </div>
+      <div class="xh2-col">
+        <div class="xh2-col-h"><span class="ico">◆</span><b>技术</b><em><span data-count="c-techsum">59</span> <span class="u">篇</span></em></div>
+        <p class="xh2-desc">技术原理深入学习 + 架构设计（平台方案），Hadoop / Flink / Kafka / Redis 与平台工程。</p>
+        <div class="xh2-sub"><b>技术原理</b><span class="n" data-count="c-tech">52</span></div>
+        <ul data-samples="tech"></ul>
+        <div class="xh2-sub"><b>架构设计 · 平台方案</b><span class="n" data-count="c-solution">7</span></div>
+        <ul data-samples="solution"></ul>
+        <a class="xh2-enter" href="writing/tech/">进入技术专栏 →</a>
       </div>
 
-      <div class="xh-grp">
-        <div class="xh-grp-h"><span class="ico">▣</span><b>工具与追踪</b><em>每天在用</em></div>
-        <div class="xh-cat">
-          <a class="xh-cat-h" href="deals/index.html">羊毛线报 <span class="n" data-mod="deals"><span class="card-n" data-count="deals">15</span> 条</span></a>
-          <ul data-samples="deals"></ul>
-        </div>
-        <div class="xh-cat">
-          <a class="xh-cat-h" href="requirements/index.html">需求推进 <span class="n" data-count="req">12</span></a>
-          <ul data-samples="req"></ul>
-        </div>
-        <div class="xh-cat">
-          <a class="xh-cat-h" href="aihot.html">AI 热点 <span class="n">每日</span></a>
-        </div>
-        <div class="xh-cat">
-          <a class="xh-cat-h" href="tech/index.html">学习笔记 <span class="n" data-count="tech">22</span></a>
-        </div>
-        <div class="xh-cat">
-          <a class="xh-cat-h" href="/app/">App 版 <span class="n">手机</span></a>
-        </div>
+      <div class="xh2-col">
+        <div class="xh2-col-h"><span class="ico">◈</span><b>业务风控经验</b><em><span data-count="c-expsum">23</span> <span class="u">篇</span></em></div>
+        <p class="xh2-desc">五年业务安全与实时风控一线沉淀：画像、名单、规则、误伤与复盘。</p>
+        <div class="xh2-sub"><b>经验沉淀</b><span class="n" data-count="c-exp">21</span></div>
+        <ul data-samples="exp"></ul>
+        <div class="xh2-sub"><b>业务安全风控</b><span class="n" data-count="c-security">2</span></div>
+        <ul data-samples="security"></ul>
+        <a class="xh2-enter" href="writing/exp/">进入风控专栏 →</a>
       </div>
 
+    </div>
+  </section>
+
+  <section class="xh-sec" id="ext">
+    <div class="xh-sec-h" data-mod="ext"><h2>外部沉淀</h2><p>第二模块 · 输入与日常</p><span class="xh2-total card-n" data-count="ext">472</span><span class="xh2-total-u">篇</span></div>
+    <div class="xh2-extrow" data-mod="ext">
+
+      <div class="xh2-mini">
+        <div class="xh2-mini-h"><span class="ico">◇</span><b>外部沉淀</b><span class="n" data-count="ext2">472</span></div>
+        <ul data-samples="ext"></ul>
+        <a class="xh2-enter" href="ext/index.html">进入 →</a>
+      </div>
+
+      <div class="xh2-mini">
+        <div class="xh2-mini-h"><span class="ico">◎</span><b>问答沉淀</b><span class="n" data-count="qa">40</span></div>
+        <ul data-samples="qa"></ul>
+        <a class="xh2-enter" href="qa/index.html">进入 →</a>
+      </div>
+
+      <div class="xh2-mini">
+        <div class="xh2-mini-h"><span class="ico">○</span><b>日常沉淀</b><span class="n" data-count="daily">20</span></div>
+        <p class="xh2-desc" style="margin:0 0 6px">每日随记 · 站点每日自动归档</p>
+        <a class="xh2-enter" href="daily/index.html">进入 →</a>
+      </div>
+
+      <div class="xh2-mini">
+        <div class="xh2-mini-h"><span class="ico">▤</span><b>飞书文档</b><span class="n" data-count="docs">30</span></div>
+        <p class="xh2-desc" style="margin:0 0 6px">飞书文档镜像 · 与群资料每日同步</p>
+        <a class="xh2-enter" href="docs/index.html">进入 →</a>
+      </div>
+
+    </div>
+    <div class="xh2-chips" style="margin-top:14px" data-mod="deals">
+      <a class="xh2-chip" href="deals/index.html"><span class="ico">◆</span>羊毛线报<span class="n"><span class="card-n" data-count="deals">15</span> 条</span></a>
+      <a class="xh2-chip" href="requirements/index.html"><span class="ico">▣</span>需求推进<span class="n" data-count="req">12</span></a>
+      <a class="xh2-chip" href="aihot.html"><span class="ico">✧</span>AI 热点<span class="n">每日</span></a>
+      <a class="xh2-chip" href="tech/index.html"><span class="ico">▣</span>学习笔记<span class="n" data-count="tech">22</span></a>
+      <a class="xh2-chip" href="/app/"><span class="ico">▢</span>App 版<span class="n">手机</span></a>
     </div>
   </section>
 
@@ -158,7 +231,7 @@
       <article class="xh-path">
         <h3>AI Agent 工程化</h3>
         <p>从模型能力到工程落地：上下文、工具调用、记忆与评测。</p>
-        <ol>
+        <ol class="xh2-path">
           <li><a href="search.html?q=Agent">检索：Agent 相关 60+ 篇</a></li>
           <li><a href="writing/ai/">我的文章 · AI（34 篇）</a></li>
           <li><a href="ext/index.html?cat=AI%E4%B8%8E%E5%A4%A7%E6%A8%A1%E5%9E%8B">外部 · AI与大模型</a></li>
@@ -167,7 +240,7 @@
       <article class="xh-path">
         <h3>业务安全与实时风控</h3>
         <p>从风险识别到策略闭环：画像、名单、规则、误伤与复盘。</p>
-        <ol>
+        <ol class="xh2-path">
           <li><a href="writing/security/">业务安全风控（2 篇）</a></li>
           <li><a href="search.html?q=%E9%A3%8E%E6%8E%A7">检索：风控</a></li>
           <li><a href="requirements/index.html">需求推进 · 立项追踪</a></li>
@@ -176,7 +249,7 @@
       <article class="xh-path">
         <h3>大数据与中间件</h3>
         <p>Hadoop / Flink / Kafka / Redis：原理、调优与踩坑。</p>
-        <ol>
+        <ol class="xh2-path">
           <li><a href="writing/tech/">我的文章 · 技术（52 篇）</a></li>
           <li><a href="tech/index.html">学习笔记（22 篇）</a></li>
           <li><a href="search.html?q=Kafka">检索：Kafka</a></li>
@@ -185,7 +258,7 @@
       <article class="xh-path">
         <h3>个人效率与工具</h3>
         <p>把 Agent、知识库和自动化拼成自己的工作流。</p>
-        <ol>
+        <ol class="xh2-path">
           <li><a href="writing/exp/">经验沉淀（21 篇）</a></li>
           <li><a href="daily/index.html">日常沉淀</a></li>
           <li><a href="deals/index.html">羊毛线报</a></li>
@@ -198,7 +271,20 @@
     <section>
       <div class="xh-sec-h"><h2>最新更新</h2><a class="xh-more" href="search.html">查看全部 →</a></div>
       <ul class="xh-list" id="latestList">
-        <li><a href="daily/d001.html"><span class="d">2026-11-29</span><span class="m">日常</span><span class="t">2026-11-29</span></a></li>
+        <li><a href="daily/d001.html"><span class="d">11-29</span><span class="m">日常</span><span class="t">2026-11-29</span></a></li>
+        <li><a href="qa/2026-11.html#qa-25"><span class="d">11-27</span><span class="m">问答</span><span class="t">饮鸩止渴的本义、比喻与相近成语</span></a></li>
+        <li><a href="qa/2026-11.html#qa-26"><span class="d">11-27</span><span class="m">问答</span><span class="t">Motion（RunningHub 视频 Agent）的定义与核心能力</span></a></li>
+        <li><a href="https://www.v2ex.com/t/1260410"><span class="d">11-27</span><span class="m">羊毛</span><span class="t">🔥黑五专属：免费送福利！适配 AI 采集静态住宅代理｜新用户首单半价福利</span></a></li>
+        <li><a href="https://www.v2ex.com/t/1260403"><span class="d">11-27</span><span class="m">羊毛</span><span class="t">做了个免登录试用的 AI 图生图工具站，支持局部改图、老房改造、像素画和 4K 放大</span></a></li>
+        <li><a href="https://www.v2ex.com/t/1260393"><span class="d">11-27</span><span class="m">羊毛</span><span class="t">[福利] 所有 GPT 模型限时免费</span></a></li>
+        <li><a href="https://www.v2ex.com/t/1260392"><span class="d">11-27</span><span class="m">羊毛</span><span class="t">做了一个 AI API 中转站，价格低稳定性也高，Mag 2 视频 API 全网最低</span></a></li>
+        <li><a href="https://www.v2ex.com/t/1260376"><span class="d">11-27</span><span class="m">羊毛</span><span class="t">如何评价 DeepSeek 网页和 App 端开始展示消耗额度？</span></a></li>
+        <li><a href="https://www.v2ex.com/t/1260409"><span class="d">11-27</span><span class="m">羊毛</span><span class="t">上午买好 4.99 gemini，下午要换成一年的就没优惠了变成 199</span></a></li>
+        <li><a href="https://www.v2ex.com/t/1260391"><span class="d">11-27</span><span class="m">羊毛</span><span class="t">ChinaPlay 黑五促销活动已开始！享受折扣，转动幸运转盘，赢取免费游戏与其他奖品！</span></a></li>
+        <li><a href="https://www.reddit.com/r/freebies/comments/1y6l1tg/rig_energy_2ct_rig_energy_chews_free_with_code/"><span class="d">11-27</span><span class="m">羊毛</span><span class="t">Rig Energy: 2-Ct Rig Energy Chews Free with code: RIGUP</span></a></li>
+        <li><a href="writing/ai-ragnotes.html"><span class="d">11-26</span><span class="m">我的文章</span><span class="t">RAG 实战讲解 · 要点整理</span></a></li>
+        <li><a href="https://www.reddit.com/r/freebies/comments/1y6el7b/free_printable_christmas_coloring_page_for_kids/"><span class="d">11-26</span><span class="m">羊毛</span><span class="t">Free printable Christmas coloring page for kids — snowman page from a coloring book I made</span></a></li>
+        <li><a href="ext/e036.html"><span class="d">11-25</span><span class="m">外部沉淀</span><span class="t">如何搭建一个端到端业务需求专家 Agent</span></a></li>
       </ul>
     </section>
     <section>
@@ -242,6 +328,9 @@
     if(W.length) set('kb',W.length);
     var cats={};W.forEach(function(x){cats[x.s]=(cats[x.s]||0)+1;});
     Object.keys(cats).forEach(function(k){set('c-'+k,cats[k]);});
+    /* 技术专栏合计 = 技术原理 + 架构设计(平台方案)；风控专栏合计 = 经验沉淀 + 业务安全风控 */
+    set('c-techsum',(cats.tech||0)+(cats.solution||0));
+    set('c-expsum',(cats.exp||0)+(cats.security||0));
     if(S.length) set('idx',S.length);
 
     var cnt=function(p){return S.filter(function(d){return (d.m||'').indexOf(p)===0;}).length;};
@@ -284,7 +373,8 @@
         if(!d.u||seen[d.u])return;seen[d.u]=1;list.push(d);
       });
       $('#latestList').innerHTML=list.slice(0,14).map(function(d){
-        return '<li><a href="'+d.u+'"><span class="d">'+(d.d||'').slice(5)+'</span>'
+        var dd=(d.d||'').slice(5);
+        return '<li><a href="'+d.u+'">'+(dd?'<span class="d">'+dd+'</span>':'')
           +'<span class="m">'+esc((d.m||'').split(' · ')[0])+'</span>'
           +'<span class="t">'+esc(d.t||'')+'</span></a></li>';
       }).join('');
