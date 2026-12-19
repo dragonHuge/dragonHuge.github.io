@@ -1,0 +1,649 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="preload" as="image" href="/logo.svg"/><link rel="stylesheet" href="/_next/static/chunks/0n0p-5f2u1w9o.css" data-precedence="next"/><link rel="preload" as="script" fetchPriority="low" href="/_next/static/chunks/3b2e2hlmp0878.js"/><script src="/_next/static/chunks/2mq-pu4_mzyzw.js" async=""></script><script src="/_next/static/chunks/2pvfr20mvpz0a.js" async=""></script><script src="/_next/static/chunks/1znt5ab8997rg.js" async=""></script><script src="/_next/static/chunks/turbopack-2lihmh2pdnr2x.js" async=""></script><script src="/_next/static/chunks/2drkx-1gtb5l1.js" async=""></script><script src="/_next/static/chunks/0f4oqamsd9j6d.js" async=""></script><title>AI开发基础：Langchain框架从入门到实战开发-附代码</title><meta name="description" content="技术、AI 与业务安全风控的个人知识系统"/><link rel="icon" href="/icon.svg?icon.0o8jd48gl9avy.svg" sizes="any" type="image/svg+xml"/><script src="/_next/static/chunks/0cz1d0mv5g_q7.js" noModule=""></script></head><body><div hidden=""><!--$--><!--/$--></div><div class="site-shell"><header class="topbar"><button class="icon-btn mobile-only" aria-label="打开目录">☰</button><a class="brand" href="/"><span class="brand-mark"><img src="/logo.svg" alt="DragonHuge"/></span><span><b>DragonHuge</b><small>知识花园</small></span></a><button class="search-trigger"><span>搜索知识、问答、文章...</span><kbd>⌘ K</kbd></button><button class="icon-btn" aria-label="切换主题">☼</button><a class="app-link" href="/app/">App 版</a></header><aside class="sidebar "><div class="sidebar-head"><span>导航</span><button class="icon-btn mobile-only">×</button></div><nav><a class="" href="/"><span>⌂</span>首页</a><a class="" href="/writing/"><span>✦</span>知识体系</a><a class="" href="/qa/"><span>Q</span>问答沉淀</a><a class="active" href="/ext/"><span>◇</span>外部沉淀</a><a class="" href="/deals/"><span>◆</span>羊毛</a><a class="" href="/requirements/"><span>↗</span>需求追踪</a></nav><div class="sidebar-note"><b>Personal Knowledge OS</b><p>把长期需求、技术文章、问答与外部输入，沉淀成可检索、可续跑的知识系统。</p></div></aside><main class="main"><article class="section doc-page"><a class="back-link" href="/ext/">← 返回外部沉淀</a><h1>AI开发基础：Langchain框架从入门到实战开发-附代码</h1><div class="doc-meta">2026-11-09 · <span class="m-src">AI与大模型/大模型实战宝典/raw/05-Langchain手册.md</span></div><div class="doc-layout"><div class="doc-body"><p><img alt="这张图是LangChain核心概念与工作流程的示意图，展示了AI开发中该框架的工作逻辑：从用户输入开始，先经过1.提示词模板处理，这种处理包括标准化提问、定义相关角色示例等；再到3.智能代理环节，该环节以核心思考引擎为支撑，可自主决定行动，还能处理复杂任务与多轮对话；过程中还会调用2.工具，这类工具涵盖查询天气、计算器操作、知识库查询等AI可调用的能力，同时依托Memory记忆模块记住对话的历史内容，最终通过模型（LLM）负责生成推理内容，完成从用户提问到返回用户的最终生成。" src="https://feishu.cn/file/Q0YHbqY5soeesnxviVhc8x2HnDe" loading="lazy"></p>
+<h1 id="LangChain-实战教程-从入门到实战">LangChain 实战教程：从入门到实战</h1>
+<blockquote><p>一份接地气的 LangChain 学习指南，带你从零开始构建 AI 应用</p></blockquote>
+<hr>
+<h2 id="写在前面">写在前面</h2>
+<p>这份教程不会堆砌概念，我会用最直白的话告诉你 LangChain 是什么、怎么用。代码都是能跑的，直接抄就行。 <strong>适合学AI应用开发，或者后端转AI开发的想快速上手的同学。</strong></p>
+<p><strong>适合谁看：</strong></p>
+<ul><li>听说过 ChatGPT，想自己做点 AI 应用的开发者</li><li>被官方文档绕晕的同学</li><li>想快速上手实战项目的人</li></ul>
+<p><img alt="@小滴技术团队" src="https://feishu.cn/file/USAhb3eSHoYwrwxZsnOchf27nHg" loading="lazy"></p>
+<hr>
+<h2 id="1-LangChain-是什么">1. LangChain 是什么？</h2>
+<h3 id="一句话解释">一句话解释</h3>
+<p><strong>LangChain = 让大模型能"动手干活"的框架</strong></p>
+<p>光靠 ChatGPT 只能聊天，但通过 LangChain，你可以让 AI：</p>
+<ul><li>查天气、搜网页</li><li>读文件、写代码</li><li>调用你公司的内部 API</li><li>自己决定该做什么</li></ul>
+<h3 id="架构图">架构图</h3>
+<p><img alt="@小滴技术团队" src="https://feishu.cn/file/GA8ZbVHSvo33cKxsHdhcaDT4nXd" loading="lazy"></p>
+<h3 id="核心能力">核心能力</h3>
+<hr>
+<h2 id="2-环境搭建">2. 环境搭建</h2>
+<h3 id="安装依赖">安装依赖</h3>
+<pre><code># 创建虚拟环境（推荐）
+python -m venv langchain_env
+source langchain_env/bin/activate  # Mac/Linux
+# langchain_env\Scripts\activate   # Windows
+
+# 安装 LangChain 核心包
+pip install langchain langchain-core langchain-community
+
+# 根据你用的模型安装对应包
+pip install langchain-openai       # OpenAI
+pip install langchain-anthropic    # Claude
+pip install dashscope              # 通义千问
+
+# 其他常用包
+pip install python-dotenv          # 环境变量管理
+pip install langgraph             # Agent 运行时（新版必装）</code></pre>
+<h3 id="配置-API-Key">配置 API Key</h3>
+<p>创建 <code>.env</code> 文件：</p>
+<pre><code># OpenAI
+OPENAI_API_KEY=sk-xxx
+
+# 或者通义千问
+DASHSCOPE_API_KEY=sk-xxx
+
+# Claude
+ANTHROPIC_API_KEY=sk-xxx</code></pre>
+<h3 id="验证安装">验证安装</h3>
+<pre><code>from dotenv import load_dotenv
+import os
+
+load_dotenv()
+
+# 通义千问示例
+from langchain_community.chat_models import ChatTongyi
+
+llm = ChatTongyi(
+    model="qwen-turbo",
+    dashscope_api_key=os.getenv("DASHSCOPE_API_KEY")
+)
+
+response = llm.invoke("你好，请用一句话介绍自己")
+print(response.content)</code></pre>
+<p>跑通了就说明环境 OK！</p>
+<hr>
+<h2 id="3-核心概念速览">3. 核心概念速览</h2>
+<p>LangChain 的核心就四个东西，搞懂了就入门了：</p>
+<h3 id="概念地图">概念地图</h3>
+<p><img alt="@小滴技术团队" src="https://feishu.cn/file/FvyTbgWNmoILTVx9xgqcJrIFnbf" loading="lazy"></p>
+<h3 id="四大核心">四大核心</h3>
+<p><strong>关系是这样的：</strong></p>
+<pre><code>用户提问 → Prompt 格式化 → Agent 思考 → 调用 Tool → Model 生成回答 → 返回用户</code></pre>
+<hr>
+<h2 id="4-Prompt-提示词模板">4. Prompt 提示词模板</h2>
+<p>提示词模板就是把"问问题"这件事标准化。不用每次都手写完整的提示词。</p>
+<h3 id="工作流程">工作流程</h3>
+<p><img alt="@小滴技术团队" src="https://feishu.cn/file/CCr7bZf7XohjGSx3rXictGwVnpC" loading="lazy"></p>
+<h3 id="4-1-最简单的模板">4.1 最简单的模板</h3>
+<pre><code>from langchain_core.prompts import PromptTemplate
+
+# 定义模板，用 {} 占位
+template = PromptTemplate.from_template(
+    "请用{language}语言介绍一下{topic}，不超过100字。"
+)
+
+# 填充变量
+prompt = template.format(language="中文", topic="人工智能")
+print(prompt)
+# 输出: 请用中文语言介绍一下人工智能，不超过100字。</code></pre>
+<h3 id="4-2-聊天模板-常用">4.2 聊天模板（常用）</h3>
+<p>做聊天应用一般用这个，可以设置 system 和 user 角色：</p>
+<pre><code>from langchain_core.prompts import ChatPromptTemplate
+
+# 定义多轮对话模板
+chat_template = ChatPromptTemplate.from_messages([
+    ("system", "你是一位{role}，擅长用简洁易懂的方式解释复杂概念。"),
+    ("human", "请解释一下：{concept}"),
+])
+
+# 生成消息列表
+messages = chat_template.format_messages(
+    role="物理学教授",
+    concept="量子纠缠"
+)
+
+# 调用模型
+response = llm.invoke(messages)
+print(response.content)</code></pre>
+<h3 id="4-3-Few-shot-示例模板">4.3 Few-shot 示例模板</h3>
+<p>通过给几个例子，教 AI 按你想要的格式输出：</p>
+<pre><code># 定义示例
+examples = [
+    {"input": "开心", "output": "我今天非常开心！"},
+    {"input": "难过", "output": "我感到有些难过..."},
+]
+
+# 创建包含示例的模板
+few_shot_template = ChatPromptTemplate.from_messages([
+    ("system", "你是一个情绪表达助手。"),
+    ("human", "示例：\n情绪: 开心\n表达: 我今天非常开心！\n\n情绪: 难过\n表达: 我感到有些难过..."),
+    ("human", "现在请表达这个情绪: {emotion}")
+])
+
+messages = few_shot_template.format_messages(emotion="兴奋")
+response = llm.invoke(messages)</code></pre>
+<h3 id="4-4-动态日期模板">4.4 动态日期模板</h3>
+<p>有些变量想自动填充（比如当前日期）：</p>
+<pre><code>from datetime import datetime
+from langchain_core.prompts import PromptTemplate
+
+template = PromptTemplate(
+    template="今天是{date}，请告诉我关于{topic}的最新消息。",
+    input_variables=["topic"],
+    partial_variables={
+        "date": datetime.now().strftime("%Y年%m月%d日")  # 自动填充
+    }
+)
+
+# 只需要传 topic
+prompt = template.format(topic="AI发展")</code></pre>
+<hr>
+<h2 id="5-Tools-工具定义">5. Tools 工具定义</h2>
+<p>工具就是让 AI 能调用的函数。定义好工具后，AI 会自己决定什么时候用、怎么用。</p>
+<h3 id="5-1-用装饰器定义-最简单">5.1 用装饰器定义（最简单）</h3>
+<pre><code>from langchain_core.tools import tool
+
+@tool
+def get_weather(city: str) -&gt; str:
+    """
+    获取城市的天气信息
+    
+    Args:
+        city: 城市名称，如"北京"、"上海"
+    """
+    # 模拟天气数据（实际项目中调用天气 API）
+    weather_data = {
+        "北京": "晴天，25°C",
+        "上海": "多云，22°C",
+        "深圳": "小雨，28°C",
+    }
+    return weather_data.get(city, f"{city}的天气暂时无法获取")
+
+
+# 测试工具
+result = get_weather.invoke({"city": "北京"})
+print(result)  # 输出: 晴天，25°C
+
+# 查看工具信息
+print(f"工具名称: {get_weather.name}")
+print(f"工具描述: {get_weather.description}")
+print(f"参数结构: {get_weather.args}")</code></pre>
+<p><strong>重点：docstring 写清楚！</strong> AI 就是靠这个描述来决定什么时候调用这个工具。</p>
+<h3 id="5-2-更复杂的工具">5.2 更复杂的工具</h3>
+<pre><code>from typing import Optional
+
+@tool
+def search_database(query: str, category: Optional[str] = None) -&gt; str:
+    """
+    在数据库中搜索信息
+    
+    Args:
+        query: 搜索关键词
+        category: 可选的分类过滤器，如"科技"、"健康"、"教育"
+    """
+    database = {
+        "科技": ["人工智能正在改变世界", "5G技术的应用"],
+        "健康": ["健康饮食的重要性", "运动与长寿的关系"],
+        "教育": ["在线学习的趋势", "终身学习的价值"]
+    }
+    
+    results = []
+    
+    if category and category in database:
+        for item in database[category]:
+            if query.lower() in item.lower():
+                results.append(f"[{category}] {item}")
+    else:
+        for cat, items in database.items():
+            for item in items:
+                if query.lower() in item.lower():
+                    results.append(f"[{cat}] {item}")
+    
+    if results:
+        return "找到以下结果:\n" + "\n".join(results)
+    else:
+        return f"没有找到关于 '{query}' 的结果"</code></pre>
+<h3 id="5-3-用类定义-需要更多控制时">5.3 用类定义（需要更多控制时）</h3>
+<pre><code>from langchain_core.tools import BaseTool
+from pydantic import BaseModel, Field
+from typing import Type
+
+# 定义输入参数结构
+class CalculatorInput(BaseModel):
+    expression: str = Field(description="数学表达式，如 '2+2' 或 '10*5'")
+
+class Calculator(BaseTool):
+    name: str = "calculator"
+    description: str = "执行数学计算"
+    args_schema: Type[BaseModel] = CalculatorInput
+    
+    def _run(self, expression: str) -&gt; str:
+        """同步执行"""
+        try:
+            result = eval(expression)
+            return f"计算结果: {expression} = {result}"
+        except Exception as e:
+            return f"计算错误: {str(e)}"
+    
+    async def _arun(self, expression: str) -&gt; str:
+        """异步执行（可选实现）"""
+        return self._run(expression)
+
+# 使用
+calc = Calculator()
+result = calc.invoke({"expression": "123 * 456"})
+print(result)  # 计算结果: 123 * 456 = 56088</code></pre>
+<h3 id="5-4-把工具绑定到模型">5.4 把工具绑定到模型</h3>
+<p>定义好工具后，需要"告诉"模型这些工具的存在：</p>
+<pre><code># 创建工具列表
+tools = [get_weather, search_database, Calculator()]
+
+# 绑定到模型
+llm_with_tools = llm.bind_tools(tools)
+
+# 现在模型知道有这些工具可用了
+response = llm_with_tools.invoke("北京今天天气如何？")
+
+# 检查模型是否决定调用工具
+if response.tool_calls:
+    for tool_call in response.tool_calls:
+        print(f"模型想调用: {tool_call['name']}")
+        print(f"传入参数: {tool_call['args']}")</code></pre>
+<hr>
+<h2 id="6-Agent-智能代理">6. Agent 智能代理</h2>
+<p>Agent 是 LangChain 最酷的部分。它不是按固定流程执行，而是自己思考、自己决定该干啥。</p>
+<h3 id="Agent-思考循环">Agent 思考循环</h3>
+<p><img alt="@小滴技术团队" src="https://feishu.cn/file/QKE3bOdZ9o67XXx0UcWccFT2nmc" loading="lazy"></p>
+<h3 id="6-1-LangChain-1-0-新版-Agent">6.1 LangChain 1.0+ 新版 Agent</h3>
+<p>新版用 <code>create_agent</code>，底层基于 LangGraph，更稳定：</p>
+<pre><code>from langchain.agents import create_agent
+from langchain_core.tools import tool
+from langchain_community.chat_models import ChatTongyi
+import os
+
+# 1. 初始化模型
+llm = ChatTongyi(
+    model="qwen-plus",
+    temperature=0.7,
+    dashscope_api_key=os.environ.get("DASHSCOPE_API_KEY")
+)
+
+# 2. 定义工具
+@tool
+def get_weather(city: str) -&gt; str:
+    """获取城市天气信息"""
+    weather_db = {
+        "北京": "晴天，15-25度",
+        "上海": "多云，18-28度",
+        "深圳": "小雨，20-30度",
+    }
+    return weather_db.get(city, f"{city}的天气信息暂不可用")
+
+@tool
+def calculator(expression: str) -&gt; str:
+    """执行数学计算"""
+    try:
+        result = eval(expression)
+        return f"计算结果: {expression} = {result}"
+    except:
+        return "计算错误"
+
+@tool  
+def search_knowledge(query: str) -&gt; str:
+    """搜索知识库"""
+    knowledge = {
+        "LangChain": "LangChain是一个用于开发LLM应用的框架，支持工具、代理、内存管理等功能。",
+        "机器学习": "机器学习是AI的子集，让系统能从数据中自动学习和改进。",
+    }
+    for key, value in knowledge.items():
+        if key in query:
+            return value
+    return f"未找到关于'{query}'的信息"
+
+# 3. 创建 Agent
+agent = create_agent(
+    model=llm,
+    tools=[get_weather, calculator, search_knowledge],
+    system_prompt="你是一个专业的中文助手。仔细分析用户问题，选择合适的工具来回答。"
+)
+
+# 4. 使用 Agent
+result = agent.invoke({
+    "messages": [{"role": "user", "content": "北京今天天气怎么样？"}]
+})
+
+# 获取回答
+final_message = result["messages"][-1]
+print(f"回答: {final_message.content}")</code></pre>
+<h3 id="6-2-Agent-处理多个问题">6.2 Agent 处理多个问题</h3>
+<pre><code>test_queries = [
+    "北京今天天气怎么样？",
+    "给我讲讲什么是机器学习",
+    "计算 123 * 456",
+]
+
+for query in test_queries:
+    print(f"\n用户: {query}")
+    
+    result = agent.invoke({
+        "messages": [{"role": "user", "content": query}]
+    })
+    
+    final_message = result["messages"][-1]
+    print(f"助手: {final_message.content}")</code></pre>
+<h3 id="6-3-带记忆的-Agent">6.3 带记忆的 Agent</h3>
+<p>让 Agent 记住对话历史：</p>
+<pre><code>from langgraph.checkpoint.memory import MemorySaver
+
+# 创建记忆存储
+checkpointer = MemorySaver()
+
+# 创建带记忆的 Agent
+agent = create_agent(
+    model=llm,
+    tools=[get_weather, calculator, search_knowledge],
+    system_prompt="你是一个专业助手，能记住之前的对话。",
+    checkpointer=checkpointer  # 启用记忆
+)
+
+# 会话配置（同一个 thread_id 共享记忆）
+config = {"configurable": {"thread_id": "session_001"}}
+
+# 第一轮对话
+result1 = agent.invoke(
+    {"messages": [{"role": "user", "content": "我叫小明"}]},
+    config
+)
+print(result1["messages"][-1].content)
+
+# 第二轮对话（Agent 会记得用户叫小明）
+result2 = agent.invoke(
+    {"messages": [{"role": "user", "content": "我叫什么名字？"}]},
+    config
+)
+print(result2["messages"][-1].content)  # 会回答"小明"</code></pre>
+<h3 id="6-4-流式输出">6.4 流式输出</h3>
+<p>让回答一个字一个字输出，体验更好：</p>
+<pre><code># 流式调用
+for chunk in agent.stream(
+    {"messages": [{"role": "user", "content": "北京天气如何？"}]},
+    config,
+    stream_mode="values"
+):
+    messages = chunk.get("messages")
+    if messages:
+        last_message = messages[-1]
+        if hasattr(last_message, "content") and last_message.content:
+            print(last_message.content, end="", flush=True)
+print()  # 换行</code></pre>
+<hr>
+<h2 id="7-完整项目-全能智能助手">7. 完整项目：全能智能助手</h2>
+<p>现在把前面学的串起来，做一个能干实事的智能助手。</p>
+<h3 id="7-1-项目结构">7.1 项目结构</h3>
+<pre><code>smart_assistant/
+├── .env                 # API Key
+├── main.py             # 主程序
+├── tools/              # 工具定义
+│   ├── __init__.py
+│   ├── weather.py
+│   ├── calculator.py
+│   ├── translator.py
+│   └── knowledge.py
+└── requirements.txt</code></pre>
+<h3 id="7-2-工具定义">7.2 工具定义</h3>
+<p><strong>tools/weather.py</strong></p>
+<pre><code>from langchain_core.tools import tool
+from datetime import datetime
+
+@tool
+def get_weather(city: str) -&gt; str:
+    """
+    获取指定城市的实时天气信息
+    
+    Args:
+        city: 城市名称，支持北京、上海、广州、深圳、杭州等
+    """
+    weather_database = {
+        "北京": {"condition": "晴天", "temp": "15-25°C", "aqi": "优"},
+        "上海": {"condition": "多云", "temp": "18-28°C", "aqi": "良"},
+        "深圳": {"condition": "小雨", "temp": "22-30°C", "aqi": "优"},
+        "杭州": {"condition": "阴天", "temp": "17-26°C", "aqi": "良"},
+        "广州": {"condition": "晴天", "temp": "20-32°C", "aqi": "良"},
+    }
+    
+    if city not in weather_database:
+        return f"暂无{city}的天气数据，支持城市：北京、上海、深圳、杭州、广州"
+    
+    data = weather_database[city]
+    return f"""
+{city} 天气预报
+━━━━━━━━━━━━━━━━
+天气：{data['condition']}
+温度：{data['temp']}
+空气质量：{data['aqi']}
+更新时间：{datetime.now().strftime("%H:%M")}
+    """.strip()</code></pre>
+<p><strong>tools/calculator.py</strong></p>
+<pre><code>from langchain_core.tools import tool
+
+@tool
+def calculator(expression: str) -&gt; str:
+    """
+    执行数学计算
+    
+    Args:
+        expression: 数学表达式，如 "2+2"、"(10*5)+20"、"2**8"
+    """
+    try:
+        # 安全检查
+        allowed_chars = set('0123456789+-*/(). ')
+        if not all(c in allowed_chars for c in expression.replace('**', '')):
+            return "表达式包含非法字符"
+        
+        result = eval(expression, {"__builtins__": {}}, {})
+        
+        if isinstance(result, float) and result.is_integer():
+            result = int(result)
+        
+        return f"计算结果：{expression} = {result}"
+    except ZeroDivisionError:
+        return "错误：除数不能为零"
+    except Exception as e:
+        return f"计算错误：{str(e)}"</code></pre>
+<p><strong>tools/translator.py</strong></p>
+<pre><code>from langchain_core.tools import tool
+
+@tool
+def translate(text: str, target_language: str = "英文") -&gt; str:
+    """
+    将中文文本翻译成其他语言（模拟）
+    
+    Args:
+        text: 要翻译的中文文本
+        target_language: 目标语言，支持"英文"、"日文"、"韩文"
+    """
+    translations = {
+        "你好": {"英文": "Hello", "日文": "こんにちは", "韩文": "안녕하세요"},
+        "谢谢": {"英文": "Thank you", "日文": "ありがとう", "韩文": "감사합니다"},
+        "再见": {"英文": "Goodbye", "日文": "さようなら", "韩文": "안녕히 가세요"},
+    }
+    
+    if text in translations and target_language in translations[text]:
+        result = translations[text][target_language]
+        return f"翻译结果：'{text}' → [{target_language}] {result}"
+    
+    return f"暂不支持'{text}'的{target_language}翻译"</code></pre>
+<h3 id="7-3-主程序">7.3 主程序</h3>
+<p><strong>main.py</strong></p>
+<pre><code>import os
+from dotenv import load_dotenv
+from langchain.agents import create_agent
+from langchain_community.chat_models import ChatTongyi
+from langgraph.checkpoint.memory import MemorySaver
+
+# 导入工具
+from tools.weather import get_weather
+from tools.calculator import calculator
+from tools.translator import translate
+
+# 加载环境变量
+load_dotenv()
+
+# 系统提示词
+SYSTEM_PROMPT = """
+你是小智，一个全能智能助手。
+
+你可以帮用户：
+• 查询天气：查询中国主要城市的天气
+• 数学计算：进行各种数学运算
+• 文本翻译：将中文翻译成其他语言
+
+工作原则：
+1. 先理解用户意图，选择合适的工具
+2. 如果不确定，可以询问用户
+3. 回答简洁明了，有帮助
+"""
+
+def create_assistant():
+    """创建智能助手"""
+    # 初始化模型
+    llm = ChatTongyi(
+        model="qwen-plus",
+        temperature=0.7,
+        dashscope_api_key=os.environ.get("DASHSCOPE_API_KEY")
+    )
+    
+    # 创建记忆
+    checkpointer = MemorySaver()
+    
+    # 创建 Agent
+    agent = create_agent(
+        model=llm,
+        tools=[get_weather, calculator, translate],
+        system_prompt=SYSTEM_PROMPT,
+        checkpointer=checkpointer
+    )
+    
+    return agent
+
+def main():
+    """主函数"""
+    print("=" * 50)
+    print("      小智 - 全能智能助手 v1.0")
+    print("=" * 50)
+    print("输入 'quit' 退出\n")
+    
+    agent = create_assistant()
+    config = {"configurable": {"thread_id": "main"}}
+    
+    while True:
+        user_input = input("你: ").strip()
+        
+        if user_input.lower() in ['quit', '退出', 'exit']:
+            print("再见！")
+            break
+        
+        if not user_input:
+            continue
+        
+        try:
+            result = agent.invoke(
+                {"messages": [{"role": "user", "content": user_input}]},
+                config
+            )
+            
+            response = result["messages"][-1].content
+            print(f"小智: {response}\n")
+            
+        except Exception as e:
+            print(f"出错了: {str(e)}\n")
+
+if __name__ == "__main__":
+    main()</code></pre>
+<h3 id="7-4-运行效果">7.4 运行效果</h3>
+<pre><code>==================================================
+      小智 - 全能智能助手 v1.0
+==================================================
+输入 'quit' 退出
+
+你: 北京天气怎么样
+小智: 
+北京 天气预报
+━━━━━━━━━━━━━━━━
+天气：晴天
+温度：15-25°C
+空气质量：优
+更新时间：14:30
+
+你: 帮我算一下 125 * 88
+小智: 计算结果：125 * 88 = 11000
+
+你: 把"你好"翻译成日文
+小智: 翻译结果：'你好' → [日文] こんにちは
+
+你: quit
+再见！</code></pre>
+<hr>
+<h2 id="8-进阶技巧与最佳实践">8. 进阶技巧与最佳实践</h2>
+<h3 id="8-1-工具描述要写好">8.1 工具描述要写好</h3>
+<p>AI 完全靠工具的 description 来决定什么时候调用。写得不清楚，它就不会用。</p>
+<p><strong>坏例子：</strong></p>
+<pre><code>@tool
+def func(x: str) -&gt; str:
+    """处理数据"""  # 太模糊了！
+    pass</code></pre>
+<p><strong>好例子：</strong></p>
+<pre><code>@tool
+def get_stock_price(symbol: str) -&gt; str:
+    """
+    获取股票实时价格
+    
+    当用户询问某只股票的价格、涨跌情况时使用此工具。
+    
+    Args:
+        symbol: 股票代码，如 "AAPL"（苹果）、"GOOGL"（谷歌）
+    
+    Returns:
+        包含当前价格、涨跌幅的字符串
+    """
+    pass</code></pre>
+<h3 id="8-2-错误处理要完善">8.2 错误处理要完善</h3>
+<p>工具可能会失败（网络错误、参数错误等），一定要有兜底：</p>
+<pre><code>@tool
+def fetch_data(url: str) -&gt; str:
+    """从URL获取数据"""
+    try:
+        response = requests.get(url, timeout=10)
+        response.raise_for_status()
+        return response.text
+    except requests.Timeout:
+        return "请求超时，请稍后重试"
+    except requests.RequestException as e:
+        return f"请求失败：{str(e)}"
+    except Exception as e:
+        return f"未知错误：{str(e)}"</code></pre>
+<h3 id="8-3-调整温度参数">8.3 调整温度参数</h3>
+<ul><li><code>temperature=0</code>：输出最确定，适合事实查询</li><li><code>temperature=0.7</code>：有一定创意，适合对话</li><li><code>temperature=1.0</code>：输出多样，适合创作</li></ul>
+<h3 id="8-4-使用-LangSmith-调试">8.4 使用 LangSmith 调试</h3>
+<p>遇到奇怪问题时，用 LangSmith 看看 Agent 到底在想什么：</p>
+<pre><code>import os
+
+# 在代码最前面添加
+os.environ["LANGCHAIN_TRACING_V2"] = "true"
+os.environ["LANGCHAIN_API_KEY"] = "你的LangSmith API Key"</code></pre>
+<p>然后去 smith.langchain.com 就能看到每一步的详细 trace。</p>
+<h3 id="8-5-控制迭代次数">8.5 控制迭代次数</h3>
+<p>防止 Agent 陷入死循环：</p>
+<pre><code>agent = create_agent(
+    model=llm,
+    tools=tools,
+    # 其他选项
+)
+
+# 调用时限制最大步数
+result = agent.invoke(
+    {"messages": [...]},
+    config,
+    recursion_limit=10  # 最多10步
+)</code></pre></div><button class="toc-fab" aria-label="打开本文目录">☰ 目录</button><aside class="doc-toc "><div class="toc-head"><span class="toc-title">本篇目录</span><button class="toc-close" aria-label="关闭目录">×</button></div><nav><a href="#LangChain-实战教程-从入门到实战" class="level-2 ">LangChain 实战教程：从入门到实战</a><a href="#写在前面" class="level-2 ">写在前面</a><a href="#1-LangChain-是什么" class="level-2 ">1. LangChain 是什么？</a><a href="#一句话解释" class="level-3 ">一句话解释</a><a href="#架构图" class="level-3 ">架构图</a><a href="#核心能力" class="level-3 ">核心能力</a><a href="#2-环境搭建" class="level-2 ">2. 环境搭建</a><a href="#安装依赖" class="level-3 ">安装依赖</a><a href="#配置-API-Key" class="level-3 ">配置 API Key</a><a href="#验证安装" class="level-3 ">验证安装</a><a href="#3-核心概念速览" class="level-2 ">3. 核心概念速览</a><a href="#概念地图" class="level-3 ">概念地图</a><a href="#四大核心" class="level-3 ">四大核心</a><a href="#4-Prompt-提示词模板" class="level-2 ">4. Prompt 提示词模板</a><a href="#工作流程" class="level-3 ">工作流程</a><a href="#4-1-最简单的模板" class="level-3 ">4.1 最简单的模板</a><a href="#4-2-聊天模板-常用" class="level-3 ">4.2 聊天模板（常用）</a><a href="#4-3-Few-shot-示例模板" class="level-3 ">4.3 Few-shot 示例模板</a><a href="#4-4-动态日期模板" class="level-3 ">4.4 动态日期模板</a><a href="#5-Tools-工具定义" class="level-2 ">5. Tools 工具定义</a><a href="#5-1-用装饰器定义-最简单" class="level-3 ">5.1 用装饰器定义（最简单）</a><a href="#5-2-更复杂的工具" class="level-3 ">5.2 更复杂的工具</a><a href="#5-3-用类定义-需要更多控制时" class="level-3 ">5.3 用类定义（需要更多控制时）</a><a href="#5-4-把工具绑定到模型" class="level-3 ">5.4 把工具绑定到模型</a><a href="#6-Agent-智能代理" class="level-2 ">6. Agent 智能代理</a><a href="#Agent-思考循环" class="level-3 ">Agent 思考循环</a><a href="#6-1-LangChain-1-0-新版-Agent" class="level-3 ">6.1 LangChain 1.0+ 新版 Agent</a><a href="#6-2-Agent-处理多个问题" class="level-3 ">6.2 Agent 处理多个问题</a><a href="#6-3-带记忆的-Agent" class="level-3 ">6.3 带记忆的 Agent</a><a href="#6-4-流式输出" class="level-3 ">6.4 流式输出</a><a href="#7-完整项目-全能智能助手" class="level-2 ">7. 完整项目：全能智能助手</a><a href="#7-1-项目结构" class="level-3 ">7.1 项目结构</a><a href="#7-2-工具定义" class="level-3 ">7.2 工具定义</a><a href="#7-3-主程序" class="level-3 ">7.3 主程序</a><a href="#7-4-运行效果" class="level-3 ">7.4 运行效果</a><a href="#8-进阶技巧与最佳实践" class="level-2 ">8. 进阶技巧与最佳实践</a><a href="#8-1-工具描述要写好" class="level-3 ">8.1 工具描述要写好</a><a href="#8-2-错误处理要完善" class="level-3 ">8.2 错误处理要完善</a><a href="#8-3-调整温度参数" class="level-3 ">8.3 调整温度参数</a><a href="#8-4-使用-LangSmith-调试" class="level-3 ">8.4 使用 LangSmith 调试</a><a href="#8-5-控制迭代次数" class="level-3 ">8.5 控制迭代次数</a></nav></aside></div></article><!--$--><!--/$--></main></div><script id="_R_">(globalThis["TURBOPACK"] || (globalThis["TURBOPACK"] = [])).push({"otherChunks":["static/chunks/3b2e2hlmp0878.js","static/chunks/2mq-pu4_mzyzw.js","static/chunks/2pvfr20mvpz0a.js","static/chunks/1znt5ab8997rg.js"],"runtimeModuleIds":[94553]});</script><script src="/_next/static/chunks/3b2e2hlmp0878.js" async=""></script><script>(self.__next_f=self.__next_f||[]).push([0])</script><script>self.__next_f.push([1,"1:\"$Sreact.fragment\"\n2:\"/_next/static/chunks/2drkx-1gtb5l1.js\"\n3:I[22894,[\"$2\"],\"SiteShell\"]\n4:I[39756,[\"$2\"],\"default\"]\n5:I[37457,[\"$2\"],\"default\"]\nb:I[97367,[\"$2\"],\"OutletBoundary\"]\nc:\"$Sreact.suspense\"\ne:\"ViewportBoundary\"\nf:I[97367,[\"$2\"],\"$e\"]\n11:\"MetadataBoundary\"\n12:I[97367,[\"$2\"],\"$11\"]\n14:I[68027,[\"$2\"],\"default\",1]\n:HL[\"/_next/static/chunks/0n0p-5f2u1w9o.css\",\"style\"]\n7:X\n9:[[\"children\",{\"s\":\"__PAGE__\",\"h\":512,\"d\":{\"r\":[\"$\",\"$1\",\"c\",{\"children\":[\"$La\",[[\"$\",\"script\",\"script-0\",{\"src\":\"/_next/static/chunks/0f4oqamsd9j6d.js\",\"async\":true,\"nonce\":\"$undefined\"}]],[\"$\",\"$Lb\",null,{\"children\":[\"$\",\"$c\",null,{\"name\":\"Next.MetadataOutlet\",\"children\":\"$@d\"}]}]]}],\"p\":false,\"v\":null}}]]\n8:[[\"children\",{\"s\":{\"n\":\"slug\",\"t\":\"d\",\"k\":\"e005\",\"s\":[]},\"h\":512,\"d\":{\"r\":[\"$\",\"$1\",\"c\",{\"children\":[null,[\"$\",\"$L4\",null,{\"parallelRouterKey\":\"children\",\"error\":\"$undefined\",\"errorStyles\":\"$undefined\",\"errorScripts\":\"$undefined\",\"template\":[\"$\",\"$L5\",null,{}],\"templateStyles\":\"$undefined\",\"templateScripts\":\"$undefined\",\"notFound\":\"$undefined\",\"forbidden\":\"$undefined\",\"unauthorized\":\"$undefined\"}]]}],\"p\":false,\"v\":\"$7\"},\"c\":\"$Q9\"}]]\n6:[[\"children\",{\"s\":\"ext\",\"h\":512,\"d\":{\"r\":[\"$\",\"$1\",\"c\",{\"children\":[null,[\"$\",\"$L4\",null,{\"parallelRouterKey\":\"children\",\"error\":\"$undefined\",\"errorStyles\":\"$undefined\",\"errorScripts\":\"$undefined\",\"template\":[\"$\",\"$L5\",null,{}],\"templateStyles\":\"$undefined\",\"templateScripts\":\"$undefined\",\"notFound\":\"$undefined\",\"forbidden\":\"$undefined\",\"unauthorized\":\"$undefined\"}]]}],\"p\":false,\"v\":\"$7\"},\"c\":\"$Q8\"}]]\n"])</script><script>self.__next_f.push([1,"0:{\"P\":null,\"c\":[\"\",\"ext\",\"e005\",\"\"],\"q\":\"\",\"i\":false,\"t\":{\"t\":{\"s\":\"\",\"h\":528,\"d\":{\"r\":[\"$\",\"$1\",\"c\",{\"children\":[[[\"$\",\"link\",\"0\",{\"rel\":\"stylesheet\",\"href\":\"/_next/static/chunks/0n0p-5f2u1w9o.css\",\"precedence\":\"next\",\"crossOrigin\":\"$undefined\",\"nonce\":\"$undefined\"}],[\"$\",\"script\",\"script-0\",{\"src\":\"/_next/static/chunks/2drkx-1gtb5l1.js\",\"async\":true,\"nonce\":\"$undefined\"}]],[\"$\",\"html\",null,{\"lang\":\"zh-CN\",\"suppressHydrationWarning\":true,\"children\":[\"$\",\"body\",null,{\"children\":[\"$\",\"$L3\",null,{\"children\":[\"$\",\"$L4\",null,{\"parallelRouterKey\":\"children\",\"error\":\"$undefined\",\"errorStyles\":\"$undefined\",\"errorScripts\":\"$undefined\",\"template\":[\"$\",\"$L5\",null,{}],\"templateStyles\":\"$undefined\",\"templateScripts\":\"$undefined\",\"notFound\":[[[\"$\",\"title\",null,{\"children\":\"404: This page could not be found.\"}],[\"$\",\"div\",null,{\"style\":{\"fontFamily\":\"system-ui,\\\"Segoe UI\\\",Roboto,Helvetica,Arial,sans-serif,\\\"Apple Color Emoji\\\",\\\"Segoe UI Emoji\\\"\",\"height\":\"100vh\",\"textAlign\":\"center\",\"display\":\"flex\",\"flexDirection\":\"column\",\"alignItems\":\"center\",\"justifyContent\":\"center\"},\"children\":[\"$\",\"div\",null,{\"children\":[[\"$\",\"style\",null,{\"dangerouslySetInnerHTML\":{\"__html\":\"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}\"}}],[\"$\",\"h1\",null,{\"className\":\"next-error-h1\",\"style\":{\"display\":\"inline-block\",\"margin\":\"0 20px 0 0\",\"padding\":\"0 23px 0 0\",\"fontSize\":24,\"fontWeight\":500,\"verticalAlign\":\"top\",\"lineHeight\":\"49px\"},\"children\":404}],[\"$\",\"div\",null,{\"style\":{\"display\":\"inline-block\"},\"children\":[\"$\",\"h2\",null,{\"style\":{\"fontSize\":14,\"fontWeight\":400,\"lineHeight\":\"49px\",\"margin\":0},\"children\":\"This page could not be found.\"}]}]]}]}]],[]],\"forbidden\":\"$undefined\",\"unauthorized\":\"$undefined\"}]}]}]}]]}],\"p\":false,\"v\":null},\"c\":\"$Q6\"},\"h\":{\"r\":[\"$\",\"$1\",\"h\",{\"children\":[null,[\"$\",\"$Lf\",null,{\"children\":\"$L10\"}],[\"$\",\"$L12\",null,{\"children\":[[\"$\",\"div\",null,{\"hidden\":true,\"children\":[\"$\",\"$c\",null,{\"name\":\"Next.Metadata\",\"children\":\"$L13\"}]}],null]}],null]}],\"p\":false,\"v\":null}},\"m\":\"$undefined\",\"G\":[\"$14\",[[\"$\",\"link\",\"0\",{\"rel\":\"stylesheet\",\"href\":\"/_next/static/chunks/0n0p-5f2u1w9o.css\",\"precedence\":\"next\",\"crossOrigin\":\"$undefined\",\"nonce\":\"$undefined\"}]]],\"S\":true,\"r\":\"$undefined\",\"s\":\"$undefined\",\"a\":\"$undefined\",\"p\":\"$undefined\",\"d\":\"$undefined\",\"b\":\"7vTCdB382AWHHgLQTW9TK\"}\n"])</script><script>self.__next_f.push([1,"15:\"/_next/static/chunks/0f4oqamsd9j6d.js\"\n16:I[22016,[\"$2\",\"$15\"],\"\"]\n7:C\n17:T5cd6,"])</script><script>self.__next_f.push([1,"\u003cp\u003e\u003cimg alt=\"这张图是LangChain核心概念与工作流程的示意图，展示了AI开发中该框架的工作逻辑：从用户输入开始，先经过1.提示词模板处理，这种处理包括标准化提问、定义相关角色示例等；再到3.智能代理环节，该环节以核心思考引擎为支撑，可自主决定行动，还能处理复杂任务与多轮对话；过程中还会调用2.工具，这类工具涵盖查询天气、计算器操作、知识库查询等AI可调用的能力，同时依托Memory记忆模块记住对话的历史内容，最终通过模型（LLM）负责生成推理内容，完成从用户提问到返回用户的最终生成。\" src=\"https://feishu.cn/file/Q0YHbqY5soeesnxviVhc8x2HnDe\" loading=\"lazy\"\u003e\u003c/p\u003e\n\u003ch1 id=\"LangChain-实战教程-从入门到实战\"\u003eLangChain 实战教程：从入门到实战\u003c/h1\u003e\n\u003cblockquote\u003e\u003cp\u003e一份接地气的 LangChain 学习指南，带你从零开始构建 AI 应用\u003c/p\u003e\u003c/blockquote\u003e\n\u003chr\u003e\n\u003ch2 id=\"写在前面\"\u003e写在前面\u003c/h2\u003e\n\u003cp\u003e这份教程不会堆砌概念，我会用最直白的话告诉你 LangChain 是什么、怎么用。代码都是能跑的，直接抄就行。 \u003cstrong\u003e适合学AI应用开发，或者后端转AI开发的想快速上手的同学。\u003c/strong\u003e\u003c/p\u003e\n\u003cp\u003e\u003cstrong\u003e适合谁看：\u003c/strong\u003e\u003c/p\u003e\n\u003cul\u003e\u003cli\u003e听说过 ChatGPT，想自己做点 AI 应用的开发者\u003c/li\u003e\u003cli\u003e被官方文档绕晕的同学\u003c/li\u003e\u003cli\u003e想快速上手实战项目的人\u003c/li\u003e\u003c/ul\u003e\n\u003cp\u003e\u003cimg alt=\"@小滴技术团队\" src=\"https://feishu.cn/file/USAhb3eSHoYwrwxZsnOchf27nHg\" loading=\"lazy\"\u003e\u003c/p\u003e\n\u003chr\u003e\n\u003ch2 id=\"1-LangChain-是什么\"\u003e1. LangChain 是什么？\u003c/h2\u003e\n\u003ch3 id=\"一句话解释\"\u003e一句话解释\u003c/h3\u003e\n\u003cp\u003e\u003cstrong\u003eLangChain = 让大模型能\"动手干活\"的框架\u003c/strong\u003e\u003c/p\u003e\n\u003cp\u003e光靠 ChatGPT 只能聊天，但通过 LangChain，你可以让 AI：\u003c/p\u003e\n\u003cul\u003e\u003cli\u003e查天气、搜网页\u003c/li\u003e\u003cli\u003e读文件、写代码\u003c/li\u003e\u003cli\u003e调用你公司的内部 API\u003c/li\u003e\u003cli\u003e自己决定该做什么\u003c/li\u003e\u003c/ul\u003e\n\u003ch3 id=\"架构图\"\u003e架构图\u003c/h3\u003e\n\u003cp\u003e\u003cimg alt=\"@小滴技术团队\" src=\"https://feishu.cn/file/GA8ZbVHSvo33cKxsHdhcaDT4nXd\" loading=\"lazy\"\u003e\u003c/p\u003e\n\u003ch3 id=\"核心能力\"\u003e核心能力\u003c/h3\u003e\n\u003chr\u003e\n\u003ch2 id=\"2-环境搭建\"\u003e2. 环境搭建\u003c/h2\u003e\n\u003ch3 id=\"安装依赖\"\u003e安装依赖\u003c/h3\u003e\n\u003cpre\u003e\u003ccode\u003e# 创建虚拟环境（推荐）\npython -m venv langchain_env\nsource langchain_env/bin/activate  # Mac/Linux\n# langchain_env\\Scripts\\activate   # Windows\n\n# 安装 LangChain 核心包\npip install langchain langchain-core langchain-community\n\n# 根据你用的模型安装对应包\npip install langchain-openai       # OpenAI\npip install langchain-anthropic    # Claude\npip install dashscope              # 通义千问\n\n# 其他常用包\npip install python-dotenv          # 环境变量管理\npip install langgraph             # Agent 运行时（新版必装）\u003c/code\u003e\u003c/pre\u003e\n\u003ch3 id=\"配置-API-Key\"\u003e配置 API Key\u003c/h3\u003e\n\u003cp\u003e创建 \u003ccode\u003e.env\u003c/code\u003e 文件：\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003e# OpenAI\nOPENAI_API_KEY=sk-xxx\n\n# 或者通义千问\nDASHSCOPE_API_KEY=sk-xxx\n\n# Claude\nANTHROPIC_API_KEY=sk-xxx\u003c/code\u003e\u003c/pre\u003e\n\u003ch3 id=\"验证安装\"\u003e验证安装\u003c/h3\u003e\n\u003cpre\u003e\u003ccode\u003efrom dotenv import load_dotenv\nimport os\n\nload_dotenv()\n\n# 通义千问示例\nfrom langchain_community.chat_models import ChatTongyi\n\nllm = ChatTongyi(\n    model=\"qwen-turbo\",\n    dashscope_api_key=os.getenv(\"DASHSCOPE_API_KEY\")\n)\n\nresponse = llm.invoke(\"你好，请用一句话介绍自己\")\nprint(response.content)\u003c/code\u003e\u003c/pre\u003e\n\u003cp\u003e跑通了就说明环境 OK！\u003c/p\u003e\n\u003chr\u003e\n\u003ch2 id=\"3-核心概念速览\"\u003e3. 核心概念速览\u003c/h2\u003e\n\u003cp\u003eLangChain 的核心就四个东西，搞懂了就入门了：\u003c/p\u003e\n\u003ch3 id=\"概念地图\"\u003e概念地图\u003c/h3\u003e\n\u003cp\u003e\u003cimg alt=\"@小滴技术团队\" src=\"https://feishu.cn/file/FvyTbgWNmoILTVx9xgqcJrIFnbf\" loading=\"lazy\"\u003e\u003c/p\u003e\n\u003ch3 id=\"四大核心\"\u003e四大核心\u003c/h3\u003e\n\u003cp\u003e\u003cstrong\u003e关系是这样的：\u003c/strong\u003e\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003e用户提问 → Prompt 格式化 → Agent 思考 → 调用 Tool → Model 生成回答 → 返回用户\u003c/code\u003e\u003c/pre\u003e\n\u003chr\u003e\n\u003ch2 id=\"4-Prompt-提示词模板\"\u003e4. Prompt 提示词模板\u003c/h2\u003e\n\u003cp\u003e提示词模板就是把\"问问题\"这件事标准化。不用每次都手写完整的提示词。\u003c/p\u003e\n\u003ch3 id=\"工作流程\"\u003e工作流程\u003c/h3\u003e\n\u003cp\u003e\u003cimg alt=\"@小滴技术团队\" src=\"https://feishu.cn/file/CCr7bZf7XohjGSx3rXictGwVnpC\" loading=\"lazy\"\u003e\u003c/p\u003e\n\u003ch3 id=\"4-1-最简单的模板\"\u003e4.1 最简单的模板\u003c/h3\u003e\n\u003cpre\u003e\u003ccode\u003efrom langchain_core.prompts import PromptTemplate\n\n# 定义模板，用 {} 占位\ntemplate = PromptTemplate.from_template(\n    \"请用{language}语言介绍一下{topic}，不超过100字。\"\n)\n\n# 填充变量\nprompt = template.format(language=\"中文\", topic=\"人工智能\")\nprint(prompt)\n# 输出: 请用中文语言介绍一下人工智能，不超过100字。\u003c/code\u003e\u003c/pre\u003e\n\u003ch3 id=\"4-2-聊天模板-常用\"\u003e4.2 聊天模板（常用）\u003c/h3\u003e\n\u003cp\u003e做聊天应用一般用这个，可以设置 system 和 user 角色：\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003efrom langchain_core.prompts import ChatPromptTemplate\n\n# 定义多轮对话模板\nchat_template = ChatPromptTemplate.from_messages([\n    (\"system\", \"你是一位{role}，擅长用简洁易懂的方式解释复杂概念。\"),\n    (\"human\", \"请解释一下：{concept}\"),\n])\n\n# 生成消息列表\nmessages = chat_template.format_messages(\n    role=\"物理学教授\",\n    concept=\"量子纠缠\"\n)\n\n# 调用模型\nresponse = llm.invoke(messages)\nprint(response.content)\u003c/code\u003e\u003c/pre\u003e\n\u003ch3 id=\"4-3-Few-shot-示例模板\"\u003e4.3 Few-shot 示例模板\u003c/h3\u003e\n\u003cp\u003e通过给几个例子，教 AI 按你想要的格式输出：\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003e# 定义示例\nexamples = [\n    {\"input\": \"开心\", \"output\": \"我今天非常开心！\"},\n    {\"input\": \"难过\", \"output\": \"我感到有些难过...\"},\n]\n\n# 创建包含示例的模板\nfew_shot_template = ChatPromptTemplate.from_messages([\n    (\"system\", \"你是一个情绪表达助手。\"),\n    (\"human\", \"示例：\\n情绪: 开心\\n表达: 我今天非常开心！\\n\\n情绪: 难过\\n表达: 我感到有些难过...\"),\n    (\"human\", \"现在请表达这个情绪: {emotion}\")\n])\n\nmessages = few_shot_template.format_messages(emotion=\"兴奋\")\nresponse = llm.invoke(messages)\u003c/code\u003e\u003c/pre\u003e\n\u003ch3 id=\"4-4-动态日期模板\"\u003e4.4 动态日期模板\u003c/h3\u003e\n\u003cp\u003e有些变量想自动填充（比如当前日期）：\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003efrom datetime import datetime\nfrom langchain_core.prompts import PromptTemplate\n\ntemplate = PromptTemplate(\n    template=\"今天是{date}，请告诉我关于{topic}的最新消息。\",\n    input_variables=[\"topic\"],\n    partial_variables={\n        \"date\": datetime.now().strftime(\"%Y年%m月%d日\")  # 自动填充\n    }\n)\n\n# 只需要传 topic\nprompt = template.format(topic=\"AI发展\")\u003c/code\u003e\u003c/pre\u003e\n\u003chr\u003e\n\u003ch2 id=\"5-Tools-工具定义\"\u003e5. Tools 工具定义\u003c/h2\u003e\n\u003cp\u003e工具就是让 AI 能调用的函数。定义好工具后，AI 会自己决定什么时候用、怎么用。\u003c/p\u003e\n\u003ch3 id=\"5-1-用装饰器定义-最简单\"\u003e5.1 用装饰器定义（最简单）\u003c/h3\u003e\n\u003cpre\u003e\u003ccode\u003efrom langchain_core.tools import tool\n\n@tool\ndef get_weather(city: str) -\u0026gt; str:\n    \"\"\"\n    获取城市的天气信息\n    \n    Args:\n        city: 城市名称，如\"北京\"、\"上海\"\n    \"\"\"\n    # 模拟天气数据（实际项目中调用天气 API）\n    weather_data = {\n        \"北京\": \"晴天，25°C\",\n        \"上海\": \"多云，22°C\",\n        \"深圳\": \"小雨，28°C\",\n    }\n    return weather_data.get(city, f\"{city}的天气暂时无法获取\")\n\n\n# 测试工具\nresult = get_weather.invoke({\"city\": \"北京\"})\nprint(result)  # 输出: 晴天，25°C\n\n# 查看工具信息\nprint(f\"工具名称: {get_weather.name}\")\nprint(f\"工具描述: {get_weather.description}\")\nprint(f\"参数结构: {get_weather.args}\")\u003c/code\u003e\u003c/pre\u003e\n\u003cp\u003e\u003cstrong\u003e重点：docstring 写清楚！\u003c/strong\u003e AI 就是靠这个描述来决定什么时候调用这个工具。\u003c/p\u003e\n\u003ch3 id=\"5-2-更复杂的工具\"\u003e5.2 更复杂的工具\u003c/h3\u003e\n\u003cpre\u003e\u003ccode\u003efrom typing import Optional\n\n@tool\ndef search_database(query: str, category: Optional[str] = None) -\u0026gt; str:\n    \"\"\"\n    在数据库中搜索信息\n    \n    Args:\n        query: 搜索关键词\n        category: 可选的分类过滤器，如\"科技\"、\"健康\"、\"教育\"\n    \"\"\"\n    database = {\n        \"科技\": [\"人工智能正在改变世界\", \"5G技术的应用\"],\n        \"健康\": [\"健康饮食的重要性\", \"运动与长寿的关系\"],\n        \"教育\": [\"在线学习的趋势\", \"终身学习的价值\"]\n    }\n    \n    results = []\n    \n    if category and category in database:\n        for item in database[category]:\n            if query.lower() in item.lower():\n                results.append(f\"[{category}] {item}\")\n    else:\n        for cat, items in database.items():\n            for item in items:\n                if query.lower() in item.lower():\n                    results.append(f\"[{cat}] {item}\")\n    \n    if results:\n        return \"找到以下结果:\\n\" + \"\\n\".join(results)\n    else:\n        return f\"没有找到关于 '{query}' 的结果\"\u003c/code\u003e\u003c/pre\u003e\n\u003ch3 id=\"5-3-用类定义-需要更多控制时\"\u003e5.3 用类定义（需要更多控制时）\u003c/h3\u003e\n\u003cpre\u003e\u003ccode\u003efrom langchain_core.tools import BaseTool\nfrom pydantic import BaseModel, Field\nfrom typing import Type\n\n# 定义输入参数结构\nclass CalculatorInput(BaseModel):\n    expression: str = Field(description=\"数学表达式，如 '2+2' 或 '10*5'\")\n\nclass Calculator(BaseTool):\n    name: str = \"calculator\"\n    description: str = \"执行数学计算\"\n    args_schema: Type[BaseModel] = CalculatorInput\n    \n    def _run(self, expression: str) -\u0026gt; str:\n        \"\"\"同步执行\"\"\"\n        try:\n            result = eval(expression)\n            return f\"计算结果: {expression} = {result}\"\n        except Exception as e:\n            return f\"计算错误: {str(e)}\"\n    \n    async def _arun(self, expression: str) -\u0026gt; str:\n        \"\"\"异步执行（可选实现）\"\"\"\n        return self._run(expression)\n\n# 使用\ncalc = Calculator()\nresult = calc.invoke({\"expression\": \"123 * 456\"})\nprint(result)  # 计算结果: 123 * 456 = 56088\u003c/code\u003e\u003c/pre\u003e\n\u003ch3 id=\"5-4-把工具绑定到模型\"\u003e5.4 把工具绑定到模型\u003c/h3\u003e\n\u003cp\u003e定义好工具后，需要\"告诉\"模型这些工具的存在：\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003e# 创建工具列表\ntools = [get_weather, search_database, Calculator()]\n\n# 绑定到模型\nllm_with_tools = llm.bind_tools(tools)\n\n# 现在模型知道有这些工具可用了\nresponse = llm_with_tools.invoke(\"北京今天天气如何？\")\n\n# 检查模型是否决定调用工具\nif response.tool_calls:\n    for tool_call in response.tool_calls:\n        print(f\"模型想调用: {tool_call['name']}\")\n        print(f\"传入参数: {tool_call['args']}\")\u003c/code\u003e\u003c/pre\u003e\n\u003chr\u003e\n\u003ch2 id=\"6-Agent-智能代理\"\u003e6. Agent 智能代理\u003c/h2\u003e\n\u003cp\u003eAgent 是 LangChain 最酷的部分。它不是按固定流程执行，而是自己思考、自己决定该干啥。\u003c/p\u003e\n\u003ch3 id=\"Agent-思考循环\"\u003eAgent 思考循环\u003c/h3\u003e\n\u003cp\u003e\u003cimg alt=\"@小滴技术团队\" src=\"https://feishu.cn/file/QKE3bOdZ9o67XXx0UcWccFT2nmc\" loading=\"lazy\"\u003e\u003c/p\u003e\n\u003ch3 id=\"6-1-LangChain-1-0-新版-Agent\"\u003e6.1 LangChain 1.0+ 新版 Agent\u003c/h3\u003e\n\u003cp\u003e新版用 \u003ccode\u003ecreate_agent\u003c/code\u003e，底层基于 LangGraph，更稳定：\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003efrom langchain.agents import create_agent\nfrom langchain_core.tools import tool\nfrom langchain_community.chat_models import ChatTongyi\nimport os\n\n# 1. 初始化模型\nllm = ChatTongyi(\n    model=\"qwen-plus\",\n    temperature=0.7,\n    dashscope_api_key=os.environ.get(\"DASHSCOPE_API_KEY\")\n)\n\n# 2. 定义工具\n@tool\ndef get_weather(city: str) -\u0026gt; str:\n    \"\"\"获取城市天气信息\"\"\"\n    weather_db = {\n        \"北京\": \"晴天，15-25度\",\n        \"上海\": \"多云，18-28度\",\n        \"深圳\": \"小雨，20-30度\",\n    }\n    return weather_db.get(city, f\"{city}的天气信息暂不可用\")\n\n@tool\ndef calculator(expression: str) -\u0026gt; str:\n    \"\"\"执行数学计算\"\"\"\n    try:\n        result = eval(expression)\n        return f\"计算结果: {expression} = {result}\"\n    except:\n        return \"计算错误\"\n\n@tool  \ndef search_knowledge(query: str) -\u0026gt; str:\n    \"\"\"搜索知识库\"\"\"\n    knowledge = {\n        \"LangChain\": \"LangChain是一个用于开发LLM应用的框架，支持工具、代理、内存管理等功能。\",\n        \"机器学习\": \"机器学习是AI的子集，让系统能从数据中自动学习和改进。\",\n    }\n    for key, value in knowledge.items():\n        if key in query:\n            return value\n    return f\"未找到关于'{query}'的信息\"\n\n# 3. 创建 Agent\nagent = create_agent(\n    model=llm,\n    tools=[get_weather, calculator, search_knowledge],\n    system_prompt=\"你是一个专业的中文助手。仔细分析用户问题，选择合适的工具来回答。\"\n)\n\n# 4. 使用 Agent\nresult = agent.invoke({\n    \"messages\": [{\"role\": \"user\", \"content\": \"北京今天天气怎么样？\"}]\n})\n\n# 获取回答\nfinal_message = result[\"messages\"][-1]\nprint(f\"回答: {final_message.content}\")\u003c/code\u003e\u003c/pre\u003e\n\u003ch3 id=\"6-2-Agent-处理多个问题\"\u003e6.2 Agent 处理多个问题\u003c/h3\u003e\n\u003cpre\u003e\u003ccode\u003etest_queries = [\n    \"北京今天天气怎么样？\",\n    \"给我讲讲什么是机器学习\",\n    \"计算 123 * 456\",\n]\n\nfor query in test_queries:\n    print(f\"\\n用户: {query}\")\n    \n    result = agent.invoke({\n        \"messages\": [{\"role\": \"user\", \"content\": query}]\n    })\n    \n    final_message = result[\"messages\"][-1]\n    print(f\"助手: {final_message.content}\")\u003c/code\u003e\u003c/pre\u003e\n\u003ch3 id=\"6-3-带记忆的-Agent\"\u003e6.3 带记忆的 Agent\u003c/h3\u003e\n\u003cp\u003e让 Agent 记住对话历史：\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003efrom langgraph.checkpoint.memory import MemorySaver\n\n# 创建记忆存储\ncheckpointer = MemorySaver()\n\n# 创建带记忆的 Agent\nagent = create_agent(\n    model=llm,\n    tools=[get_weather, calculator, search_knowledge],\n    system_prompt=\"你是一个专业助手，能记住之前的对话。\",\n    checkpointer=checkpointer  # 启用记忆\n)\n\n# 会话配置（同一个 thread_id 共享记忆）\nconfig = {\"configurable\": {\"thread_id\": \"session_001\"}}\n\n# 第一轮对话\nresult1 = agent.invoke(\n    {\"messages\": [{\"role\": \"user\", \"content\": \"我叫小明\"}]},\n    config\n)\nprint(result1[\"messages\"][-1].content)\n\n# 第二轮对话（Agent 会记得用户叫小明）\nresult2 = agent.invoke(\n    {\"messages\": [{\"role\": \"user\", \"content\": \"我叫什么名字？\"}]},\n    config\n)\nprint(result2[\"messages\"][-1].content)  # 会回答\"小明\"\u003c/code\u003e\u003c/pre\u003e\n\u003ch3 id=\"6-4-流式输出\"\u003e6.4 流式输出\u003c/h3\u003e\n\u003cp\u003e让回答一个字一个字输出，体验更好：\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003e# 流式调用\nfor chunk in agent.stream(\n    {\"messages\": [{\"role\": \"user\", \"content\": \"北京天气如何？\"}]},\n    config,\n    stream_mode=\"values\"\n):\n    messages = chunk.get(\"messages\")\n    if messages:\n        last_message = messages[-1]\n        if hasattr(last_message, \"content\") and last_message.content:\n            print(last_message.content, end=\"\", flush=True)\nprint()  # 换行\u003c/code\u003e\u003c/pre\u003e\n\u003chr\u003e\n\u003ch2 id=\"7-完整项目-全能智能助手\"\u003e7. 完整项目：全能智能助手\u003c/h2\u003e\n\u003cp\u003e现在把前面学的串起来，做一个能干实事的智能助手。\u003c/p\u003e\n\u003ch3 id=\"7-1-项目结构\"\u003e7.1 项目结构\u003c/h3\u003e\n\u003cpre\u003e\u003ccode\u003esmart_assistant/\n├── .env                 # API Key\n├── main.py             # 主程序\n├── tools/              # 工具定义\n│   ├── __init__.py\n│   ├── weather.py\n│   ├── calculator.py\n│   ├── translator.py\n│   └── knowledge.py\n└── requirements.txt\u003c/code\u003e\u003c/pre\u003e\n\u003ch3 id=\"7-2-工具定义\"\u003e7.2 工具定义\u003c/h3\u003e\n\u003cp\u003e\u003cstrong\u003etools/weather.py\u003c/strong\u003e\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003efrom langchain_core.tools import tool\nfrom datetime import datetime\n\n@tool\ndef get_weather(city: str) -\u0026gt; str:\n    \"\"\"\n    获取指定城市的实时天气信息\n    \n    Args:\n        city: 城市名称，支持北京、上海、广州、深圳、杭州等\n    \"\"\"\n    weather_database = {\n        \"北京\": {\"condition\": \"晴天\", \"temp\": \"15-25°C\", \"aqi\": \"优\"},\n        \"上海\": {\"condition\": \"多云\", \"temp\": \"18-28°C\", \"aqi\": \"良\"},\n        \"深圳\": {\"condition\": \"小雨\", \"temp\": \"22-30°C\", \"aqi\": \"优\"},\n        \"杭州\": {\"condition\": \"阴天\", \"temp\": \"17-26°C\", \"aqi\": \"良\"},\n        \"广州\": {\"condition\": \"晴天\", \"temp\": \"20-32°C\", \"aqi\": \"良\"},\n    }\n    \n    if city not in weather_database:\n        return f\"暂无{city}的天气数据，支持城市：北京、上海、深圳、杭州、广州\"\n    \n    data = weather_database[city]\n    return f\"\"\"\n{city} 天气预报\n━━━━━━━━━━━━━━━━\n天气：{data['condition']}\n温度：{data['temp']}\n空气质量：{data['aqi']}\n更新时间：{datetime.now().strftime(\"%H:%M\")}\n    \"\"\".strip()\u003c/code\u003e\u003c/pre\u003e\n\u003cp\u003e\u003cstrong\u003etools/calculator.py\u003c/strong\u003e\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003efrom langchain_core.tools import tool\n\n@tool\ndef calculator(expression: str) -\u0026gt; str:\n    \"\"\"\n    执行数学计算\n    \n    Args:\n        expression: 数学表达式，如 \"2+2\"、\"(10*5)+20\"、\"2**8\"\n    \"\"\"\n    try:\n        # 安全检查\n        allowed_chars = set('0123456789+-*/(). ')\n        if not all(c in allowed_chars for c in expression.replace('**', '')):\n            return \"表达式包含非法字符\"\n        \n        result = eval(expression, {\"__builtins__\": {}}, {})\n        \n        if isinstance(result, float) and result.is_integer():\n            result = int(result)\n        \n        return f\"计算结果：{expression} = {result}\"\n    except ZeroDivisionError:\n        return \"错误：除数不能为零\"\n    except Exception as e:\n        return f\"计算错误：{str(e)}\"\u003c/code\u003e\u003c/pre\u003e\n\u003cp\u003e\u003cstrong\u003etools/translator.py\u003c/strong\u003e\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003efrom langchain_core.tools import tool\n\n@tool\ndef translate(text: str, target_language: str = \"英文\") -\u0026gt; str:\n    \"\"\"\n    将中文文本翻译成其他语言（模拟）\n    \n    Args:\n        text: 要翻译的中文文本\n        target_language: 目标语言，支持\"英文\"、\"日文\"、\"韩文\"\n    \"\"\"\n    translations = {\n        \"你好\": {\"英文\": \"Hello\", \"日文\": \"こんにちは\", \"韩文\": \"안녕하세요\"},\n        \"谢谢\": {\"英文\": \"Thank you\", \"日文\": \"ありがとう\", \"韩文\": \"감사합니다\"},\n        \"再见\": {\"英文\": \"Goodbye\", \"日文\": \"さようなら\", \"韩文\": \"안녕히 가세요\"},\n    }\n    \n    if text in translations and target_language in translations[text]:\n        result = translations[text][target_language]\n        return f\"翻译结果：'{text}' → [{target_language}] {result}\"\n    \n    return f\"暂不支持'{text}'的{target_language}翻译\"\u003c/code\u003e\u003c/pre\u003e\n\u003ch3 id=\"7-3-主程序\"\u003e7.3 主程序\u003c/h3\u003e\n\u003cp\u003e\u003cstrong\u003emain.py\u003c/strong\u003e\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003eimport os\nfrom dotenv import load_dotenv\nfrom langchain.agents import create_agent\nfrom langchain_community.chat_models import ChatTongyi\nfrom langgraph.checkpoint.memory import MemorySaver\n\n# 导入工具\nfrom tools.weather import get_weather\nfrom tools.calculator import calculator\nfrom tools.translator import translate\n\n# 加载环境变量\nload_dotenv()\n\n# 系统提示词\nSYSTEM_PROMPT = \"\"\"\n你是小智，一个全能智能助手。\n\n你可以帮用户：\n• 查询天气：查询中国主要城市的天气\n• 数学计算：进行各种数学运算\n• 文本翻译：将中文翻译成其他语言\n\n工作原则：\n1. 先理解用户意图，选择合适的工具\n2. 如果不确定，可以询问用户\n3. 回答简洁明了，有帮助\n\"\"\"\n\ndef create_assistant():\n    \"\"\"创建智能助手\"\"\"\n    # 初始化模型\n    llm = ChatTongyi(\n        model=\"qwen-plus\",\n        temperature=0.7,\n        dashscope_api_key=os.environ.get(\"DASHSCOPE_API_KEY\")\n    )\n    \n    # 创建记忆\n    checkpointer = MemorySaver()\n    \n    # 创建 Agent\n    agent = create_agent(\n        model=llm,\n        tools=[get_weather, calculator, translate],\n        system_prompt=SYSTEM_PROMPT,\n        checkpointer=checkpointer\n    )\n    \n    return agent\n\ndef main():\n    \"\"\"主函数\"\"\"\n    print(\"=\" * 50)\n    print(\"      小智 - 全能智能助手 v1.0\")\n    print(\"=\" * 50)\n    print(\"输入 'quit' 退出\\n\")\n    \n    agent = create_assistant()\n    config = {\"configurable\": {\"thread_id\": \"main\"}}\n    \n    while True:\n        user_input = input(\"你: \").strip()\n        \n        if user_input.lower() in ['quit', '退出', 'exit']:\n            print(\"再见！\")\n            break\n        \n        if not user_input:\n            continue\n        \n        try:\n            result = agent.invoke(\n                {\"messages\": [{\"role\": \"user\", \"content\": user_input}]},\n                config\n            )\n            \n            response = result[\"messages\"][-1].content\n            print(f\"小智: {response}\\n\")\n            \n        except Exception as e:\n            print(f\"出错了: {str(e)}\\n\")\n\nif __name__ == \"__main__\":\n    main()\u003c/code\u003e\u003c/pre\u003e\n\u003ch3 id=\"7-4-运行效果\"\u003e7.4 运行效果\u003c/h3\u003e\n\u003cpre\u003e\u003ccode\u003e==================================================\n      小智 - 全能智能助手 v1.0\n==================================================\n输入 'quit' 退出\n\n你: 北京天气怎么样\n小智: \n北京 天气预报\n━━━━━━━━━━━━━━━━\n天气：晴天\n温度：15-25°C\n空气质量：优\n更新时间：14:30\n\n你: 帮我算一下 125 * 88\n小智: 计算结果：125 * 88 = 11000\n\n你: 把\"你好\"翻译成日文\n小智: 翻译结果：'你好' → [日文] こんにちは\n\n你: quit\n再见！\u003c/code\u003e\u003c/pre\u003e\n\u003chr\u003e\n\u003ch2 id=\"8-进阶技巧与最佳实践\"\u003e8. 进阶技巧与最佳实践\u003c/h2\u003e\n\u003ch3 id=\"8-1-工具描述要写好\"\u003e8.1 工具描述要写好\u003c/h3\u003e\n\u003cp\u003eAI 完全靠工具的 description 来决定什么时候调用。写得不清楚，它就不会用。\u003c/p\u003e\n\u003cp\u003e\u003cstrong\u003e坏例子：\u003c/strong\u003e\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003e@tool\ndef func(x: str) -\u0026gt; str:\n    \"\"\"处理数据\"\"\"  # 太模糊了！\n    pass\u003c/code\u003e\u003c/pre\u003e\n\u003cp\u003e\u003cstrong\u003e好例子：\u003c/strong\u003e\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003e@tool\ndef get_stock_price(symbol: str) -\u0026gt; str:\n    \"\"\"\n    获取股票实时价格\n    \n    当用户询问某只股票的价格、涨跌情况时使用此工具。\n    \n    Args:\n        symbol: 股票代码，如 \"AAPL\"（苹果）、\"GOOGL\"（谷歌）\n    \n    Returns:\n        包含当前价格、涨跌幅的字符串\n    \"\"\"\n    pass\u003c/code\u003e\u003c/pre\u003e\n\u003ch3 id=\"8-2-错误处理要完善\"\u003e8.2 错误处理要完善\u003c/h3\u003e\n\u003cp\u003e工具可能会失败（网络错误、参数错误等），一定要有兜底：\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003e@tool\ndef fetch_data(url: str) -\u0026gt; str:\n    \"\"\"从URL获取数据\"\"\"\n    try:\n        response = requests.get(url, timeout=10)\n        response.raise_for_status()\n        return response.text\n    except requests.Timeout:\n        return \"请求超时，请稍后重试\"\n    except requests.RequestException as e:\n        return f\"请求失败：{str(e)}\"\n    except Exception as e:\n        return f\"未知错误：{str(e)}\"\u003c/code\u003e\u003c/pre\u003e\n\u003ch3 id=\"8-3-调整温度参数\"\u003e8.3 调整温度参数\u003c/h3\u003e\n\u003cul\u003e\u003cli\u003e\u003ccode\u003etemperature=0\u003c/code\u003e：输出最确定，适合事实查询\u003c/li\u003e\u003cli\u003e\u003ccode\u003etemperature=0.7\u003c/code\u003e：有一定创意，适合对话\u003c/li\u003e\u003cli\u003e\u003ccode\u003etemperature=1.0\u003c/code\u003e：输出多样，适合创作\u003c/li\u003e\u003c/ul\u003e\n\u003ch3 id=\"8-4-使用-LangSmith-调试\"\u003e8.4 使用 LangSmith 调试\u003c/h3\u003e\n\u003cp\u003e遇到奇怪问题时，用 LangSmith 看看 Agent 到底在想什么：\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003eimport os\n\n# 在代码最前面添加\nos.environ[\"LANGCHAIN_TRACING_V2\"] = \"true\"\nos.environ[\"LANGCHAIN_API_KEY\"] = \"你的LangSmith API Key\"\u003c/code\u003e\u003c/pre\u003e\n\u003cp\u003e然后去 smith.langchain.com 就能看到每一步的详细 trace。\u003c/p\u003e\n\u003ch3 id=\"8-5-控制迭代次数\"\u003e8.5 控制迭代次数\u003c/h3\u003e\n\u003cp\u003e防止 Agent 陷入死循环：\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003eagent = create_agent(\n    model=llm,\n    tools=tools,\n    # 其他选项\n)\n\n# 调用时限制最大步数\nresult = agent.invoke(\n    {\"messages\": [...]},\n    config,\n    recursion_limit=10  # 最多10步\n)\u003c/code\u003e\u003c/pre\u003e"])</script><script>self.__next_f.push([1,"a:[\"$\",\"article\",null,{\"className\":\"section doc-page\",\"children\":[[\"$\",\"$L16\",null,{\"className\":\"back-link\",\"href\":\"/ext/\",\"children\":\"← 返回外部沉淀\"}],[\"$\",\"h1\",null,{\"children\":\"AI开发基础：Langchain框架从入门到实战开发-附代码\"}],[\"$\",\"div\",null,{\"className\":\"doc-meta\",\"dangerouslySetInnerHTML\":{\"__html\":\"2026-11-09 · \u003cspan class=\\\"m-src\\\"\u003eAI与大模型/大模型实战宝典/raw/05-Langchain手册.md\u003c/span\u003e\"}}],\"\",[\"$\",\"div\",null,{\"className\":\"doc-layout\",\"children\":[[\"$\",\"div\",null,{\"className\":\"doc-body\",\"dangerouslySetInnerHTML\":{\"__html\":\"$17\"}}],\"$L18\"]}]]}]\n"])</script><script>self.__next_f.push([1,"19:I[17906,[\"$2\",\"$15\"],\"DocToc\"]\n"])</script><script>self.__next_f.push([1,"18:[\"$\",\"$L19\",null,{\"entries\":[{\"text\":\"LangChain 实战教程：从入门到实战\",\"href\":\"#LangChain-实战教程-从入门到实战\",\"level\":1},{\"text\":\"写在前面\",\"href\":\"#写在前面\",\"level\":2},{\"text\":\"1. LangChain 是什么？\",\"href\":\"#1-LangChain-是什么\",\"level\":2},{\"text\":\"一句话解释\",\"href\":\"#一句话解释\",\"level\":3},{\"text\":\"架构图\",\"href\":\"#架构图\",\"level\":3},{\"text\":\"核心能力\",\"href\":\"#核心能力\",\"level\":3},{\"text\":\"2. 环境搭建\",\"href\":\"#2-环境搭建\",\"level\":2},{\"text\":\"安装依赖\",\"href\":\"#安装依赖\",\"level\":3},{\"text\":\"配置 API Key\",\"href\":\"#配置-API-Key\",\"level\":3},{\"text\":\"验证安装\",\"href\":\"#验证安装\",\"level\":3},{\"text\":\"3. 核心概念速览\",\"href\":\"#3-核心概念速览\",\"level\":2},{\"text\":\"概念地图\",\"href\":\"#概念地图\",\"level\":3},{\"text\":\"四大核心\",\"href\":\"#四大核心\",\"level\":3},{\"text\":\"4. Prompt 提示词模板\",\"href\":\"#4-Prompt-提示词模板\",\"level\":2},{\"text\":\"工作流程\",\"href\":\"#工作流程\",\"level\":3},{\"text\":\"4.1 最简单的模板\",\"href\":\"#4-1-最简单的模板\",\"level\":3},{\"text\":\"4.2 聊天模板（常用）\",\"href\":\"#4-2-聊天模板-常用\",\"level\":3},{\"text\":\"4.3 Few-shot 示例模板\",\"href\":\"#4-3-Few-shot-示例模板\",\"level\":3},{\"text\":\"4.4 动态日期模板\",\"href\":\"#4-4-动态日期模板\",\"level\":3},{\"text\":\"5. Tools 工具定义\",\"href\":\"#5-Tools-工具定义\",\"level\":2},{\"text\":\"5.1 用装饰器定义（最简单）\",\"href\":\"#5-1-用装饰器定义-最简单\",\"level\":3},{\"text\":\"5.2 更复杂的工具\",\"href\":\"#5-2-更复杂的工具\",\"level\":3},{\"text\":\"5.3 用类定义（需要更多控制时）\",\"href\":\"#5-3-用类定义-需要更多控制时\",\"level\":3},{\"text\":\"5.4 把工具绑定到模型\",\"href\":\"#5-4-把工具绑定到模型\",\"level\":3},{\"text\":\"6. Agent 智能代理\",\"href\":\"#6-Agent-智能代理\",\"level\":2},{\"text\":\"Agent 思考循环\",\"href\":\"#Agent-思考循环\",\"level\":3},{\"text\":\"6.1 LangChain 1.0+ 新版 Agent\",\"href\":\"#6-1-LangChain-1-0-新版-Agent\",\"level\":3},{\"text\":\"6.2 Agent 处理多个问题\",\"href\":\"#6-2-Agent-处理多个问题\",\"level\":3},{\"text\":\"6.3 带记忆的 Agent\",\"href\":\"#6-3-带记忆的-Agent\",\"level\":3},{\"text\":\"6.4 流式输出\",\"href\":\"#6-4-流式输出\",\"level\":3},{\"text\":\"7. 完整项目：全能智能助手\",\"href\":\"#7-完整项目-全能智能助手\",\"level\":2},{\"text\":\"7.1 项目结构\",\"href\":\"#7-1-项目结构\",\"level\":3},{\"text\":\"7.2 工具定义\",\"href\":\"#7-2-工具定义\",\"level\":3},{\"text\":\"7.3 主程序\",\"href\":\"#7-3-主程序\",\"level\":3},{\"text\":\"7.4 运行效果\",\"href\":\"#7-4-运行效果\",\"level\":3},{\"text\":\"8. 进阶技巧与最佳实践\",\"href\":\"#8-进阶技巧与最佳实践\",\"level\":2},{\"text\":\"8.1 工具描述要写好\",\"href\":\"#8-1-工具描述要写好\",\"level\":3},{\"text\":\"8.2 错误处理要完善\",\"href\":\"#8-2-错误处理要完善\",\"level\":3},{\"text\":\"8.3 调整温度参数\",\"href\":\"#8-3-调整温度参数\",\"level\":3},{\"text\":\"8.4 使用 LangSmith 调试\",\"href\":\"#8-4-使用-LangSmith-调试\",\"level\":3},{\"text\":\"8.5 控制迭代次数\",\"href\":\"#8-5-控制迭代次数\",\"level\":3}]}]\n"])</script><script>self.__next_f.push([1,"10:[[\"$\",\"meta\",\"0\",{\"charSet\":\"utf-8\"}],[\"$\",\"meta\",\"1\",{\"name\":\"viewport\",\"content\":\"width=device-width, initial-scale=1\"}]]\n"])</script><script>self.__next_f.push([1,"1a:I[27201,[\"$2\"],\"IconMark\"]\nd:null\n13:[[\"$\",\"title\",\"0\",{\"children\":\"AI开发基础：Langchain框架从入门到实战开发-附代码\"}],[\"$\",\"meta\",\"1\",{\"name\":\"description\",\"content\":\"技术、AI 与业务安全风控的个人知识系统\"}],[\"$\",\"link\",\"2\",{\"rel\":\"icon\",\"href\":\"/icon.svg?icon.0o8jd48gl9avy.svg\",\"sizes\":\"any\",\"type\":\"image/svg+xml\"}],[\"$\",\"$L1a\",\"3\",{}]]\n"])</script></body></html>

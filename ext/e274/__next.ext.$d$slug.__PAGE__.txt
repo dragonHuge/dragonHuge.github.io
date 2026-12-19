@@ -1,0 +1,121 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/2drkx-1gtb5l1.js"
+3:I[22894,["$2"],"SiteShell"]
+4:I[39756,["$2"],"default"]
+5:I[37457,["$2"],"default"]
+e:"/_next/static/chunks/0f4oqamsd9j6d.js"
+f:I[22016,["$2","$e"],""]
+15:"ViewportBoundary"
+16:I[97367,["$2"],"$15"]
+17:"MetadataBoundary"
+18:I[97367,["$2"],"$17"]
+19:"$Sreact.suspense"
+1a:I[27201,["$2"],"IconMark"]
+:HL["/_next/static/chunks/0n0p-5f2u1w9o.css","style"]
+7:X
+a:X
+a:C
+10:T3277,<blockquote><p>来源：微信公众号 归档日期：2026-09-21 抓取状态：成功 原文字符：3660｜配图：9 张</p></blockquote>
+<h2 id="摘要速览">摘要速览</h2>
+<ul><li>Jev 不生成文字，只做判断：选择题（最多 255 选项）、打分题、是非题（0~1 概率）。</li><li>接入四路：OpenRouter（<code>typesafe/jev-1.13</code>，最省事）、TypeSafe 官方候补、Vercel AI Gateway（9/25 前免费）、Cloudflare AI Gateway。</li><li>五天 239 个开源项目：游戏决策、7 秒订机票（jev-ultrafast）、邮件分类 1700 封仅 18 美分。</li><li>便宜一个数量级以上：API 输入约 $0.042/百万 token，输出免费；适合分类/路由/微决策，不适合写作与复杂推理。</li><li>冷静面：复杂工作流准确率可能明显低于顶级生成模型；核心能力可被开源近似复现。</li></ul>
+<h2 id="核心内容">核心内容</h2>
+<ul><li>问题类型与生成式模型分工：判断题下沉到 Jev，写作/代码/长推理仍留给 LLM。</li><li>工程接入注意模型 ID 与网关（OpenRouter / TypeSafe / Vercel / Cloudflare）不要混用。</li><li>典型收益场景：浏览器导航决策、邮件/工单分类、游戏/自动化高频 if-else。</li><li>成本对比参考：同类分类任务用旗舰生成模型往往慢且贵 1~2 个数量级。</li></ul>
+<h2 id="可执行启发">可执行启发</h2>
+<ul><li>若流水线里有大量「固定选项 + 需要语义理解」的小判断，可评估改接 Jev 类决策模型。</li><li>先算端到端总成本（含失败重试），不要只看模型单价。</li><li>完整步骤与案例见下方原文沉淀（已按章节分层）。</li></ul>
+<h2 id="我的想法">我的想法</h2>
+<p>（待补充——思考方向：1）自身工作流里哪些判断节点可下沉；2）与 System2 生成模型如何编排）</p>
+<hr>
+<h2 id="原文沉淀">原文沉淀</h2>
+<h3 id="目录">目录</h3>
+<ul><li><a href="#jev-到底是什么">Jev 到底是什么</a></li><li><a href="#四种方法教你用上-jev">四种方法，教你用上 Jev</a></li><li><a href="#239-个开源项目">239 个开源项目</a></li><li><a href="#浏览器智能体7-秒订机票">浏览器智能体，7 秒订机票</a></li><li><a href="#邮件分类1700-封-18-美分">邮件分类，1700 封 18 美分</a></li><li><a href="#其他硬核玩法">其他硬核玩法</a></li><li><a href="#再泼盆冷水">再泼盆冷水</a></li></ul>
+<p>话接上文：<a href="https://mp.weixin.qq.com/s?__biz=MzkwMzYzMTc5NA==&amp;mid=2247520863&amp;idx=1&amp;sn=73b826c34d992dcfbb55ef7fef4837ed&amp;scene=21#wechat_redirect" target="_blank" rel="noopener noreferrer">ChatGPT 幕后功臣出走 OpenAI，两年后做了个「不会聊天」的 AI</a>。</p>
+<p>不会聊天的 <code>Jev</code>，彻底火了。</p>
+<p>创始人 Diogo Almeida 的那条发布推文，3700 万+围观，7.3 万赞。全球最大的前端部署平台 Vercel 盛赞 <code>Jev</code> 是其 AI Gateway 历史上增速最快的模型。</p>
+<p>五天时间，全世界的开发者用 <code>Jev</code> 做了 239 个开源项目。有人让它打毁灭战士，每秒决策 10 次，一小时花费 7 美元；有人用它 7 秒钟订好一张机票，花了不到一分钱；还有人拿它分类 1700 封邮件，总共花了 18 美分，大约 1.2 元人民币。</p>
+<p>有点意思。</p>
+<p>但，<code>Jev</code> 怎么用？</p>
+<p>上一篇文章里，我只能说，「排队」。</p>
+<p>但现在情况变了。<strong>OpenRouter 第一时间上架了 <code>Jev</code>，Vercel 免费提供 <code>Jev</code> 调用到 9 月 25 日，TypeSafe 官方的候补等待也从几天缩短到了几小时，通过就送 5 美元余额，按 <code>Jev</code> 的定价够调用大约 12 万次。</strong></p>
+<p>话不多说，<code>Jev</code> 教程走起。</p>
+<p><img alt="图片" src="/assets/img/img-001-0b5e74ec-a3ff06f7548b.jpg" loading="lazy"></p>
+<h3 id="Jev-到底是什么">Jev 到底是什么</h3>
+<p><code>Jev</code> 是一个 AI 模型，但<strong>它不生成文字，只做判断</strong>。</p>
+<p>既然是做判断，那么 <code>Jev</code> 对口的问题可以分为下面三种类型。</p>
+<ul><li><strong>选择题</strong>。你给它一组选项，它告诉你选哪个，每个选项的概率是多少，最多 255 个选项。</li></ul>
+<ul><li><strong>打分题</strong>。你定义几个等级，它告诉你输入的内容属于哪个等级。</li></ul>
+<ul><li><strong>是非题</strong>。你问一个是或不是的问题，它返回一个 0 到 1 之间的概率。</li></ul>
+<p><code>Jev</code> 和大模型的核心区别在于，<strong>大模型是逐 token 生成文本，<code>Jev</code> 是一次性并行输出所有判断，所以它快，而且便宜</strong>。<code>Jev</code> API 每百万输入 tokens 0.042 美元，输出免费。这个价格，四舍五入，几乎免费。作为对比，<code>GPT-5.6 Terra</code> 的输入价格是它的 50 倍，更不用说输出了。</p>
+<p><img alt="图片" src="/assets/img/img-002-8002d931-cd36194c3c73.jpg" loading="lazy"></p>
+<h3 id="四种方法-教你用上-Jev">四种方法，教你用上 Jev</h3>
+<p>接下来聊聊你可能最关心的问题，<code>Jev</code>，怎么用。</p>
+<p>四种方法，总有一个适合你。</p>
+<p>传送门我放在评论区置顶了。传送门我放在评论区置顶了。传送门我放在评论区置顶了。</p>
+<p><strong>OpenRouter，最省事</strong>。</p>
+<p>无需候补，不用申请，注册一个 OpenRouter 账号就能调用。</p>
+<p>模型 ID <code>typesafe/jev-1.13</code>，兼容 OpenAI 格式。9 月 18 日刚刚上线。</p>
+<p><img alt="图片" src="/assets/img/img-003-b8eedd40-15d039028b54.jpg" loading="lazy"></p>
+<p><strong>TypeSafe 官方，候补几小时就能通过</strong>。</p>
+<p>去 TypeSafe 官网提交申请，我申请后几个小时就收到了通过邮件。账户秒到账 5 美元余额，很舒服。</p>
+<p>TypeSafe 控制台里面有 Playground，可以直接在那里玩。</p>
+<p><img alt="图片" src="/assets/img/img-004-8e143cfe-0a7d8fce75c0.jpg" loading="lazy"></p>
+<p><strong>Vercel AI Gateway，9 月 25 日前免费</strong>。</p>
+<p>如果你在用 Vercel，模型 ID <code>typesafe-ai/jev</code>，设置好 <code>AI_GATEWAY_API_KEY</code> 就行。</p>
+<p>Vercel 内部已经在用了。工程师 Pranit Sharma 用 <code>Jev</code> 替换掉了 <code>GPT-5.6 Luna</code> 做安全命令审查，速度快了 5 到 18 倍。</p>
+<p><img alt="图片" src="/assets/img/img-005-5c650813-3ec24dc4cb61.jpg" loading="lazy"></p>
+<p><strong>Cloudflare AI Gateway，也行</strong>。</p>
+<p>和 Vercel 同理，模型 ID <code>typesafe/jev</code>。</p>
+<p><img alt="图片" src="/assets/img/img-006-82dd4ed9-f20d390ac87f.jpg" loading="lazy"></p>
+<h3 id="239-个开源项目">239 个开源项目</h3>
+<p>一位网友专门做了一个 <code>Jev</code> 展示站，五天共收录了 239 个项目。</p>
+<p><img alt="图片" src="/assets/img/img-007-7e7720ae-0a3664b10cda.jpg" loading="lazy"></p>
+<p>快，<code>Jev</code> 是真的快。快到什么程度？快到能打游戏。</p>
+<p>毁灭战士这个案例来自 TypeSafe 官方。把游戏状态转化成结构化文本发给 <code>Jev</code>，每秒调用 10 次，<code>Jev</code> 实时做出移动、射击、转向的决策，一小时花 7 美元。</p>
+<p>用 <code>Jev</code> 玩地铁跑酷游戏，反应速度超过人类，同时开好几局，总花费不到 1 美分。让它打俄罗斯方块 Hard 模式，每步决策 0.3 秒，2 分钟消除 134 行。还有网友让 <code>Jev</code> 在任天堂明星大乱斗里同时操控多个角色互相对打，消耗了 2200 万 tokens，花费几美分。</p>
+<p>国际象棋 <code>Jev</code> 也不虚，大约 950 Elo 水平，每步不到 1 秒。</p>
+<h3 id="浏览器智能体-7-秒订机票">浏览器智能体，7 秒订机票</h3>
+<p>除了游戏，<code>Jev</code> 能不能干点正事？</p>
+<p>能的。Browser Use（开源浏览器自动化框架）团队开发了一个名为 <code>jev-ultrafast</code> 的项目，在谷歌航班搜索从苏黎世飞往伦敦的机票，7.1 秒完成，花费 0.004 美元。他们的思路是，让 <code>Jev</code> 负责每一步的导航决策，只有需要输出文字的时候才召唤其他大模型帮忙。结果任务耗时从 9.5 秒降到 7.1 秒，浏览器协议调用次数从 1092 次降到 101 次。</p>
+<p><img alt="图片" src="/assets/img/img-008-21c4d1c8-1a432c0f88d9.jpg" loading="lazy"></p>
+<p>做安卓自动化的 Droidrun 团队让 <code>Jev</code> 在真实的安卓手机上操作 Uber，从旧金山机场到金门大桥，9 步操作，21 秒完成。没有完成付款，但成功导航到了支付页面。</p>
+<p>还有大神用 <code>Jev</code> 开发出不需要截图的 Computer Use。他们选择用苹果的机器学习框架做图像分割加文字识别，替代截图，每步决策只要 90 毫秒。</p>
+<p>以色列团队 Nekuda AI 让 <code>Jev</code> 执行浏览器自动化基准测试，49 个任务全部通过，成本比 <code>GPT-6 Astra</code> 低了 112 倍。</p>
+<h3 id="邮件分类-1700-封-18-美分">邮件分类，1700 封 18 美分</h3>
+<p>便宜，<code>Jev</code> 是真的便宜。便宜到什么程度？便宜到你完全不会感到肉疼。</p>
+<p>连续创业者 Greg Isenberg 用 <code>Jev</code> 分类了 1700 封邮件，包含垃圾邮件检测，总花费 18 美分。AI 应用搭建平台 MindStudio 做了一个更硬核的测试，1000 封邮件同时执行 7 条分类规则，<code>Jev</code> 按顺序处理耗时 70 秒，token 花费 9 美分，改成并行之后 6 秒搞定，价格不变。</p>
+<p>你可能会想，这些活儿大模型都能干，为什么用 <code>Jev</code>？因为大模型干这活等于杀鸡用牛刀。比如同样的任务交给 <code>GPT-5.6</code> 级别的模型，需要 5 分钟，62 美分。</p>
+<p><code>Jev</code> 在分类、路由、判断这类任务上，快一个数量级，便宜两个数量级。</p>
+<h3 id="其他硬核玩法">其他硬核玩法</h3>
+<p>独立开发者 Tony Dinh 开发了一个 YouTube 视频广告片段跳过的 Chrome 扩展。<code>Jev</code> 读取视频字幕，识别出广告植入的位置，视频播放时自动跳过，每个视频仅花费 0.005 美元。这功能移植到国内的视频平台，比如 B站，应该很实用。</p>
+<p>前 AWS 技术推广负责人 Nader Dabit 做了一个预测式应用启动器。你在键盘上随便敲一个字母，<code>Jev</code> 能在 100 毫秒内判断你想打开什么应用，置信度达标后可以帮你打开这个预测的应用。</p>
+<p>有人在 PostgreSQL 里写了一个 <code>jev()</code> 函数，用自然语言过滤 SQL 数据行，129 行数据 1 秒搞定，花费 0.0009 美元。数据工程师狂喜。</p>
+<p>还有人做了一个完全不用大模型的聊天机器人，<code>Jev</code> 作为唯一的决策引擎，搭配搜索、维基百科、天气和智能家居控制，响应速度起飞。</p>
+<p>更狠的一位老哥，直接把一万美元交给了 <code>Jev</code> 做交易决策。</p>
+<p><img alt="图片" src="/assets/img/img-009-64befd86-10904c870c46.jpg" loading="lazy"></p>
+<h3 id="再泼盆冷水">再泼盆冷水</h3>
+<p><code>Jev</code> 不能生成文字，不能写代码、文章、邮件回复。它只能从你给的选项里挑一个，或者给你一个概率区间。你没法用它替代 ChatGPT、Claude、DeepSeek。图片、音频和视频更是想都别想，<code>Jev</code> 的输入只能是文字和 JSON。</p>
+<p>目前来看，<code>Jev</code> 的准确率和任务类型强相关。OpenRouter 的分类测试里，<code>Jev</code> 准确率高达 98.5%，但在 TypeSafe 自己的复杂工作流评估里准确率只有 67.8%，比 <code>Claude Opus 5</code> 的 73.1% 低不少。</p>
+<p>并且，<code>Jev</code> 的核心能力并不是不可复制的。</p>
+<p>有网友基于 <code>Qwen 2.5-1B</code> 在两个小时内做出了功能相近的开源版本，Vercel VP Jared Palmer 也用 Qwen 开发了一个名为 <code>kev</code> 的 <code>Jev</code> 开源替代品。</p>
+<hr>
+<p><code>Jev</code> 替代不了大模型，但它确实找到了自己的一亩三分地。大模型负责思考和创作，<code>Jev</code> 负责每秒做几十次快速判断。</p>
+<p>5 美元余额，够你嗨一阵了。传送门在评论区。</p>
+<p>谢谢你能看到这里。我是木易，每天帮你先一步看见 AI。这篇如果有用，顺手<strong>点个赞和在看</strong>，转给身边用 AI 的朋友。想第一时间收到更新，给我<strong>加个星标⭐</strong>。我们明天见。</p>
+<p>归属：[[02-输入/按主题/AI与效率/_index|AI与效率]]</p>
+<p>归属：[[02-输入/按主题/AI与效率/_index|AI与效率]]</p>d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","article",null,{"className":"section doc-page","children":[["$","$Lf",null,{"className":"back-link","href":"/ext/","children":"← 返回外部沉淀"}],["$","h1",null,{"children":"不会聊天的 AI，彻底爆火：Jev 保姆级教程来了！"}],["$","div",null,{"className":"doc-meta","dangerouslySetInnerHTML":{"__html":"2026-09-21 · <span class=\"badge\">微信公众号</span> · <a class=\"src-link\" href=\"https://mp.weixin.qq.com/s/X5i5gZo1XRQ9DJeEXn5zmg\" target=\"_blank\" rel=\"noopener\">原文来源 ↗</a> · <span class=\"m-src\">AI与效率/20260921-不会聊天的AI彻底爆火Jev保姆级教程来了.md</span>"}}],["$","div",null,{"className":"source-row","children":["$","a",null,{"href":"https://mp.weixin.qq.com/s/X5i5gZo1XRQ9DJeEXn5zmg","target":"_blank","rel":"noopener noreferrer","children":"打开原文 ↗"}]}],["$","div",null,{"className":"doc-layout","children":[["$","div",null,{"className":"doc-body","dangerouslySetInnerHTML":{"__html":"$10"}}],"$L11"]}]]}],["$L12"],"$L13"]}],"p":"$@14","v":null,"s":"$7"}}]]
+b:[["children",{"s":{"n":"slug","t":"d","k":"e274","s":[]},"h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@c","v":"$a","s":"$7"},"c":"$Qd"}]]
+8:[["children",{"s":"ext","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@9","v":"$a","s":"$7"},"c":"$Qb"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0n0p-5f2u1w9o.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/2drkx-1gtb5l1.js","async":true}]],["$","html",null,{"lang":"zh-CN","suppressHydrationWarning":true,"children":["$","body",null,{"children":["$","$L3",null,{"children":["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]}]}]]}],"p":"$@6","v":null,"s":"$7"},"c":"$Q8"},"h":{"r":["$","$1","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"不会聊天的 AI，彻底爆火：Jev 保姆级教程来了！"}],["$","meta","1",{"name":"description","content":"技术、AI 与业务安全风控的个人知识系统"}],["$","link","2",{"rel":"icon","href":"/icon.svg?icon.0o8jd48gl9avy.svg","sizes":"any","type":"image/svg+xml"}],["$","$L1a","3",{}]]}]}],null]}],null]}],"p":"$@1b","v":null,"s":"$7"}},"u":"$@1c","b":"7vTCdB382AWHHgLQTW9TK"}
+1d:I[17906,["$2","$e"],"DocToc"]
+1e:I[97367,["$2"],"OutletBoundary"]
+11:["$","$L1d",null,{"entries":[{"text":"摘要速览","href":"#摘要速览","level":2},{"text":"核心内容","href":"#核心内容","level":2},{"text":"可执行启发","href":"#可执行启发","level":2},{"text":"我的想法","href":"#我的想法","level":2},{"text":"原文沉淀","href":"#原文沉淀","level":2},{"text":"目录","href":"#目录","level":3},{"text":"Jev 到底是什么","href":"#Jev-到底是什么","level":3},{"text":"四种方法，教你用上 Jev","href":"#四种方法-教你用上-Jev","level":3},{"text":"239 个开源项目","href":"#239-个开源项目","level":3},{"text":"浏览器智能体，7 秒订机票","href":"#浏览器智能体-7-秒订机票","level":3},{"text":"邮件分类，1700 封 18 美分","href":"#邮件分类-1700-封-18-美分","level":3},{"text":"其他硬核玩法","href":"#其他硬核玩法","level":3},{"text":"再泼盆冷水","href":"#再泼盆冷水","level":3}]}]
+12:["$","script","script-0",{"src":"/_next/static/chunks/0f4oqamsd9j6d.js","async":true}]
+13:["$","$L1e",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@1f"}]}]
+7:300
+1f:null
+1c:true
+7:C
+c:"$undefined"
+9:"$undefined"
+6:"$undefined"
+1b:"$undefined"
+14:"$undefined"

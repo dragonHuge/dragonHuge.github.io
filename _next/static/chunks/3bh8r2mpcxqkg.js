@@ -1,0 +1,1 @@
+(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,28885,a=>{"use strict";var b=a.i(43476);a.s(["OpenSearchButton",0,function({className:a="btn-secondary",children:c}){return(0,b.jsx)("button",{className:a,type:"button",onClick:()=>window.dispatchEvent(new Event("dragonhuge:search")),children:c})}])}]);

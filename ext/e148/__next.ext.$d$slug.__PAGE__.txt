@@ -1,0 +1,190 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/2drkx-1gtb5l1.js"
+3:I[22894,["$2"],"SiteShell"]
+4:I[39756,["$2"],"default"]
+5:I[37457,["$2"],"default"]
+e:"/_next/static/chunks/0f4oqamsd9j6d.js"
+f:I[22016,["$2","$e"],""]
+15:"ViewportBoundary"
+16:I[97367,["$2"],"$15"]
+17:"MetadataBoundary"
+18:I[97367,["$2"],"$17"]
+19:"$Sreact.suspense"
+1a:I[27201,["$2"],"IconMark"]
+:HL["/_next/static/chunks/0n0p-5f2u1w9o.css","style"]
+7:X
+a:X
+a:C
+10:T4fb7,<blockquote><p>来源：微信公众号 归档日期：2026-11-05 抓取状态：成功 原文字符：10482｜配图：17 张</p></blockquote>
+<h2 id="摘要速览">摘要速览</h2>
+<ul><li>群同步待补摘要 · 微信公众号</li></ul>
+<h2 id="核心内容">核心内容</h2>
+<p>（待补充）</p>
+<h2 id="可执行启发">可执行启发</h2>
+<p>（待补充）</p>
+<h2 id="我的想法">我的想法</h2>
+<p>（待补充）</p>
+<hr>
+<h2 id="原文沉淀">原文沉淀</h2>
+<h3 id="目录">目录</h3>
+<ul><li><a href="#双层架构">双层架构</a></li><li><a href="#事件驱动">事件驱动</a></li><li><a href="#多信道交互">多信道交互</a></li><li><a href="#计算状态与环境的分离">计算、状态与环境的分离</a></li><li><a href="#watchdog">Watchdog</a></li></ul>
+<p>点击上方蓝字关注我，加个🌟标不迷路。</p>
+<p>各位小伙伴们大家好，我是 cxuan。</p>
+<p>昨天，DeepSeek Harness 团队发了一篇新文章，《Super-agent 设计探索：迈向更自主的 Agent 系统》。</p>
+<p>现在跟大家聊聊，应该还不算晚吧？</p>
+<p>主要是我把这篇文章仔细读了一遍，时间理解消化输出都是成本，于是今天才写出来。</p>
+<p>而且我确实觉得此类文章要好好消化一下，不过我看到很多大号在官方发布之后半个小时甚至 1 个小时就把文章发出来了，emmm 这也许就是大佬吧 ：）</p>
+<hr>
+<p>DeepSeek Harness 团队（以下统称为 DSH 团队）首先解释了一下，这种解释和我们的预想是一样的：近一年里随着模型能力的增强，以及多 Agent 能力的提高，<strong>人类越来越少的参与底层中的执行，进而参与顶层的决策和验收工作了。</strong></p>
+<p>同样的随着模型能力的增强，今年早期的 OpenClaw 这类工具演变成了现在新的业态：Personal Agent。</p>
+<p>我看到 DeepSeek 团队一直没有做 dsh bot ，目前流传出来的 bot 都是社区开发的，比如这个。</p>
+<p><img alt="image-20261031173121776" src="/assets/img/img-001-303e93dd-fe8f5cb022fc.png" loading="lazy"></p>
+<p>Personal Agent 我之前也聊过，其实没有太多创新性的变革，无非是做的更好用了些，延迟低。</p>
+<p>而 DSH 团队的逻辑是，目前现有的主流 Agent 设计还难以在多任务和团队协作的规模上支撑 Personal Agent 这种模式，因为目前的 Agent 工作还是以单个 Session 的形式，彼此之间 Session 相互独立，手动切换 Session 的话，个人在注意力方面很难跟的上。他们观察，个人注意力只能放在大概 3 - 5 个 Session 上。</p>
+<p>我思考了一下自己平常猛蹬 token 的情况，也确实符合 3 - 5 个 Session 这么个逻辑，再多我真的记不住都有哪些东西了，而且效果会大打折扣。</p>
+<p><strong>单任务的上限取决于模型能力，多任务的上限取决于人的注意力</strong>。</p>
+<p>就算即便你通过 MCP 解决了扩展性，同样的你也受限于上下文混乱，单会话同步阻塞等问题。</p>
+<p>基于此类情况，DeepSeek Harness 团队提出了一种 <strong>Super-agent</strong> 架构。</p>
+<p>这个架构的核心是 <strong>打破单任务间的上下文，使 Agent 成为能跨会话保持上下文，同时能推动多项任务的 Super Agent</strong>。</p>
+<p>亲爱的读者朋友们，还记得我前两天跟大家聊的 Claude Code 目前架构的玩法吗？</p>
+<p>它们玩的是单 Agent + Main Loop ，把适合合并的 subagent 的业务流程提炼为 Skills，系统读写交给 Tools / MCP。需要保留的 subagent，仍然可以通过工具由主 Agent 调用。</p>
+<p><img alt="image-20261031175631168" src="/assets/img/img-002-61277d92-9ea924bf7d63.png" loading="lazy"></p>
+<p>Claude 那篇主要讨论一项任务内部，多个专家 Agent 反复交接会不会丢失信息、增加延迟。DSH 这篇主要讨论<strong>一组任务如何长期并行推进，同时让人少操心</strong>。前者精简任务内部的推理结构，后者组织跨任务的执行。</p>
+<hr>
+<p>DSH 团队公布了一种架构方案，这种架构方案可以实现让开发者在 IM 终端与 GitHub 之间连续推进，并且还会观察群组中的反馈，遇到相关联性的问题，先评估定位原因再主动修复。</p>
+<p><img alt="bdf4d233d43ca77913226cce0880cd05" src="/assets/img/img-003-8cdfa396-70324db3f1ab.gif" loading="lazy"></p>
+<p>这种 Super-Agent 的架构具有<strong>连续、高效、主动、持久</strong>的特点。</p>
+<p>这让我想起来 Magpie 的作者 yetone 此前也公布了一下自己的工作流。</p>
+<p>他的玩法就是三个 /loop 循环，一个盯 Github 判断要不要修复、一个盯 x 有没有反馈、一个盯代码要不要铲屎。</p>
+<p><img alt="image-20261031180317328" src="/assets/img/img-004-b466d3bd-3accd479c726.png" loading="lazy"></p>
+<p>原来 /loop 还能这么玩，想到我此前用 /loop 做迭代跑了 72 小时结果产出一坨 shit 是为啥了。</p>
+<p>但是对 DSH 团队说，单个 ReAct Loop 无法支持 Super-Agent 架构的四种特点，最终还要从计算机底层切入。</p>
+<p><strong>就玩到现在，你会发现，所有 Agent 架构，绕要绕去还是绕不开计算机底层的那些玩意。</strong></p>
+<p>比如 Session 共享，缓存，CPU 中的 fork 线程和子线程，Worktree ，Filesystem 。</p>
+<p>他们提出了一种架构模式。</p>
+<p><img alt="Super-agent 的五个模块" src="/assets/img/img-005-5824d56c-5647a3f392b9.png" loading="lazy"></p>
+<p>这个架构主要分为五块内容。</p>
+<p>• 双层架构</p>
+<p>• 事件驱动</p>
+<p>• 多信道交互</p>
+<p>• 计算、状态与环境的分离</p>
+<p>• Watchdog（看门狗）</p>
+<p>下面我们依次来聊一下。</p>
+<hr>
+<h3 id="双层架构">双层架构</h3>
+<p>如果要实现连续与多任务的高效并发，系统会在底层上面临吞吐和连续性的权衡问题。</p>
+<p>如果所有的工作都交给单个 Session 来处理，虽然任务连续性强，但会面临效率低下、执行速度、吞吐低的问题。</p>
+<p>但如果交给足够多的 Session ，虽然吞吐高，但又会面临连续性、Session 割裂、任务过于独立的问题。</p>
+<p>所以如何权衡非常关键。</p>
+<p>基于此，DSH 团队提出了 <code>Router</code> 和 <code>Worker</code> 层的机制，Router 层负责与人交互和协调工作，Worker 层负责执行具体的任务，这个架构图如下。</p>
+<p><img alt="Router 与 Worker 的双层架构" src="/assets/img/img-006-4787af21-badb0d94b4e4.png" loading="lazy"></p>
+<p>在 Router 和 Worker 的双层架构里，系统会<strong>在底层上接管上下文管理和并发</strong>，从而从用户侧淡化 Session ，让用户始终看到的是一个 Super-agent。</p>
+<table><thead><tr><th>这让我想起来很多 multi-agent 的开源项目和产品，其实也是需要把用户当成项目经理，其实从用户侧这不是正确的路线。<strong>Session 不能成为用户负担</strong>。</th></tr></thead><tbody></tbody></table>
+<p>Router 层是常驻的全局路由层，所有跨任务信息和决策都在这一层汇总；这一层并不执行具体的任务。从<strong>用角色的角度来看相当于是秘书和大总管。</strong></p>
+<p>Router 虽然是做决策的，但它同时也是个多节点的结构，就跟 Agent Teams 似的。只不过 Agent Teams 中的 Team Lead 要管具体任务细节，而 Super-Agent 架构中的 Router 只负责做分发。从 DSH 团队给出的意见来看，这一层往往不需要极致的模型，<strong>使用轻量级模型就能兼顾速度和效果。</strong></p>
+<p>Worker 层负责执行具体的任务，各个 Worker 彼此上下文隔离，挂载完整的执行工具，在独立上下文中专注完成单一任务。因为涉及到具体的工作，所以这一层需要配置能力最强的模型。</p>
+<table><thead><tr><th>没办法， 一般具体干活的人能力是最强的。</th></tr></thead><tbody></tbody></table>
+<p>多任务同时干活时，各个 Worker 独立推进任务，Woker 之间不需要相互通信。</p>
+<p>跟 Router 的架构是一样的，Worker 也是多节点，并且一个 Worker 在执行复杂任务时，可以 fork subagent ，一个 Worker 本身可以成为一个 Agent Teams 。</p>
+<p>下面这幅图很形象的描述了 Router 和 Worker 的职责。</p>
+<p><img alt="Router 与 Worker 的职责" src="/assets/img/img-007-01f1ace4-6d08295d3479.png" loading="lazy"></p>
+<p>这个架构相当于是把 Session 这一侧淡化了，<strong>这个 Super-agent 侧既是用户侧的交互、又是底层侧的入口。</strong></p>
+<hr>
+<h3 id="事件驱动">事件驱动</h3>
+<p>我们知道，我们现在使用 LLM 日常的方式都是拉取式，即我们输入一条 prompt ，LLM 根据这条 prompt 进行响应。</p>
+<p>而 DSH 团队提出了 <code>Trigger</code> 的概念，在 Super-agent 中，群聊消息、邮件与日程提醒、代码审查评论、CI 运行结果等环境事件被称为 Trigger，相当于是触发器的角色。有了 Trigger ，Super-agent 可以根据 Trigger 主动发现任务并执行任务。</p>
+<p>围绕一条任务从发现到处理，会经过一条完整的生命周期流程。</p>
+<p>包括事件过滤、事件路由、上下文组织、提前行动。</p>
+<p>接入真实场景后，大多数问题是没有意义的，或者说不需要用 Agent 接入。如果一条消息需要 Agent 接入，那么第一步要做的事情就是过滤，这一步就是筛除噪音，DSH 团队的降噪机制有两层。</p>
+<p>第一层是<strong>程序层策略</strong> ，这也是 Fast Path，就是过滤噪音。</p>
+<p>第二层是<strong>语义层策略</strong>，这是 Slow Path，将程序层筛选出来的消息进入 LLM，由它根据用提示词编写的策略和上下文判断是否需要行动。</p>
+<p>过滤完了之后按理说就应该到我们上面讲到的 Router 层转发了，如果有大量的请求，会导致 Router 层负载很高，于是 DSH 团队在这块做了优化，将 Fast / Slow Path 过滤之后的消息直接路由了，全局 Router 层仅负责新任务的冷启动与跨任务协调 ，而过滤之后的消息直接路由给 Worker 了，无需再经过 Router。</p>
+<p><img alt="两级过滤与直通" src="/assets/img/img-008-9d6b24be-4d4557f975e2.gif" loading="lazy"></p>
+<p>我把它做成了一个小动画。大部分消息其实在第一层就没了，根本轮不到模型去判断，剩下的才会进语义层。</p>
+<p>DSH 团队把具备连续/完整上下文的 request 称为 <strong>Thread</strong>，比如 GitHub Pull Request，同一邮件下的往来记录，同一 IM 话题下的消息。</p>
+<p>一条 Trigger 是一个点，一串相关的 Trigger 连成一条线，这条线就是 Thread。</p>
+<p><img alt="Thread：一串相关的 Trigger" src="/assets/img/img-009-bade7890-c4402ef5aa9c.png" loading="lazy"></p>
+<p>图里三个 Thread 分别来自 IM、PR 和邮件。它们可能是同一件事的不同侧面，也可能是三条并行的任务；关键不在于它们是不是一回事，而在于一个 Worker 可以同时订阅好几条。</p>
+<p>Thread 有了，接下来的问题是：后面再来消息，该发给谁。</p>
+<p><img alt="订阅与直通" src="/assets/img/img-010-10433432-1352b7563207.png" loading="lazy"></p>
+<p>这张图说的是两条路。</p>
+<p>第一条是 Slow Path：一个 Thread 刚出现，还没有 Worker 认领，Router 判断这件事归谁管，然后建一个 Worker，顺便让它订阅这个 Thread。</p>
+<p>第二条是 Fast Path ：Thread 已经有人订阅了，后面再来消息，程序直接投给订阅它的 Worker。</p>
+<p>当事件进入 Session 之后，考虑的问题是上下文注入问题，就是应该注入多少上下文信息更加合理，注入过多会挤占窗口、稀释模型注意力，注入过少又会使得模型反复调用工具读取，增加执行轮次。<strong>浪费上下文窗口是个大忌</strong>。</p>
+<p>这里，DSH 团队又借助了计算机系统中编译优化的概念（我们最开始说的绕不开底层那些玩意还在扮演重要的作用）。</p>
+<p>他们提出了 <code>Inline</code> 和 <code>Spill</code> 的概念。</p>
+<table><thead><tr><th><strong>Inline</strong> 是指将近期很可能用到的信息直接内联进当前上下文窗口，以省去额外的工具调用往返。<strong>Spill</strong> 则是指将超出窗口预算或低频使用的完整信息留在上下文窗口之外，仅在窗口内保留引用或摘要，供模型按需读取。</th></tr></thead><tbody></tbody></table>
+<p>我把它理解成一个工作台：手边放常用的，剩下的放档案柜。</p>
+<p><img alt="Inline / Spill" src="/assets/img/img-011-316bfbf4-56b3528159c9.png" loading="lazy"></p>
+<p>看到 Inline / Spill，我第一反应就是操作系统的内存页换入换出。</p>
+<p>像的地方是思路：窗口就那么大，常用内存页换进来，不常用的换出去，只在窗口里维护一个页码对照。</p>
+<p>不一样的地方在谁来换这件事。操作系统的缺页是硬件和内核自动处理的，程序根本不知道；LLM 没有这个机制。东西被 Spill 出去之后，模型得自己意识到“卧槽，我这儿还有一个引用呢”，然后主动调工具把它读回来。读不读、读多少，全靠它自己判断。</p>
+<p>所以这套东西对模型的要求其实更高：它得知道自己缺什么。这也解释了为什么同样一套 Inline / Spill，换个模型，效果能差出来很多。</p>
+<p>上面这套 Inline / Spill，还有一个挺有意思的东西，叫<strong>链式召回（Chain of Recall）。</strong></p>
+<p><img alt="链式召回" src="/assets/img/img-012-933c010d-bc103c600e58.png" loading="lazy"></p>
+<p>系统给 Trigger、Thread、Worker 这些对象都编了 ID，注入的时候顺手把下一跳的 ID 带上。于是这些对象在底层就连成了一张引用图。</p>
+<p>假设你在群里问一句：昨天那个问题修得怎么样了？Router 手上只有这条消息，但消息上挂着 Thread 的 ID。顺着 Thread 查，能找到正在处理它的 Worker；Worker 的状态里又挂着那个 PR 的 Thread ID；再查过去，就查到了修改记录。</p>
+<p>这个链式召回的玩法它靠的不是一个巨大的记忆库，而是一张能实时渲染的地图。</p>
+<p>借鉴计算机系统中的投机执行（Speculative Execution）思想，Agent 可以在还不确定结果是否会被采用时，根据环境信号在后台提前尝试，通过消耗额外的后台算力来减少人类的等待与介入成本。结果有价值就交付，没有价值就丢弃。</p>
+<p><img alt="投机执行" src="/assets/img/img-013-4065fe31-ba8e9d690976.gif" loading="lazy"></p>
+<hr>
+<h3 id="多信道交互">多信道交互</h3>
+<p>上面讲了滤噪和路由，这里 DSH 又讲了与用户交互的细节。</p>
+<p>学过计算机网络的小伙伴们都知道<strong>全双工通信</strong> 这么个概念，就是信息交换是双向的，是非阻塞式的，DSH 团队这块用了<strong>异步 ReAct Loop</strong> 消除后台耗时操作对前台对话的阻塞，使会话无需等待上一个命令或任务完成即可随时接受新指令。</p>
+<p>这个估计最近蹬过细糠的小伙伴们都知道。</p>
+<p>传统的 ReAct 是一问一答，你问了一个问题只能等到回答完毕才能问一下一个，这种是阻塞式的。现在变成全双工了，是异步 ReAct Loop 了。</p>
+<p><img alt="同步与异步 ReAct" src="/assets/img/img-014-992073ea-d9ef21947e26.gif" loading="lazy"></p>
+<p>左边是老的 ReAct：一个 run() 发出去，整个循环就卡住等结果。你这时候再发消息，它也只能阻塞排队。</p>
+<p>右边是异步的：start() 立刻返回一个已启动，然后继续 loop ，调用工具，工具执行完之后把结果返回。</p>
+<p>ChatGPT 和 Claude Code 我特意去翻了一下，两家其实都已经有类似的能力，只是叫法和实现不一样。</p>
+<p>Claude Code 的 subagent 分前台和后台：后台的可以跟主对话并行跑，跑完通过通知把结果带回来；前台的还是会挡住主对话。</p>
+<p>ChatGPT 那边，长任务跑着的时候，你也可以继续补充要求、改约束。</p>
+<p>这一异步任务机制已经在 DeepSeek Harness 中实现，但尚未默认开启。</p>
+<hr>
+<h3 id="计算-状态与环境的分离">计算、状态与环境的分离</h3>
+<p>这部分内容 DSH 团队巧妙提出了一个<strong>存算分离（Compute-Storage Separation）</strong> 的概念。</p>
+<p>这一节我读了三遍才捋清楚。。。。</p>
+<p><strong>计算，是 Agent Loop 在跑的这个过程；状态，是留下来的会话记录、任务记录；环境，是真正干活的代码仓库、本地文件、工具链。</strong></p>
+<p>现在的问题是，这三样东西如果在一台电脑上。电脑一关机，Agent 就干不了活了；换一台电脑，本地的那些环境又没了。</p>
+<p>DSH 用了两部来解耦。</p>
+<p>第一步，计算和状态分开。Agent Loop 放进云端可替换的容器里，会话状态单独存数据库。容器挂了可以换一个，状态还在就能继续执行任务。</p>
+<p>第二步，计算和环境分开。很多人第一反应是把本地环境搬到云上，但真实环境里有没提交的改动、私有凭据、特定的硬件和工具链，如果全都搬到云上，最后跑出来的结果大概率不一样，还会遇到各种棘手的问题。所以他们的做法是反过来：本地环境不要动，可以端上装一个轻量 daemon，只负责执行命令、把结果送回去。</p>
+<p><strong>这就是 BYOM，Bring Your Own Machine</strong>，你的个人电脑、甚至一台时不时才上线的机器，都能用这种方式接入进来。</p>
+<p>不过这里也有个前提：云端和端侧得互相信任。云端一旦被攻破，它连着的所有设备都危险。</p>
+<p><img alt="计算、状态与环境的分离" src="/assets/img/img-015-d1fe04b8-74818e56a814.png" loading="lazy"></p>
+<hr>
+<h3 id="Watchdog">Watchdog</h3>
+<p>要实现持久在线，除了上面聊到的存算分离，还要能从异常状态中恢复。</p>
+<p>持久在线的分布式系统很难只靠主系统内部逻辑保证长期可靠运行，需要在主系统之外引入独立的外部控制回路，即 <strong>Control Loop</strong>。</p>
+<p>很多 Agent 在设计保活的时候一般都是搞一堆保活、心跳脚本出来，但在 Agent 系统中仅靠传统的进程存活探测或监控脚本是不够的，很多时候不是进程丢失，而是 LLM 内部循环死锁或者偏离了执行目标。</p>
+<p>需要有一种机制来打破，DSH 团队是配置了 Watchdog（看门狗）Session 。</p>
+<p>Watchdog 是定时消息驱动的，它的作用就是及时介入发现异常，纠偏的故障恢复的能力。</p>
+<p>Watchdog 的定位也是一个 Agent Session，开发者可以向它询问错误原因、及时调整。</p>
+<p><img alt="Watchdog 的外部控制回路" src="/assets/img/img-016-f99dab83-edcd332999e9.png" loading="lazy"></p>
+<hr>
+<h3 id="写在最后">写在最后</h3>
+<p>最后想说一下，我看到这块的时候其实非常激动。</p>
+<p>现在市面上很多大模型都在玩概念炒作，没两天熄火了，完事儿之后又炒下一轮。</p>
+<p>所以当一个正经搞过底层的人看到 DSH 团队说的这些话的时候，我觉得有一种相见恨晚的感觉。</p>
+<p><img alt="image-20261101002926834" src="/assets/img/img-017-cc377742-a874c9ac19ca.png" loading="lazy"></p>
+<p>终于有正经团队能够从底层动刀子了，而不是天天玩一堆 tools 和 skills ，再怎么优化拿到 Transformers 的注意力机制上也是抽卡。</p>
+<p>与其搞一堆华而不实的东西来博眼球，不如优化底层，我觉得这是 DeepSeek 实现 AGI 的路子。</p>
+<p>如果这篇文章你觉得还不错，谢谢你的三连，也希望可以转发给同样关注 AI / 科技 / 开发效率的朋友。 我是 cxuan，我们下期再见。</p>
+<p>归属：[[02-输入/按主题/AI与效率/_index|AI与效率]]</p>d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","article",null,{"className":"section doc-page","children":[["$","$Lf",null,{"className":"back-link","href":"/ext/","children":"← 返回外部沉淀"}],["$","h1",null,{"children":"通了个宵，终于把 Super-Agent 架构玩明白了"}],["$","div",null,{"className":"doc-meta","dangerouslySetInnerHTML":{"__html":"2026-11-05 · <span class=\"badge\">微信公众号</span> · <a class=\"src-link\" href=\"https://mp.weixin.qq.com/s/vt2qgHGAmzpqY-CXBWAj0g\" target=\"_blank\" rel=\"noopener\">原文来源 ↗</a> · <span class=\"m-src\">AI与效率/20261105-通了个宵终于把-Super-Agent-架构玩明白了.md</span>"}}],["$","div",null,{"className":"source-row","children":["$","a",null,{"href":"https://mp.weixin.qq.com/s/vt2qgHGAmzpqY-CXBWAj0g","target":"_blank","rel":"noopener noreferrer","children":"打开原文 ↗"}]}],["$","div",null,{"className":"doc-layout","children":[["$","div",null,{"className":"doc-body","dangerouslySetInnerHTML":{"__html":"$10"}}],"$L11"]}]]}],["$L12"],"$L13"]}],"p":"$@14","v":null,"s":"$7"}}]]
+b:[["children",{"s":{"n":"slug","t":"d","k":"e148","s":[]},"h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@c","v":"$a","s":"$7"},"c":"$Qd"}]]
+8:[["children",{"s":"ext","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@9","v":"$a","s":"$7"},"c":"$Qb"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0n0p-5f2u1w9o.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/2drkx-1gtb5l1.js","async":true}]],["$","html",null,{"lang":"zh-CN","suppressHydrationWarning":true,"children":["$","body",null,{"children":["$","$L3",null,{"children":["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]}]}]]}],"p":"$@6","v":null,"s":"$7"},"c":"$Q8"},"h":{"r":["$","$1","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"通了个宵，终于把 Super-Agent 架构玩明白了"}],["$","meta","1",{"name":"description","content":"技术、AI 与业务安全风控的个人知识系统"}],["$","link","2",{"rel":"icon","href":"/icon.svg?icon.0o8jd48gl9avy.svg","sizes":"any","type":"image/svg+xml"}],["$","$L1a","3",{}]]}]}],null]}],null]}],"p":"$@1b","v":null,"s":"$7"}},"u":"$@1c","b":"7vTCdB382AWHHgLQTW9TK"}
+1d:I[17906,["$2","$e"],"DocToc"]
+1e:I[97367,["$2"],"OutletBoundary"]
+11:["$","$L1d",null,{"entries":[{"text":"摘要速览","href":"#摘要速览","level":2},{"text":"核心内容","href":"#核心内容","level":2},{"text":"可执行启发","href":"#可执行启发","level":2},{"text":"我的想法","href":"#我的想法","level":2},{"text":"原文沉淀","href":"#原文沉淀","level":2},{"text":"目录","href":"#目录","level":3},{"text":"双层架构","href":"#双层架构","level":3},{"text":"事件驱动","href":"#事件驱动","level":3},{"text":"多信道交互","href":"#多信道交互","level":3},{"text":"计算、状态与环境的分离","href":"#计算-状态与环境的分离","level":3},{"text":"Watchdog","href":"#Watchdog","level":3},{"text":"写在最后","href":"#写在最后","level":3}]}]
+12:["$","script","script-0",{"src":"/_next/static/chunks/0f4oqamsd9j6d.js","async":true}]
+13:["$","$L1e",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@1f"}]}]
+7:300
+1f:null
+1c:true
+7:C
+c:"$undefined"
+9:"$undefined"
+6:"$undefined"
+1b:"$undefined"
+14:"$undefined"

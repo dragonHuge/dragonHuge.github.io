@@ -1,0 +1,73 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/2drkx-1gtb5l1.js"
+3:I[22894,["$2"],"SiteShell"]
+4:I[39756,["$2"],"default"]
+5:I[37457,["$2"],"default"]
+e:"/_next/static/chunks/0f4oqamsd9j6d.js"
+f:I[22016,["$2","$e"],""]
+15:"ViewportBoundary"
+16:I[97367,["$2"],"$15"]
+17:"MetadataBoundary"
+18:I[97367,["$2"],"$17"]
+19:"$Sreact.suspense"
+1a:I[27201,["$2"],"IconMark"]
+:HL["/_next/static/chunks/0n0p-5f2u1w9o.css","style"]
+7:X
+a:X
+a:C
+10:T1250,<h2 id="1-基础知识">1.基础知识</h2>
+<h3 id="1-什么是Dubbo">1.什么是Dubbo?</h3>
+<p>一款高性能、轻量级的开源 WEB 和 <strong>RPC 框架</strong>。</p>
+<blockquote><p>😘 Dubbo 提供了<strong>六大核心能力:</strong></p></blockquote>
+<ol><li>面向接口代理的<strong>高性能 RPC 调用</strong>。</li></ol>
+<ol><li><strong>智能容错和负载均衡</strong>。</li></ol>
+<ol><li>服务自动注册和发现。</li></ol>
+<ol><li>高度可扩展能力。</li></ol>
+<ol><li>运行期流量调度。</li></ol>
+<ol><li>可视化的服务治理与运维。</li></ol>
+<p>简单来说就是：<strong>Dubbo 不光可以帮助我们调用远程服务，还提供了一些其他开箱即用的功能比如智能负载均衡。</strong></p>
+<h3 id="2-为什么要用Dubbo">2.为什么要用Dubbo？</h3>
+<p>随着互联网的发展，网站的规模越来越大，用户数量越来越多。单一应用架构、垂直应用架构无法满足我们的需求，这个时候分布式服务架构就诞生了。</p>
+<p>分布式服务架构下，系统被拆分成不同的服务比如短信服务、安全服务，每个服务独立提供系统的某个核心服务。</p>
+<p>我们可以使用 Java RMI（Java Remote Method Invocation）、Hessian 这种支持远程调用的框架来简单地暴露和引用远程服务。</p>
+<p>但是！当服务越来越多之后，服务调用关系越来越复杂。当应用访问压力越来越大后，<strong>负载均衡以及服务监控的需求也迫在眉睫</strong>。</p>
+<p>不过，Dubbo 的出现让上述问题得到了解决。</p>
+<p><strong>Dubbo 帮助我们解决了什么问题呢？</strong></p>
+<ol><li><strong>负载均衡</strong>：同一个服务部署在不同的机器时该调用哪一台机器上的服务。</li></ol>
+<ol><li><strong>服务调用链路生成</strong>：随着系统的发展，服务越来越多，服务间依赖关系变得错踪复杂，甚至分不清哪个应用要在哪个应用之前启动，架构师都不能完整的描述应用的架构关系。Dubbo 可以为我们解决服务之间互相是如何调用的。</li></ol>
+<ol><li><strong>服务访问压力以及时长统计、资源调度和治理</strong>：基于访问压力实时管理集群容量，提高集群利用率。</li></ol>
+<p>另外，Dubbo 除了能够应用在分布式系统中，也可以应用在现在比较火的微服务系统中。不过，由于 Spring Cloud 在微服务中应用更加广泛，所以，我觉得一般我们提 Dubbo 的话，大部分是分布式系统的情况。</p>
+<h2 id="2-Dubbo架构">2.Dubbo架构</h2>
+<h3 id="1-Dubbo中的核心角色">1.Dubbo中的核心角色</h3>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-83baf269d27478b8.png" width="509" height="357"></p>
+<p>上述节点简单介绍以及他们之间的关系：</p>
+<ul><li><strong>Container：</strong> 服务运行容器，负责加载、运行服务提供者。必须。</li></ul>
+<ul><li><strong>Provider：</strong> 暴露服务的服务提供方，会向注册中心注册自己提供的服务。必须。</li></ul>
+<ul><li><strong>Consumer：</strong> 调用远程服务的服务消费方，会向注册中心订阅自己所需的服务。必须。</li></ul>
+<ul><li><strong>Registry：</strong> 服务注册与发现的注册中心。注册中心会返回服务提供者地址列表给消费者。非必须。</li></ul>
+<ul><li><strong>Monitor：</strong> 统计服务的调用次数和调用时间的监控中心。服务消费者和提供者会定时发送统计数据到监控中心。 非必须。</li></ul>
+<h3 id="2-Dubbo中的Invoker概念">2.Dubbo中的Invoker概念</h3>
+<p><code>Invoker</code> 是 Dubbo 领域模型中非常重要的一个概念，你如果阅读过 Dubbo 源码的话，你会无数次看到这玩意。就比如下面我要说的负载均衡这块的源码中就有大量 <code>Invoker</code> 的身影。</p>
+<p>简单来说，<strong><code>Invoker</code> 就是 Dubbo 对远程调用的抽象</strong>。</p>
+<p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-0da1fbb2c7374fa3.png" width="638" height="432"></p>
+<p>按照 Dubbo 官方的话来说，<code>Invoker</code> 分为</p>
+<ul><li><strong>服务提供 <code>Invoker</code></strong></li></ul>
+<ul><li><strong>服务消费 <code>Invoker</code></strong></li></ul>
+<p>假如我们需要调用一个远程方法，我们需要动态代理来屏蔽远程调用的细节吧！我们屏蔽掉的这些细节就依赖对应的 <code>Invoker</code> 实现， <strong><code>Invoker</code> 实现了真正的远程服务调用。</strong></p>d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","article",null,{"className":"section doc-page","children":[["$","$Lf",null,{"className":"back-link","href":"/writing/","children":"← 返回知识体系"}],["$","div",null,{"className":"eyebrow","children":"技术"}],["$","h1",null,{"children":"Dubbo"}],["$","div",null,{"className":"doc-meta","dangerouslySetInnerHTML":{"__html":"2024-05-14 · <a class=\"src-link\" href=\"https://flowus.cn/0ee83ba9-d2fe-4c3c-9e0b-806d50a23e8a\" target=\"_blank\" rel=\"noopener\">飞书原文 ↗</a>"}}],["$","div",null,{"className":"doc-layout","children":[["$","div",null,{"className":"doc-body","dangerouslySetInnerHTML":{"__html":"$10"}}],"$L11"]}]]}],["$L12"],"$L13"]}],"p":"$@14","v":null,"s":"$7"}}]]
+b:[["children",{"s":{"n":"id","t":"d","k":"tech-0ee83ba9","s":[]},"h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@c","v":"$a","s":"$7"},"c":"$Qd"}]]
+8:[["children",{"s":"writing","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@9","v":"$a","s":"$7"},"c":"$Qb"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0n0p-5f2u1w9o.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/2drkx-1gtb5l1.js","async":true}]],["$","html",null,{"lang":"zh-CN","suppressHydrationWarning":true,"children":["$","body",null,{"children":["$","$L3",null,{"children":["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]}]}]]}],"p":"$@6","v":null,"s":"$7"},"c":"$Q8"},"h":{"r":["$","$1","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Dubbo"}],["$","meta","1",{"name":"description","content":"技术、AI 与业务安全风控的个人知识系统"}],["$","link","2",{"rel":"icon","href":"/icon.svg?icon.0o8jd48gl9avy.svg","sizes":"any","type":"image/svg+xml"}],["$","$L1a","3",{}]]}]}],null]}],null]}],"p":"$@1b","v":null,"s":"$7"}},"u":"$@1c","b":"7vTCdB382AWHHgLQTW9TK"}
+1d:I[17906,["$2","$e"],"DocToc"]
+1e:I[97367,["$2"],"OutletBoundary"]
+11:["$","$L1d",null,{"entries":[{"text":"1.基础知识","href":"#1-基础知识","level":2},{"text":"1.什么是Dubbo?","href":"#1-什么是Dubbo","level":3},{"text":"2.为什么要用Dubbo？","href":"#2-为什么要用Dubbo","level":3},{"text":"2.Dubbo架构","href":"#2-Dubbo架构","level":2},{"text":"1.Dubbo中的核心角色","href":"#1-Dubbo中的核心角色","level":3},{"text":"2.Dubbo中的Invoker概念","href":"#2-Dubbo中的Invoker概念","level":3}]}]
+12:["$","script","script-0",{"src":"/_next/static/chunks/0f4oqamsd9j6d.js","async":true}]
+13:["$","$L1e",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@1f"}]}]
+7:300
+1f:null
+1c:true
+7:C
+c:"$undefined"
+9:"$undefined"
+6:"$undefined"
+1b:"$undefined"
+14:"$undefined"

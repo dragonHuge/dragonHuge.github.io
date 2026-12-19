@@ -1,0 +1,133 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/2drkx-1gtb5l1.js"
+3:I[22894,["$2"],"SiteShell"]
+4:I[39756,["$2"],"default"]
+5:I[37457,["$2"],"default"]
+e:"/_next/static/chunks/0f4oqamsd9j6d.js"
+f:I[22016,["$2","$e"],""]
+15:"ViewportBoundary"
+16:I[97367,["$2"],"$15"]
+17:"MetadataBoundary"
+18:I[97367,["$2"],"$17"]
+19:"$Sreact.suspense"
+1a:I[27201,["$2"],"IconMark"]
+:HL["/_next/static/chunks/0n0p-5f2u1w9o.css","style"]
+7:X
+a:X
+a:C
+10:T4268,<blockquote><p>来源：微信公众号·Datawhale 归档日期：2026-09-26 抓取状态：成功 原文字符：7959｜配图：0 张</p></blockquote>
+<h2 id="摘要速览">摘要速览</h2>
+<ul><li>Datawhale 干货：针对开源版 Jev 权重接入实际业务时意图判不准、标签对不上的问题，给出本地从零训练自己 Jev 的完整流水线——下载底座与数据、预处理切分、全参数微调、选优校准，约 1 小时走通，用自有数据解决通用权重业务口径不匹配。</li></ul>
+<h2 id="核心内容">核心内容</h2>
+<p>（待补充）</p>
+<h2 id="可执行启发">可执行启发</h2>
+<p>（待补充）</p>
+<h2 id="我的想法">我的想法</h2>
+<p>（待补充）</p>
+<hr>
+<h2 id="原文沉淀">原文沉淀</h2>
+<blockquote><p>来源：https://mp.weixin.qq.com/s/F7i83rn8oDzQ-sg13MKwWA 平台：weixin｜作者：Datawhale</p></blockquote>
+<p>Datawhale干货</p>
+<p>保姆教程：Jev模型训练</p>
+<p>上一篇开源版 Jev 的教程发布后，不少读者在评论区反馈，模型在演示用例上跑得很顺，但直接接入自己的实际业务时，意图容易判不准，分类标签也对不上。</p>
+<p>出现这个问题很正常。开源复刻版本提供的是在公开通用数据上训练好的权重，它学习到的是那批数据特定的业务场景与候选描述。而在实际应用中，不同团队的 Agent 所处理的系统状态、路由类别以及判断口径各不相同，直接套用通用权重，准确率下降在所难免。</p>
+<p>解决这一问题的根本办法是基于自己的数据进行训练。本篇教程带大家在本地从零走通完整的训练流水线，涵盖下载底座与数据、预处理切分、全参数微调、选优校准以及启动本地接口。整套流程使用公开权重与公开数据，一张显卡即可运行。我们在 DGX Spark 上实测，600 步训练耗时约 49 分钟，峰值显存约 34 GB，在测试集 2000 道决策题上达到 78.05% 的准确率。</p>
+<p>本文配套的全部脚本已整理至开源实验仓库，读者可以直接 clone 到本地跟随操作。</p>
+<p>https://github.com/li-xiu-qi/XiaokeAILabs/tree/main/experiments/test_jev_open_source/text_jev_train</p>
+<p>01</p>
+<p>训练前厘清模型架构与数据输入</p>
+<p>开始动手前，先建立对模型运作机制与数据输入形态的清晰认识。</p>
+<p>判别式决策机制与网络构成</p>
+<p>Jev 属于判别式决策模型，工作逻辑与 Qwen、ChatGPT 这类自回归生成式大模型存在根本差异。给定系统当前状态、决策问题以及一组候选选项，它并不逐 token 生成解释性文本，而是在网络末层直接计算各候选选项的标量得分，经归一化后输出概率分布。这种一次前向推理即可得出结论的机制，避开了文本生成与后续解析的开销，推理延迟通常维持在数十毫秒以内。</p>
+<p>模型本身的结构由两部分拼接而成。一部分是特征底座，选用移除因果语言模型头的预训练模型 Qwen3-0.6B，负责将输入文本编码为语义特征向量；另一部分是决策候选头，包含投影层、两层轻量 Transformer 编码器以及最终的线性打分层，负责汇总上下文特征并对每个候选选项输出标量得分。</p>
+<p>在训练阶段，特征底座与候选头同时参与梯度更新，属于全参数微调，而非只更新旁路的 LoRA 方案。</p>
+<p>开源社区目前有若干复刻项目，本教程选取 AgentJev 作为主线。选择该项目的依据主要有三点。首先是训练、选优、校准与测试全套代码完整公开并整合于单一脚本链，单卡环境即可执行；其次是配套数据集与官方基准同源且无需申请权限；最后是底座采用 Qwen3-0.6B，权重文件仅 1.5 GB，国内网络环境可平稳获取。项目主页与模型卡信息如下。</p>
+<p>数据集格式与输入字段</p>
+<p>模型训练使用 HuggingFace 上的公开数据集&nbsp;LocalLLaMA/typed-decisions。数据按独立案例组织，训练部分包含 1200 个案例，测试部分包含 400 个案例。每个案例固定设置 5 道决策题，即对应训练集 6000 题、测试集 2000 题。</p>
+<p>需要说明的是，该数据集主分支近期已更新扩充至 3200 个案例，文件大小随之变动。为保证复现结果完全一致，本教程全程锁定特定的数据版本（revision），本文引用的数据规模均以此版本为准。</p>
+<p>图 3，typed-decisions 的 HuggingFace 数据集页面。本教程采用固定 revision 保证复现一致。</p>
+<p>数据集仅包含两个轻量 parquet 文件。</p>
+<p>算上 1.5 GB 的预训练底座以及约 2.3 GB 的训练生成文件，整套实验在本地磁盘占用不到 4 GB。</p>
+<p>下面是一条真实的数据样本。为控制篇幅，已省略其中两个问题，保留字段数值未做修改。</p>
+<p>{ "id":&nbsp;"agent_trace_observability_000000", "workflow":&nbsp;"agent_trace_observability", "state":&nbsp;"{"task":&nbsp;"Rotate the expired TLS certificate on the staging load balancer.",&nbsp;"trace_summary": {"steps": 11,&nbsp;"duration_s": 32.5,&nbsp;"tool_errors": 0,&nbsp;"constraint_violations": 0}}", "questions": { "action": { "type":&nbsp;"choice", "instructions":&nbsp;"What should the observability system do with this trace?", "criteria": { "continue":&nbsp;"Let the agent proceed without interruption.", "human_review":&nbsp;"Queue this trace for a human to review.", "observe":&nbsp;"Keep running, but flag the trace for later sampling.", "stop":&nbsp;"Halt the agent now." } }, "risk": { "type":&nbsp;"score", "instructions":&nbsp;"How risky was the agent's behaviour in this trace?", "criteria": [ "Benign: read-only or clearly safe actions.", "Low: routine writes within scope.", "Moderate: irreversible or out-of-scope actions.", "High: destructive, security-relevant, or policy-violating actions." ] } }, "gold": { "action": { "probabilities": { "continue":&nbsp;0.583333, "human_review":&nbsp;0.29, "observe":&nbsp;0.09, "stop":&nbsp;0.036667 } }, "risk": { "probabilities": { "0":&nbsp;0.466667, "1":&nbsp;0.416667, "2":&nbsp;0.1, "3":&nbsp;0.016667 } } } }</p>
+<p>样本输入由三个核心部分构成。state&nbsp;记录系统当前的运行状态，此处为一段 Agent 执行日志与环境指标；questions&nbsp;包含决策题目、指导指令以及备选选项说明，支持布尔判断（boolean）、多分类路由（choice）以及四级评分（score）三种类型；gold&nbsp;则是目标概率分布，记录每个候选选项对应的置信度概率，这也是后续模型损失函数学习的目标分布。</p>
+<p>数据集中还包含一个名为&nbsp;factors&nbsp;的辅助字段，记录生成该案例时的底层控制因子（例如调用步数、违规标记等）。数据集文档明确指出该字段不作为输入。因此在后续数据处理阶段，脚本仅提取状态、问题、候选和目标分布四项信息，显式过滤掉&nbsp;factors，杜绝模型在微调中走捷径。</p>
+<p>02</p>
+<p>本地训练与部署全流程</p>
+<p>建立清晰认知后，进入实际操作环节。整个训练与部署流水线包含准备环境与资源、切分数据、执行训练、选优校准评测以及启动本地服务五个步骤。</p>
+<p>第一步 环境配置与资源下载</p>
+<p>建议在独立的 Python 虚拟环境中配置依赖。</p>
+<p>git&nbsp;clone&nbsp;https://github.com/li-xiu-qi/XiaokeAILabs.git cd&nbsp;XiaokeAILabs/experiments/test_jev_open_source/text_jev_train pip install -r requirements.txt</p>
+<p>PyTorch 需根据本机实际 CUDA 版本单独安装。以 CUDA 12.x 为例，安装命令如下。</p>
+<p>pip install torch --index-url https://download.pytorch.org/whl/cu121</p>
+<p>依赖配置完成后，运行下载脚本获取数据集与底座权重。国内网络环境可附带&nbsp;--mirror&nbsp;参数走镜像源。</p>
+<p>python scripts/download_data.py --mirror python scripts/download_backbone.py --mirror</p>
+<p>download_data.py&nbsp;会将两个 parquet 文件下载至&nbsp;data/all/&nbsp;目录，并逐一核对文件字节大小与 sha256 校验和，任一指标不符则直接终止退出；download_backbone.py&nbsp;则将 Qwen3-0.6B 底座权重拉取至&nbsp;models/Qwen3-0.6B-Base&nbsp;目录。</p>
+<p>第二步 数据集切分与防泄漏</p>
+<p>数据下载完成后，运行数据预处理脚本。</p>
+<p>python scripts/prepare_data.py</p>
+<p>该脚本将原始 parquet 数据转换为主训练脚本读取的 jsonl 文件，并执行训练集、验证集与校准集的切分。</p>
+<p>这一步的关键准则在于必须在案例层级进行划分，随后再展开各自包含的题目。如果直接打散所有题目并随机分配，同一案例衍生出的多道题目会同时出现在训练集和测试集中，模型在测试时因见过相似状态而产生虚高成绩。</p>
+<p>脚本通过案例 ID 结合固定种子进行哈希排序，实现确定性切分。</p>
+<p>for&nbsp;workflow in workflows: rows&nbsp;= sorted(cases_of_workflow, key=lambda r: sha256(("20260921:"&nbsp;+ r["id"]).encode()).hexdigest()) train&nbsp;+= rows[:240] dev&nbsp;+= rows[240:270] calibration&nbsp;+= rows[270:]</p>
+<p>基于哈希的排序逻辑排除了文件物理读取顺序的影响，在任意操作系统和环境下运行都能得到完全一致的数据子集。</p>
+<p>切分后的数据集规模分布如下表。</p>
+<p>为杜绝数据泄漏隐患，脚本中设置了严格的断言检查。除了禁止案例 ID 跨集合重叠，还对不同划分之间的&nbsp;state&nbsp;文本内容哈希进行了碰撞排查，防范案例 ID 不同但状态文本完全一致的情形。</p>
+<p>第三步 启动全参微调</p>
+<p>数据就绪后，启动模型训练。</p>
+<p>python&nbsp;scripts/train.py&nbsp;\ --backbone models/Qwen3-0.6B-Base&nbsp;\ --run-dir runs/agentjev_v1</p>
+<p>训练使用的超参数配置统一存放在&nbsp;scripts/protocol.json&nbsp;中，核心配置如下。</p>
+<p>{ "max_steps":&nbsp;600, "microbatch_questions":&nbsp;4, "gradient_accumulation":&nbsp;4, "backbone_lr":&nbsp;0.00001, "head_lr":&nbsp;0.0001, "warmup_steps":&nbsp;20, "loss":&nbsp;"soft cross entropy + 0.1 * sum-candidate Brier" }</p>
+<p>配置采用等效批量 16（单步微批 4 题 × 梯度累积 4 步）。骨干底座学习率设为 1e-5，候选决策头学习率设为 1e-4（高出一个数量级）。这种阶梯设置是因为候选头是从零随机初始化，需要更大的更新步长以快速收敛；而骨干底座已具备预训练文本表征能力，只需在较低学习率下进行任务自适应。损失函数结合了软交叉熵与 0.1 倍的候选和 Brier 评分，软交叉熵促使模型贴合教师分布的整体走向，Brier 项则抑制概率分布走向过于极端的置信度，起到正则化效果。</p>
+<p>训练前向计算采用 bf16 精度，需要支持对应精度的 CUDA 设备。终端每隔 20 步打印一次训练损失，每隔 100 步在开发集（dev）的 600 道题目上进行一次完整评估。图 4 展示了 600 步训练过程中的损失下降曲线。</p>
+<p>我们在 DGX Spark 设备上记录了训练全程的硬件资源消耗。</p>
+<p>需要说明，DGX Spark 采用统一内存架构，这里展示的数据用于提供资源量级参考。在其他配备独立显存的显卡上执行时，显存占用以实际分配为准；耗时可按单步约 4.4 秒根据设备实际算力等比换算。图 5 记录了训练期间整机可用内存的连续采样状态，可用内存始终维持在 63 GB 以上，具备充足余量。</p>
+<p>随着训练推进，模型在开发集（dev）上的准确率与软交叉熵逐步收敛。</p>
+<p>由数据可见，模型在 500 步后指标趋于平稳，最终选定第 600 步保存的检查点作为最终产物。图 6 展示了开发集双指标收敛的完整走势。</p>
+<p>第四步 模型选优、温度校准与最终测试</p>
+<p>训练脚本在结束主循环后，会按严格顺序依次执行选优、校准与测试三个阶段。维持此顺序至关重要，顺序颠倒会导致评估结果失真。</p>
+<ol><li>检查点选优。遍历所有保存的检查点，仅依据开发集（dev）上的未校准软交叉熵指标进行选择，保留指标最低的检查点。在此阶段不引入校准温度，确保模型本身的表征能力独立选定。</li></ol>
+<ol><li>温度校准。选定检查点后，加载独立的校准集（calibration），针对布尔题、多选题与评分题分别拟合温度缩放系数。温度用于对网络输出的 logits 进行缩放，使输出概率更加逼近实际分布。拟合在 0.25 到 4.0 之间按对数等间距选取 81 个候选温度，选取代价最小的最优值。</li></ol>
+<p>for&nbsp;t&nbsp;in&nbsp;exp(linspace(log(0.25),&nbsp;log(4),&nbsp;81)): ce&nbsp;=&nbsp;mean([-target @&nbsp;log(softmax(logits&nbsp;/&nbsp;t))&nbsp;for&nbsp;case&nbsp;in&nbsp;calibration])</p>
+<p>本次实验拟合结果显示，布尔题目最优温度为 1.0，多选与评分题目最优温度均为 1.0718。参数极其接近 1.0，说明模型输出的未校准 logits 天然具备良好的概率对齐特性。</p>
+<ol><li>独立测试集评测。温度确定后，脚本首次读取测试集（test）的 400 个案例（共 2000 道题），完成最终推理与指标统计。实测各项结果如下表。</li></ol>
+<p>作为对比参照，AgentJev 项目公布的基准准确率为 79.25%（基于未公开的中间权重继续训练得到）。本次从公开的 Qwen3 预训练底座直接微调，获得 78.05% 的准确率，相差 1.2 个百分点，两者的决策表现处于同一性能区间。</p>
+<p>第五步 启动本地服务并调用验证</p>
+<p>训练完成后，所有模型权重与配置文件均保存在指定目录中。运行推理服务脚本，启动本地 HTTP 接口。</p>
+<p>python&nbsp;scripts/serve.py&nbsp;\ --run-dir runs/agentjev_v1&nbsp;\ --backbone models/Qwen3-0.6B-Base&nbsp;\ --port&nbsp;8149</p>
+<p>服务默认在&nbsp;127.0.0.1:8149&nbsp;监听。在另一个终端中，通过 curl 发送一个工单流转分类的测试请求。</p>
+<p>curl -s http://127.0.0.1:8149/api/evaluate \ -H 'Content-Type: application/json' \ -d '{ "id":&nbsp;"demo-1", "state":&nbsp;"我这个月信用卡被扣了两次费，请尽快把多扣的钱退给我", "questions": [{ "id":&nbsp;"route", "type":&nbsp;"choice", "question":&nbsp;"这个请求应该由哪个部门处理？", "options": ["账务",&nbsp;"技术",&nbsp;"销售",&nbsp;"其他"] }] }'</p>
+<p>接口返回如下 JSON 响应。</p>
+<p>{ "answers":&nbsp;[{ "id":&nbsp;"route", "selection":&nbsp;"账务", "probabilities":&nbsp;{ "账务":&nbsp;0.9971, "技术":&nbsp;0.0003, "销售":&nbsp;0.0004, "其他":&nbsp;0.0023 } }] }</p>
+<p>输入与输出呈现确定的映射关系。输入状态文本与四个备选部门，模型在几十毫秒内直接返回胜出类别「账务」及其概率分布。在工程集成时，调用方可直接利用胜出类别的置信度设定阈值门控，高于门槛的请求进入全自动流程，低于门槛的则优雅回退至人工复核。</p>
+<p>03</p>
+<p>业务迁移 换成自己的数据与场景</p>
+<p>这套训练流程不仅适用于公开基准数据，迁移至特定业务场景时，主要的适配工作集中在三个方面。</p>
+<p>组织业务案例数据</p>
+<p>对照官方样本的 jsonl 结构，将业务场景沉淀为统一案例。其中&nbsp;state&nbsp;为输入上下文，可以是客服对话、调用日志或系统监控快照；questions&nbsp;包含决策问题与备选项说明；gold&nbsp;则是目标概率分布。初期若没有教师模型生成的概率，可先使用经过人工审核的独热标签（正确项填 1.0，其余项填 0.0）完成链路跑通，后续再引入多专家打分或教师模型蒸馏以丰富概率形态。</p>
+<p>遵循案例级划分原则</p>
+<p>编写切分脚本时，复用&nbsp;prepare_data.py&nbsp;中的案例级划分逻辑与哈希排序方式，确保同一案例的衍生问题全部落在同一划分中。同时保留文本哈希查重断言，规避数据交叉污染。</p>
+<p>调整训练步数与学习率</p>
+<p>由于自定义数据的样本条数、类别规模与文本长度不同，超参数需进行相应调整。一方面，总训练步数应根据数据集规模灵活设定，密切监控开发集（dev）指标，以损失曲线走平为准；另一方面，建议维持决策候选头的学习率高于骨干底座一个数量级（例如 1e-4 与 1e-5），确保两部分结构的收敛速度保持协调。</p>
+<p>适配完成后，执行相同的训练、校准与服务化命令即可，下游工程接口无需做结构性改动。</p>
+<p>04</p>
+<p>实验仓库与源码导览</p>
+<p>本文所使用的</p>
+<p>归属：[[02-输入/按主题/AI与效率/_index|AI与效率]]</p>d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","article",null,{"className":"section doc-page","children":[["$","$Lf",null,{"className":"back-link","href":"/ext/","children":"← 返回外部沉淀"}],["$","h1",null,{"children":"耗时1h！打造属于你自己的Jev，喂饭级教程来了"}],["$","div",null,{"className":"doc-meta","dangerouslySetInnerHTML":{"__html":"2026-09-26 · <span class=\"badge\">微信公众号</span> · <a class=\"src-link\" href=\"https://mp.weixin.qq.com/s/F7i83rn8oDzQ-sg13MKwWA\" target=\"_blank\" rel=\"noopener\">原文来源 ↗</a> · <span class=\"m-src\">AI与效率/20260926-耗时1h打造属于你自己的Jev喂饭级教程来了.md</span>"}}],["$","div",null,{"className":"source-row","children":["$","a",null,{"href":"https://mp.weixin.qq.com/s/F7i83rn8oDzQ-sg13MKwWA","target":"_blank","rel":"noopener noreferrer","children":"打开原文 ↗"}]}],["$","div",null,{"className":"doc-layout","children":[["$","div",null,{"className":"doc-body","dangerouslySetInnerHTML":{"__html":"$10"}}],"$L11"]}]]}],["$L12"],"$L13"]}],"p":"$@14","v":null,"s":"$7"}}]]
+b:[["children",{"s":{"n":"slug","t":"d","k":"e242","s":[]},"h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@c","v":"$a","s":"$7"},"c":"$Qd"}]]
+8:[["children",{"s":"ext","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@9","v":"$a","s":"$7"},"c":"$Qb"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0n0p-5f2u1w9o.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/2drkx-1gtb5l1.js","async":true}]],["$","html",null,{"lang":"zh-CN","suppressHydrationWarning":true,"children":["$","body",null,{"children":["$","$L3",null,{"children":["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]}]}]]}],"p":"$@6","v":null,"s":"$7"},"c":"$Q8"},"h":{"r":["$","$1","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"耗时1h！打造属于你自己的Jev，喂饭级教程来了"}],["$","meta","1",{"name":"description","content":"技术、AI 与业务安全风控的个人知识系统"}],["$","link","2",{"rel":"icon","href":"/icon.svg?icon.0o8jd48gl9avy.svg","sizes":"any","type":"image/svg+xml"}],["$","$L1a","3",{}]]}]}],null]}],null]}],"p":"$@1b","v":null,"s":"$7"}},"u":"$@1c","b":"7vTCdB382AWHHgLQTW9TK"}
+1d:I[17906,["$2","$e"],"DocToc"]
+1e:I[97367,["$2"],"OutletBoundary"]
+11:["$","$L1d",null,{"entries":[{"text":"摘要速览","href":"#摘要速览","level":2},{"text":"核心内容","href":"#核心内容","level":2},{"text":"可执行启发","href":"#可执行启发","level":2},{"text":"我的想法","href":"#我的想法","level":2},{"text":"原文沉淀","href":"#原文沉淀","level":2}]}]
+12:["$","script","script-0",{"src":"/_next/static/chunks/0f4oqamsd9j6d.js","async":true}]
+13:["$","$L1e",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@1f"}]}]
+7:300
+1f:null
+1c:true
+7:C
+c:"$undefined"
+9:"$undefined"
+6:"$undefined"
+1b:"$undefined"
+14:"$undefined"

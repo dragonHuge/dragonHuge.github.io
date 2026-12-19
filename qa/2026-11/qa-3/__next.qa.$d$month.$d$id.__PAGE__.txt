@@ -1,0 +1,37 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/2drkx-1gtb5l1.js"
+3:I[22894,["$2"],"SiteShell"]
+4:I[39756,["$2"],"default"]
+5:I[37457,["$2"],"default"]
+10:I[22016,["$2"],""]
+14:"ViewportBoundary"
+15:I[97367,["$2"],"$14"]
+16:"MetadataBoundary"
+17:I[97367,["$2"],"$16"]
+18:"$Sreact.suspense"
+19:I[27201,["$2"],"IconMark"]
+:HL["/_next/static/chunks/0n0p-5f2u1w9o.css","style"]
+7:X
+a:X
+a:C
+11:T1525,<ul><li>一句话：攻击者让<strong>服务器</strong>替他去访问内网/内部资源，服务器成了「跳板」</li><li>例子：网站有「输入网址，我帮你抓标题」的功能——</li><ul><li>正常用法：填 <code>https://example.com</code> → 服务器去访问，返回标题</li><li>恶意用法：填 <code>http://127.0.0.1:8080/admin</code>（本机管理台）、<code>http://[内网IP]/</code>（路由器后台）、<code>http://169.254.169.254</code>（云元数据密钥接口）</li></ul><li>攻击者借服务器的<strong>内网身份</strong>，看到了公司内网里本不该外露的服务</li><li>关键：防火墙挡的是外网→内网，但<strong>服务器自己发的请求拦不住</strong>——SSRF 钻的就是这个空子</li></ul>
+<ul><li>前提：站点必须有「<strong>收用户 URL → 服务端替你去取</strong>」的功能（图片抓取、网页预览、webhook 回调、导入链接等）——这是攻击面入口</li><li>攻击方式：不直接请求内网，把 URL 传给网站，让<strong>服务器替你发请求</strong>：</li><ul><li><code>http://127.0.0.1:xxxx</code> 打本机其他服务（Redis、数据库管理台、未鉴权内部接口）</li><li><code>http://169.254.169.254/</code> 打云主机元数据，拿 <strong>AK/SK 临时凭证</strong></li><li>打内网管理系统、打印机、K8s API</li></ul><li>「欺骗」的精确说法：不是骗内网服务——它收到的是<strong>真实合法的请求</strong>，只是<strong>发起方被偷换了</strong>。骗的是整个信任链：①骗外层网站「这是正常用户请求」；②借用服务器的<strong>网络位置</strong>（它在内网）和<strong>身份</strong>（内网服务通常无条件信任来自本机/内网的调用）</li><li>一句话：<strong>SSRF = 把服务端变成你的代理，去打你本来碰不到的内网</strong></li></ul>
+<ul><li>这种功能非常常见，都是为了<strong>让用户方便、省本地操作</strong>，五大类：</li><ul><li><strong>内容抓取类</strong>：网页剪藏（贴链接抓正文存笔记）、RSS/新闻聚合、电商价格监控</li><li><strong>富媒体处理类</strong>：OG 分享卡片缩略图、图片/视频转存 OSS、网页转 PDF</li><li><strong>开发者工具类</strong>：Webhook 回调调试、域名/SSL/死链检测、短链 302 跳转</li><li><strong>AI 场景（现在最多）</strong>：联网搜索抓网页总结、RAG 知识库导入 URL 文档——这本身就是 SSRF 面</li><li><strong>企业内部</strong>：SSO/OAuth 回调、CI/CD 拉仓库</li></ul><li>共同点：<strong>「目标在用户手里 + 处理在服务器侧」</strong>——这不是罕见功能，而是互联网产品的默认基础设施</li></ul>
+<ul><li><strong>真实案例：Capital One（2019，影响 1 亿用户）</strong>——攻击者向收 URL 的功能填入 <code>169.254.169.254/latest/meta-data/iam/security-credentials/</code>，服务器请求它等于问「我自己的临时密钥是什么」，拿到 <strong>AK/SK</strong> 后直接列 S3 桶、拖走数据。整个起点就一个 URL。同类：GitLab SSRF CVE 系列、WordPress pingback 内网探测</li><li>「响应发不回攻击者手里」是误解，分两种情况：</li><ul><li><strong>非盲 SSRF（能回显）</strong>：剪藏工具存正文、链接预览显示标题封面、PDF 生成显示渲染结果——你导入 <code>http://127.0.0.1:8080/admin</code>，网站把内网页面抓下来塞进你的预览框，<strong>漏洞网站就是你的镜子</strong></li><li><strong>盲 SSRF（不回显）也有外带通道</strong>：请求 URL 写成 <code>&amp;lt;数据&amp;gt;.attacker.com</code>，服务器解析 DNS 时，攻击者的域名日志就能看到带数据的子域名——<strong>Burp Collaborator</strong> 的原理；或用响应时间做端口探测</li></ul><li>「需要先知道内部接口吗」——多数不需要：</li><ul><li>云元数据、Redis、K8s API 都是<strong>默认地址默认路径</strong>，背下来就能打</li><li>未知接口：让被利用的功能先抓 <code>http://127.0.0.1:端口</code> 扫一遍，或利用回显的报错信息逐步摸索</li><li>很多场景<strong>根本不用读</strong>——只要让服务器替我调一下（往 Redis 灌计划任务、调内部删除接口）本身就是破坏</li></ul><li>一句话总结最终目的：<strong>偷凭据（元数据 AK/SK）、读内网页面、触发内部操作、当跳板进内网</strong>——回显靠漏洞功能本身，不靠内网服务主动外发</li><li>防御五件套：URL 白名单、禁内网/回环/元数据地址（含 <strong>DNS Rebinding 校验</strong>）、限制跳转跟随、出网统一走代理、云上强制 <strong>IMDSv2</strong></li></ul>
+<ul><li><strong>SSRF = Server-Side Request Forgery</strong>，中文「<strong>服务端请求伪造</strong>」</li><li>拆词看本质：</li><ul><li><strong>Server-Side（服务端侧）</strong>：请求由服务器自己发起，不是攻击者的浏览器——这正是它能碰到内网的原因</li><li><strong>Request Forgery（请求伪造）</strong>：请求本身是合法的，被偷换的是「发起方」</li></ul><li>一句话：名字已经概括了攻击本质——<strong>让服务端替攻击者发出一个来源被伪造的请求</strong></li></ul>f:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","article",null,{"className":"section doc-page","children":[["$","$L10",null,{"className":"back-link","href":"/qa/","children":"← 返回问答沉淀"}],["$","div",null,{"className":"eyebrow","children":["Q&A · ","2026-11-17"]}],["$","h1",null,{"children":"问题"}],["$","div",null,{"className":"card question-card","children":"SSRF 是什么？没懂，举个例子；攻击前提是不是必须有「收 URL 的口子」？最根本是在欺骗吗？；什么需求场景会做「收 URL 替你执行」的功能？；有真实案例吗？攻击者怎么拿到回传数据？需要先知道内网接口吗？；SSRF 的全称是什么？"}],["$","h1",null,{"children":"答案要点"}],["$","div",null,{"className":"doc-body","dangerouslySetInnerHTML":{"__html":"$11"}}]]}],null,"$L12"]}],"p":"$@13","v":null,"s":"$7"}}]]
+d:[["children",{"s":{"n":"id","t":"d","k":"qa-3","s":[]},"h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@e","v":"$a","s":"$7"},"c":"$Qf"}]]
+b:[["children",{"s":{"n":"month","t":"d","k":"2026-11","s":[]},"h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@c","v":"$a","s":"$7"},"c":"$Qd"}]]
+8:[["children",{"s":"qa","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@9","v":"$a","s":"$7"},"c":"$Qb"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0n0p-5f2u1w9o.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/2drkx-1gtb5l1.js","async":true}]],["$","html",null,{"lang":"zh-CN","suppressHydrationWarning":true,"children":["$","body",null,{"children":["$","$L3",null,{"children":["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]}]}]]}],"p":"$@6","v":null,"s":"$7"},"c":"$Q8"},"h":{"r":["$","$1","h",{"children":[null,["$","$L15",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L17",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$18",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"DragonHuge 知识花园"}],["$","meta","1",{"name":"description","content":"技术、AI 与业务安全风控的个人知识系统"}],["$","link","2",{"rel":"icon","href":"/icon.svg?icon.0o8jd48gl9avy.svg","sizes":"any","type":"image/svg+xml"}],["$","$L19","3",{}]]}]}],null]}],null]}],"p":"$@1a","v":null,"s":"$7"}},"u":"$@1b","b":"7vTCdB382AWHHgLQTW9TK"}
+1c:I[97367,["$2"],"OutletBoundary"]
+12:["$","$L1c",null,{"children":["$","$18",null,{"name":"Next.MetadataOutlet","children":"$@1d"}]}]
+7:300
+1d:null
+1b:true
+7:C
+e:"$undefined"
+c:"$undefined"
+9:"$undefined"
+6:"$undefined"
+1a:"$undefined"
+13:"$undefined"

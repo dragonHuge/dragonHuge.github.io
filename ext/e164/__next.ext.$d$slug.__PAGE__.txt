@@ -1,0 +1,94 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/2drkx-1gtb5l1.js"
+3:I[22894,["$2"],"SiteShell"]
+4:I[39756,["$2"],"default"]
+5:I[37457,["$2"],"default"]
+e:"/_next/static/chunks/0f4oqamsd9j6d.js"
+f:I[22016,["$2","$e"],""]
+15:"ViewportBoundary"
+16:I[97367,["$2"],"$15"]
+17:"MetadataBoundary"
+18:I[97367,["$2"],"$17"]
+19:"$Sreact.suspense"
+1a:I[27201,["$2"],"IconMark"]
+:HL["/_next/static/chunks/0n0p-5f2u1w9o.css","style"]
+7:X
+a:X
+a:C
+10:T23f1,<blockquote><p>来源：微信公众号 归档日期：2026-10-27 抓取状态：成功 原文字符：4745｜配图：10 张</p></blockquote>
+<h2 id="摘要速览">摘要速览</h2>
+<ul><li>论文解读《Why is AI-generated language so hard to understand?》：AI 文本每个词都认识、连起来要读两遍——猜想模型在训练中追求答对、少用 token，逐渐学出压缩表达的习惯，把理解负担留给读者；AI 文本的逻辑密度与概念密度太高（认知负荷），对普通人越来越难懂，文中给了量化场景的拗口输出示例并梳理研究背景。</li></ul>
+<h2 id="核心内容">核心内容</h2>
+<p>（待补充）</p>
+<h2 id="可执行启发">可执行启发</h2>
+<p>（待补充）</p>
+<h2 id="我的想法">我的想法</h2>
+<p>（待补充）</p>
+<hr>
+<h2 id="原文沉淀">原文沉淀</h2>
+<h3 id="目录">目录</h3>
+<ul><li><a href="#ai-的话为什么读着费劲这篇论文盯上了省词的代价">AI 的话为什么读着费劲？这篇论文盯上了“省词”的代价</a></li><li><a href="#研究背景">研究背景</a></li><li><a href="#相关工作">相关工作</a></li><li><a href="#核心方法">核心方法</a></li><li><a href="#实验效果">实验效果</a></li><li><a href="#论文总结">论文总结</a></li></ul>
+<h3 id="AI-的话为什么读着费劲-这篇论文盯上了-省词-的代价">AI 的话为什么读着费劲？这篇论文盯上了“省词”的代价</h3>
+<blockquote><p>论文：Why is AI-generated language so hard to understand?[1]</p></blockquote>
+<p>每个词都认识，连起来却得读两遍；句子看着利落，意思却挤在一起。这篇论文试着解释这种阅读体验，并提出一个值得关注的猜想：<strong>模型在训练中追求答对、少用 token，可能逐渐学出一种压缩表达的习惯，把理解的负担留给读者。</strong></p>
+<p>下面是一个模型输出的例子，量化场景下，对于小白来说，还是很拗口的：</p>
+<p><img alt="图片" src="/assets/img/img-001-a1a9ff1d-9f06e281092f.png" loading="lazy"></p>
+<p>大家认为现在模型出现了认知负荷了，AI文本中的逻辑密度和概念密度太高，模型输出对于普通人理解越来越有难度了。</p>
+<h3 id="研究背景">研究背景</h3>
+<p>论文把“AI 的话难懂”转化成两个可检验的问题：当前模型是否更常使用那些已知会增加人类理解负担的语言结构？训练中的信息压缩压力，能否推动模型偏向这类表达？</p>
+<p>动机来自人和模型处理语言时的差异。人类阅读受工作记忆限制，需要顺着句子逐步理解；模型可以利用很长的上下文。数学、代码和推理训练又往往更重视结果正确，这些目标未必兼顾读者能否轻松看懂。论文的主要贡献，就是把心理语言学指标引入模型文风分析，再用一个可控的强化学习实验检验可能的形成机制。</p>
+<h3 id="相关工作">相关工作</h3>
+<p>关于“AI 味”，已有研究关注模型偏爱的词汇，以及密集堆叠名词的风格，例如 Juzek 与 Ward（2025）、Reinhart 等（2025）的工作。这篇论文进一步关心这些表达与人类理解成本之间的关系。</p>
+<p>它借用了两条心理语言学线索。Levy（2008）等研究表明，难以预测的词通常更费力；Gibson（1998、2000）等研究则指出，彼此关联的词相隔越远，工作记忆负担越重。另一个关键概念是 Levy 与 Jaeger（2007）讨论的“均匀信息密度”：表达会适当铺开信息，避免某个位置突然塞得太满。<strong>把信息分布得更均匀，与尽量把信息塞进更少的词里，是两种不同的目标。</strong></p>
+<h3 id="核心方法">核心方法</h3>
+<p>研究先收集聊天、代码修复交流和议论文，统计六类现象：省略关系词的宾语关系从句、名词转作动词、无生命主语搭配通常由有生命主体执行的动作、多个名词连叠、较长的句法依存关系，以及罕见的词语搭配。例如，英语里的“calendar it”把名词直接当动词；“the book the professor wrote”省掉了可选的 that。这些写法本身可以成立，研究关注的是模型是否过度偏爱它们。</p>
+<p>除了与人类文本比较，作者还用 NLLB-200 把同一句话从英语翻成日语，再翻回英语。往返翻译大致保留语义，同时改变措辞。若某种特征在翻译后明显减少，就说明原模型存在其他表达选择，而它偏爱了原来的写法。这种对照也有局限，翻译会产生自己的语言偏好，无法严格保证语义完全一致。</p>
+<p><img alt="图片" src="/assets/img/img-002-327e9262-244e8f268993.png" loading="lazy"></p>
+<p><em>上半部分是数据构成，下半部分展示了论文检测的语言现象。</em></p>
+<p>随后，作者用 Qwen2.5-1.5B-Instruct 做机制实验，让模型把结构化事件写成一句英文，并通过 GRPO 微调。相同事件可以有长短两种正确说法，比如“He sent us a photo.”为 6 个 token，“He sent a photo to us.”为 7 个 token。奖励写成：</p>
+<p><img alt="R(x,y)=c(x,y)f(y)-lambda |y|." src="/assets/img/img-003-ed3ebde1-37ec86ba4276.png" loading="lazy"></p>
+<p>其中，</p>
+<p><img alt="c" src="/assets/img/img-004-b04395e1-198572b9df24.png" loading="lazy"></p>
+<p>检查内容是否正确，</p>
+<p><img alt="f" src="/assets/img/img-005-ca63df39-efdea7c94882.png" loading="lazy"></p>
+<p>检查格式，两者均取 0 或 1；</p>
+<p><img alt="|y|" src="/assets/img/img-006-359eeacc-065cfef5c613.png" loading="lazy"></p>
+<p>是输出的 token 数，</p>
+<p><img alt="lambda" src="/assets/img/img-007-1e7b1c3a-9fae85afa0a2.png" loading="lazy"></p>
+<p>控制长度惩罚。训练目标还可以加入 KL 约束：</p>
+<p>![J(theta)=mathbb{E}_{x,y}[R(x,y)] -betamathbb{E}_x!left[D_{mathrm{KL}}!left(pi_theta(cdot|x)Vertpi_{mathrm{ref}}(cdot|x)right)right].](https://mmbiz.qpic.cn/mmbiz_png/4Zfl6dmm5Yd1zL2kgXVVibelv74IsJ3CyzicklY8jTSbnDHfR5kh02kibbjgzMoblxI0oicaHxGcic4PHic5apUMTjn7NKjHYG4FWCS0dNqtWz1BM/640?wx_fmt=png&amp;from=appmsg#imgIndex=7)</p>
+<p>直观地说，</p>
+<p><img alt="lambda" src="/assets/img/img-008-1cea9ad9-9fae85afa0a2.png" loading="lazy"></p>
+<p>鼓励模型少用 token，</p>
+<p><img alt="beta" src="/assets/img/img-009-c75c08da-ae4bd36bb876.png" loading="lazy"></p>
+<p>则限制它偏离微调前的模型。实验没有直接要求模型“省略 that”，而是观察这种语法偏好会不会被奖励诱导出来。</p>
+<h3 id="实验效果">实验效果</h3>
+<p>语料分析覆盖 14 个模型，包括 9 个前沿或近前沿模型和 5 个较小模型版本，共有 120 段聊天、45 次代码修复会话、980 篇议论文。作文部分还有 2,934 篇同题高分学生作文作对照。</p>
+<p><strong>最稳定的差异，是陌生的词语搭配，以及让无生命事物执行通常由有生命主体执行的动作。</strong> 在可直接比较的作文中，9 个前沿或近前沿模型都比学生更常使用这两类表达；与往返翻译版本相比，相关差异也普遍存在。聊天和代码交流中，多数前沿模型还更偏爱省略关系词、名词连叠和较长的依存关系，但作文中的后两项差异较弱。</p>
+<p>模型之间也有明显区别。Olmo Think 的表现更接近前沿模型，基础版本的变化较小；同一模型家族内，Opus 5.5 相比 Opus 5，在 21 个可比指标中有 19 个难度相关指标更低。这说明表达风格会随模型和训练方式变化，无法简单归结为“模型越强，语言越难懂”。</p>
+<p><strong>机制实验中，长度惩罚确实改变了语法选择。</strong> 不加 KL 约束时，只要设置了正的长度惩罚，两个参与训练、允许省略 that 的结构中，正确输出选择短式的比例都超过 98%。这种偏好还能迁移到训练中没出现过的“sure (that)”和“so (that)”结构。KL 约束会缓和这种偏移；更远的迁移则有限，四类结构中只有所有格在无 KL 条件下出现了相应变化。</p>
+<p><img alt="图片" src="/assets/img/img-010-880b72df-044d5924f75c.png" loading="lazy"></p>
+<p><em>横轴为长度惩罚强度，纵轴为短式的选择比例或概率；橙色表示无 KL 约束，蓝色表示加入 KL 约束。</em></p>
+<p>这些结果支持“压缩压力可能改变表达习惯”这一机制。论文测量的是与理解困难相关的语言特征，没有直接测试读者的阅读速度或理解准确率，也没有追踪前沿模型的真实训练过程；分析仅覆盖英语，结论还不能直接推广到中文。</p>
+<h3 id="论文总结">论文总结</h3>
+<p>当奖励同时鼓励答对和少用 token，模型会学着压缩表达，并把这种偏好带到部分新句式中。几个词省下来了，读者可能需要花更多力气把意思展开；让模型好好说话，需要把人的理解成本也纳入训练目标。</p>
+<p>参考资料</p>
+<p>[1]Why is AI-generated language so hard to understand?: https://arxiv.org/pdf/2610.29162</p>
+<p>归属：[[02-输入/按主题/AI与效率/_index|AI与效率]]</p>d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","article",null,{"className":"section doc-page","children":[["$","$Lf",null,{"className":"back-link","href":"/ext/","children":"← 返回外部沉淀"}],["$","h1",null,{"children":"为什么现在的top大模型说话越来越拗口难懂了"}],["$","div",null,{"className":"doc-meta","dangerouslySetInnerHTML":{"__html":"2026-10-27 · <span class=\"badge\">微信公众号</span> · <a class=\"src-link\" href=\"https://mp.weixin.qq.com/s/7sEZE1dTfqK8bbF6tcmOyA\" target=\"_blank\" rel=\"noopener\">原文来源 ↗</a> · <span class=\"m-src\">AI与效率/20261027-为什么现在的top大模型说话越来越拗口难懂了.md</span>"}}],["$","div",null,{"className":"source-row","children":["$","a",null,{"href":"https://mp.weixin.qq.com/s/7sEZE1dTfqK8bbF6tcmOyA","target":"_blank","rel":"noopener noreferrer","children":"打开原文 ↗"}]}],["$","div",null,{"className":"doc-layout","children":[["$","div",null,{"className":"doc-body","dangerouslySetInnerHTML":{"__html":"$10"}}],"$L11"]}]]}],["$L12"],"$L13"]}],"p":"$@14","v":null,"s":"$7"}}]]
+b:[["children",{"s":{"n":"slug","t":"d","k":"e164","s":[]},"h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@c","v":"$a","s":"$7"},"c":"$Qd"}]]
+8:[["children",{"s":"ext","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@9","v":"$a","s":"$7"},"c":"$Qb"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0n0p-5f2u1w9o.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/2drkx-1gtb5l1.js","async":true}]],["$","html",null,{"lang":"zh-CN","suppressHydrationWarning":true,"children":["$","body",null,{"children":["$","$L3",null,{"children":["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]}]}]]}],"p":"$@6","v":null,"s":"$7"},"c":"$Q8"},"h":{"r":["$","$1","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"为什么现在的top大模型说话越来越拗口难懂了"}],["$","meta","1",{"name":"description","content":"技术、AI 与业务安全风控的个人知识系统"}],["$","link","2",{"rel":"icon","href":"/icon.svg?icon.0o8jd48gl9avy.svg","sizes":"any","type":"image/svg+xml"}],["$","$L1a","3",{}]]}]}],null]}],null]}],"p":"$@1b","v":null,"s":"$7"}},"u":"$@1c","b":"7vTCdB382AWHHgLQTW9TK"}
+1d:I[17906,["$2","$e"],"DocToc"]
+1e:I[97367,["$2"],"OutletBoundary"]
+11:["$","$L1d",null,{"entries":[{"text":"摘要速览","href":"#摘要速览","level":2},{"text":"核心内容","href":"#核心内容","level":2},{"text":"可执行启发","href":"#可执行启发","level":2},{"text":"我的想法","href":"#我的想法","level":2},{"text":"原文沉淀","href":"#原文沉淀","level":2},{"text":"目录","href":"#目录","level":3},{"text":"AI 的话为什么读着费劲？这篇论文盯上了“省词”的代价","href":"#AI-的话为什么读着费劲-这篇论文盯上了-省词-的代价","level":3},{"text":"研究背景","href":"#研究背景","level":3},{"text":"相关工作","href":"#相关工作","level":3},{"text":"核心方法","href":"#核心方法","level":3},{"text":"实验效果","href":"#实验效果","level":3},{"text":"论文总结","href":"#论文总结","level":3}]}]
+12:["$","script","script-0",{"src":"/_next/static/chunks/0f4oqamsd9j6d.js","async":true}]
+13:["$","$L1e",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@1f"}]}]
+7:300
+1f:null
+1c:true
+7:C
+c:"$undefined"
+9:"$undefined"
+6:"$undefined"
+1b:"$undefined"
+14:"$undefined"

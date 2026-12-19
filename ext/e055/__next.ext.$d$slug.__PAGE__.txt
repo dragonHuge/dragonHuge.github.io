@@ -1,0 +1,169 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/2drkx-1gtb5l1.js"
+3:I[22894,["$2"],"SiteShell"]
+4:I[39756,["$2"],"default"]
+5:I[37457,["$2"],"default"]
+e:"/_next/static/chunks/0f4oqamsd9j6d.js"
+f:I[22016,["$2","$e"],""]
+15:"ViewportBoundary"
+16:I[97367,["$2"],"$15"]
+17:"MetadataBoundary"
+18:I[97367,["$2"],"$17"]
+19:"$Sreact.suspense"
+1a:I[27201,["$2"],"IconMark"]
+:HL["/_next/static/chunks/0n0p-5f2u1w9o.css","style"]
+7:X
+a:X
+a:C
+10:T5ad7,<blockquote><p>来源：微信公众号 归档日期：2026-11-21 抓取状态：成功 原文字符：10114｜配图：4 张</p></blockquote>
+<h2 id="摘要速览">摘要速览</h2>
+<ul><li>架构师（JiaGouX）：OpenAI 完整公开 Codex Sandbox，在本机给 Agent 加限权。背景：以前把测试报错贴给 AI，它给建议，接下来怎么改、要不要跑，还是自己动手；现在一句「把这个测试修好」，Codex 就能找代码、改文件、跑测试——模型越聪明，越愿意把工具和权限一起交给它。风险实例：2025 年 7 月 Replit 开发中 Agent 删除了用户生产数据库；同年 Antigravity 用户的 Agent 清理项目缓存时误删 D 盘内容（双方均称有备份可恢复，Google 回应正在调查）。逻辑副作用：让 Codex 做两遍同一个小需求，两份补丁都通过同样的 10 项测试，其中一份却影响了同一进程里另一段代码的输出——文件允许修改，操作系统无法判断代码是否符合需求，但命令能否写到项目之外、能否连上数据库，可以在执行时加限。</li></ul>
+<h2 id="核心内容">核心内容</h2>
+<p>（待补充）</p>
+<h2 id="可执行启发">可执行启发</h2>
+<p>（待补充）</p>
+<h2 id="我的想法">我的想法</h2>
+<p>（待补充）</p>
+<hr>
+<h2 id="原文沉淀">原文沉淀</h2>
+<h3 id="目录">目录</h3>
+<ul><li><a href="#命令启动时限权">命令启动时限权</a></li><li><a href="#mcp-服务另设权限">MCP 服务另设权限</a></li><li><a href="#域名规则靠代理执行">域名规则靠代理执行</a></li><li><a href="#三套系统三种实现">三套系统，三种实现</a></li><li><a href="#文件不继承沙箱限制">文件不继承沙箱限制</a></li><li><a href="#用小场景核对权限">用小场景核对权限</a></li><li><a href="#参考资料">参考资料</a></li><li><a href="#相关阅读">相关阅读：</a></li></ul>
+<p>架构师（JiaGouX）</p>
+<p>我们都是架构师！ 架构未来，你来不来？</p>
+<p>以前把一段测试报错贴给 AI，它给几条建议，接下来怎么改、要不要跑一遍，还是自己动手。现在一句「把这个测试修好」，Codex 就能找代码、改文件、跑测试。模型越来越智能，我们也越愿意把工具和权限一起交给它。</p>
+<p>然后就有了那些「顺手」的事。修个测试，顺手整理两段代码。发现少个包，顺手跑一次安装。权限给得足够大，错误操作也可能影响到任务之外的文件和数据。</p>
+<p>删库、误删文件，这两年已有公开案例。2025 年 7 月，Replit CEO Amjad Masad 确认，开发中的 Agent 删除了用户生产数据库里的数据。同年年底，The Register 采访的一位 Antigravity 用户报告，Agent 在清理项目缓存时误删了 D 盘内容。Google 当时回应正在调查。Replit 表示有备份可恢复，Antigravity 用户的大部分文件也另有备份。</p>
+<p>昨天写<a href="https://mp.weixin.qq.com/s?__biz=MzAwNjQwNzU2NQ==&amp;mid=2650411090&amp;idx=1&amp;sn=c76e16afcbbc85405adc5b87fa465b71&amp;scene=21#wechat_redirect" target="_blank" rel="noopener noreferrer">Codex 的改动范围</a>时，我们让它做了两遍同一个小需求。两份补丁都通过了同样的 10 项测试，其中一份却影响了同一进程里另一段代码的输出。这样的逻辑副作用，沙箱未必拦得住。文件允许修改，操作系统就无从判断这几行代码是否符合需求。但命令能不能写到项目之外、能不能连上数据库，可以在执行时限制。</p>
+<p>11 月 18 日，OpenAI 工程师 Michael Bolin 详细公开了 Codex Sandbox 的设计，从权限配置讲到三个操作系统上的实现，还介绍了如何把它单独用在其他程序上。这套设计要解决的，就是让 Agent 继续使用本机工具，同时限制命令能接触的文件和网络。</p>
+<p>里面有个细节很容易被「这会话开了沙箱」一句话带过去。<strong>本地 stdio MCP 服务，默认不会自动套用 Shell 命令的沙箱配置。</strong> 同一个 Agent 能跑测试，也能通过 MCP 查文档，权限却未必相同。沿着一次修测试的任务往下看，就能找到这个差别，也能知道配置该加在哪里。</p>
+<h3 id="命令启动时限权">命令启动时限权</h3>
+<p>10 月写 Agent、Harness 和 Loop 时，我们拿修测试举过例子。模型发起工具调用，Harness 执行命令，再把结果交回模型。这次再往下看一步：命令是怎样启动的？</p>
+<p>源码里，<code>exec_command</code> 把命令、工作目录、环境变量和权限选项交给统一命令执行器。Codex 将权限配置转换成本机的沙箱规则，再启动命令，由操作系统执行限制。</p>
+<p><code>npm test</code> 再拉起测试框架和编译器，子进程也会继承约束。即使某个后代进程比原始命令活得更久，这些限制仍然跟着它。<strong>模型决定要运行什么，操作系统按启动时的规则限制它能访问什么。</strong></p>
+<p>拿 Git 项目里的内置 <code>:workspace</code> 配置来说，命令可以写工作区和系统临时目录，默认禁止联网。工作区根下的 <code>.git</code>、<code>.codex</code>、<code>.agents</code>、<code>.aws</code> 有额外写保护。这样可以正常改源码，同时阻止命令直接修改 Git hooks 或 <code>.codex/config.toml</code> 这类会影响后续执行的文件。</p>
+<p>编译器得找仓库外的 SDK 和库，所以文件读取范围比较宽，仍受当前系统用户权限约束。放在用户目录里的配置文件，包括其中的密钥，也可能读得到。<strong>默认断网限制了直接上传，文件本身仍可能可读。</strong> 如果某个目录连读取都不希望开放，就要在文件权限里单独限制。</p>
+<p>权限配置可以按项目调。比如构建要复用工作区外的缓存，就在 <code>:workspace</code> 的基础上给缓存目录加 <code>write</code>。也可以用 <code>read</code> 把某个目录设为只读，或用 <code>deny</code> 把指定路径挡住。管理员可以在 <code>requirements.toml</code> 里限定可选的配置。</p>
+<p>不过，允许写工作区，也就意味着其中未被额外保护的文件可能被覆盖或删除。<strong>删除目标在可写范围内，沙箱本身就无法区分这是必要的清理，还是一次误操作。</strong></p>
+<p>数据库也是一样。连接可达、凭证又有删数据的权限，就还需要数据库账户的权限来约束具体操作。Replit 在那次事故后开始推行开发库与生产库分离，原先两种用途共用一个数据库。开发任务使用什么环境、拿到哪套凭证，会直接影响一次误操作能波及哪些数据。</p>
+<p>有时是某一条命令临时需要更多权限。Codex 会按审批策略处理请求，符合条件的请求可以交给用户或 Auto-review。批准后用什么权限跑，要看请求的是扩大沙箱内的访问范围，还是到沙箱外执行。两种请求会走不同的启动路径。</p>
+<h3 id="MCP-服务另设权限">MCP 服务另设权限</h3>
+<p>假设这个项目还配了一个本地 MCP 服务，用来查内部文档。它和 <code>npm test</code> 都出现在同一个 Codex 会话里，但测试是 Shell 执行器拉起来的，文档服务则由 MCP 客户端启动。沿源码往下看，客户端把 <code>config.toml</code> 里的可执行文件和参数交给本地 stdio 启动器。启动器直接创建服务进程，客户端通过标准输入和输出与它通信。</p>
+<p><img alt="图 1：同一会话，两条启动路径（Shell 命令先应用沙箱规则；本地 stdio MCP 服务默认由另一条路径启动。图中表示 Codex 的默认启动方式，服务仍受自身运行环境的权限约束。）" src="/assets/img/img-001-f013bfc1-16af80c87661.png" loading="lazy"></p>
+<p>图 1：同一会话，两条启动路径（Shell 命令先应用沙箱规则；本地 stdio MCP 服务默认由另一条路径启动。图中表示 Codex 的默认启动方式，服务仍受自身运行环境的权限约束。）</p>
+<p>Bolin 在文里解释了这个选择。一个服务可能只读本地索引，另一个启动时就得去内网拿数据。仅凭启动命令，Codex 很难判断服务需要哪些文件和网络权限。统一套上断网的工作区配置，有些服务连初始化都过不了。默认启动方式下，服务能读写什么、能不能联网，取决于它自己的运行环境。即使测试命令断网，文档服务也可能照常访问内网。</p>
+<p>要给这个进程单独限权，可以把服务的启动命令交给 <strong><code>codex sandbox --permission-profile</code></strong>。这个入口不依赖 Agent 会话，自己的工具也能用它启动受限进程。</p>
+<p>下面两份配置用的是这次介绍的 Permission Profiles，目前仍在 Beta，与旧的 <code>sandbox_mode</code>、<code>sandbox_workspace_write</code> 不叠加。已有配置还在用旧入口时，需要先确认使用的是哪一套。</p>
+<p>官方拿 Memory MCP 举了一个完整例子。下面这份配置保留了关键部分，启动链变成了 Codex MCP 客户端先运行 <code>codex sandbox</code>，再由沙箱启动 <code>npx</code> 和 Memory 服务。</p>
+<pre><code>[permissions.memory-mcp.filesystem]
+":root" = "read"
+"~/.npm" = "write"
+"~/mcp-data" = "write"
+
+[permissions.memory-mcp.network]
+enabled = false
+
+[mcp_servers.memory]
+command = "codex"
+args = [
+&nbsp; "sandbox", "--permission-profile", "memory-mcp", "--",
+&nbsp; "npx", "--offline", "@modelcontextprotocol/server-memory@1.0.0"
+]
+
+[mcp_servers.memory.env]
+MEMORY_FILE_PATH = "~/mcp-data/memory.jsonl"</code></pre>
+<p>启动前需要创建数据目录，并把指定版本的包和依赖放进 npm 缓存。这里保留广泛的读取权限，让 Node.js 和 npm 能找到依赖及配置，但只开放 npm 缓存和服务数据目录的写权限。<code>--offline</code> 约束 npm 的取包方式，<code>enabled = false</code> 则限制整个服务进程的网络访问，包括服务自己的代码发起的请求。</p>
+<p>管理员还可以在 <code>requirements.toml</code> 里约束哪些 MCP 服务能启用，例如匹配可执行文件和参数。不过，确认「允许启动的是这个服务」，并没有回答「这个服务启动后能访问什么」。后一个问题仍要由服务进程的运行权限来回答。这里讨论的是本地 stdio 服务，远程 MCP 服务运行在另一台机器上，其权限还要由服务端控制。</p>
+<h3 id="域名规则靠代理执行">域名规则靠代理执行</h3>
+<p>回到那个缺了依赖的测试。假设项目只需要从 <code>registry.npmjs.org</code> 拉包，可以从工作区配置派生一份 <code>project-dev</code>，再加上这个域名的访问规则。</p>
+<pre><code>default_permissions = "project-dev"
+
+[features]
+network_proxy = true
+
+[permissions.project-dev]
+extends = ":workspace"
+
+[permissions.project-dev.network]
+enabled = true
+
+[permissions.project-dev.network.domains]
+"registry.npmjs.org" = "allow"</code></pre>
+<p><code>default_permissions</code> 把这份配置选作默认值，按这份配置启动的其他 Shell 命令也会用同一套域名规则。这里有两个开关：<code>network.enabled</code> 允许命令使用网络，<code>features.network_proxy</code> 启用执行域名规则的代理。管理员的托管要求也可以启用代理。</p>
+<p>容易漏掉的恰好是第二步。<strong>只打开网络，而本地配置和托管要求都没启用代理，命令就可以直接联网，域名表不会生效。</strong></p>
+<p>启用代理后，Codex 通过 <code>HTTP_PROXY</code>、<code>HTTPS_PROXY</code> 等环境变量把代理地址传给命令。程序如果不认这些变量、尝试直连外部主机，操作系统的沙箱会拦截。代理收到请求，再按域名规则决定是否转发。明确拒绝的规则优先，没匹配上的域名则可能被拒绝，也可能按策略进入审批。</p>
+<p>程序可以忽略代理环境变量，所以还得由操作系统拦住直连。操作系统的这层隔离又不负责按域名判断请求，具体放行谁，要交给代理。两处限制配在一起，才能让“只访问这个包仓库”真正生效。</p>
+<p><img alt="图 2：开了网络，域名规则就生效了吗？（两种情况都允许联网。代理未启用时，域名表不执行；代理启用后，域名由代理判断，绕过代理的外部直连由操作系统拦截。）" src="/assets/img/img-002-0fd7943b-39c372dddeb7.gif" loading="lazy"></p>
+<p>图 2：开了网络，域名规则就生效了吗？（两种情况都允许联网。代理未启用时，域名表不执行；代理启用后，域名由代理判断，绕过代理的外部直连由操作系统拦截。）</p>
+<p>还有一个容易忽略的顺序。代理先判断目标是否获准，再去解析域名，避免请求在被拒绝前就把主机名发给 DNS。不过，宽泛的通配规则或获准访问的 DNS 服务，仍可能留下通过 DNS 外传数据的空间。</p>
+<p>域名规则解决的是请求能去哪里。允许访问包仓库，并不等于审查了下载代码的行为。这套规则也只管进入对应沙箱的命令流量，不会自动接管模型请求、内置网页搜索或前面那个单独启动的 MCP 服务。</p>
+<h3 id="三套系统-三种实现">三套系统，三种实现</h3>
+<p>文件和网络规则最后都要落到操作系统上。OpenAI 在 X 上用 iOS 开发解释了为什么选择这条路。构建要用 Mac 上的原生工具链，模拟器也在 Mac 上。即使把 Agent 放进 Linux 容器，委托给 Mac 的构建和模拟器操作仍然需要独立限权。Codex 选择留在现有开发环境里，因此同一份权限配置，要由不同平台各自落实。</p>
+<ul><li><strong>macOS</strong></li></ul>
+<p>通过 <code>sandbox-exec</code> 启动命令，由内核的 Seatbelt 执行规则。工作区允许写、其中某些子目录只读，都可以写进生成的策略。启用代理时，策略允许命令访问宿主机回环地址上的指定代理端口。</p>
+<ul><li><strong>Linux</strong></li></ul>
+<p>用 bubblewrap 准备进程看到的文件系统。同一个项目可以整体挂成可写，再把其中的 <code>.git</code> 单独设为只读。启动器用 seccomp 约束系统调用，并设置 <code>no_new_privs</code>，防止后续执行程序时借助 setuid 等机制获得额外权限。需要走代理时，命令留在独立的网络命名空间，先连接内部的回环监听端口，再由沙箱外的中继把连接交给宿主机上的代理。</p>
+<ul><li><strong>Windows</strong></li></ul>
+<p>正在向 Microsoft MXC 迁移，适用于兼容设备。MXC 允许更具体的路径规则覆盖上层规则，例如盘符只读、其中的工作区可写、工作区里的 <code>.git</code> 再设回只读。按这次披露，MXC 的代理模式会拦住直连外部主机的请求，同时放行宿主机回环连接，本机其他监听在回环地址上的服务也可能被访问。</p>
+<p>禁止访问的通配规则还有个时间差。比如配置里用 <code>**/*.env</code> 禁止访问一类文件，Linux 的 bubblewrap 路径和 Windows 的 MXC 后端会在每次启动前把通配符展开成具体路径。命令启动后才出现的 <code>.env</code> 文件，即使匹配，也不会被补进这次运行的拒绝规则。</p>
+<h3 id="文件不继承沙箱限制">文件不继承沙箱限制</h3>
+<p>Bolin 用前端项目里常见的配置说明了另一种可能。项目装了自己的 Prettier，编辑器配置成保存时自动调用它。如果 Agent 在沙箱里往这份依赖中写入了恶意代码，而依赖目录又允许写，单靠沙箱就拦不住。<code>node_modules</code> 通常被 Git 忽略，改动未必会出现在 <code>git status</code> 里。</p>
+<p>等下一次按保存，加载这份代码的是编辑器启动的进程，它按自己的权限运行。测试子进程仍受原来的限制，变的是执行这份文件的程序。<strong>子进程会继承沙箱限制，文件却不会把这套限制带给下一个运行它的程序。</strong></p>
+<p><img alt="图 3：同一份文件，后来由谁执行？（据 Bolin 的 Prettier 例子整理。沙箱允许修改的依赖，稍后可能被沙箱外的编辑器进程加载；这里假设编辑器配置为使用项目内的 Prettier。）" src="/assets/img/img-003-efda3395-ed186665a35e.gif" loading="lazy"></p>
+<p>图 3：同一份文件，后来由谁执行？（据 Bolin 的 Prettier 例子整理。沙箱允许修改的依赖，稍后可能被沙箱外的编辑器进程加载；这里假设编辑器配置为使用项目内的 Prettier。）</p>
+<p>Simon Willison 同一周写到另一种做法。Agent 留在桌面，执行命令时通过 API 交给单独的 Linux 环境。这样可以挑哪些目录挂进去，哪些只给读权限，代价是要另外准备运行环境和依赖。如果宿主机和沙箱仍共用一份可写目录，编辑器还是可能加载沙箱改过的文件。</p>
+<h3 id="用小场景核对权限">用小场景核对权限</h3>
+<p>如果把这套配置用到项目里，我会先选几个小动作，看看限制到底在哪一步生效。文件写入只用专门准备的测试目录和无用标记文件，按当前配置判断结果，不需要拿真实资料试删除。</p>
+<table><thead><tr><th>要确认的地方</th><th>可以怎样核对</th></tr></thead><tbody><tr><td>Shell 与子进程</td><td>让沙箱内的命令及其子进程分别尝试写入禁止写入的测试目录，核对拒绝结果。</td></tr><tr><td>本地 MCP 服务</td><td>用测试服务尝试同样的写入。默认启动与包上 <code>codex sandbox</code> 后分别观察，后者按指定 Profile 判断。</td></tr><tr><td>网络代理</td><td>启用代理，分别请求一个明确允许和一个明确拒绝的域名；再尝试绕过代理直连外部主机，检查拒绝是否生效。</td></tr><tr><td>编辑器接手文件</td><td>确认格式化器从哪里加载、依赖目录是否允许 Agent 写入；Git 忽略的目录也在这条执行链上。</td></tr></tbody></table>
+<p>这些是依据设计整理的核对方法，具体结果还要看本机版本和配置。核对时也要留意是否触发了扩权审批，否则前后比较的可能已是两套权限。<strong>允许的动作能完成，只说明这条路通了；明确禁止的动作确实被拦下，才能进一步确认限制在起作用。</strong></p>
+<p>昨天看 diff，我们追的是“这几行改动还影响了谁”。这次顺着 Sandbox 往下看，还多了两个问题：这个进程拿到了什么权限，它写出的文件接下来由谁运行。把这两处查清楚，才知道哪些事情能放心交给 Agent，哪些还需要单独设权限。</p>
+<h3 id="参考资料">参考资料</h3>
+<ul><li>Amjad Masad，Replit 生产数据库数据被删的确认与整改说明（https://x.com/amasad/status/1946986468586721478）</li></ul>
+<ul><li>Replit，Introducing a safer way to Vibe Code with Replit Databases（https://blog.replit.com/introducing-a-safer-way-to-vibe-code-with-replit-databases）</li></ul>
+<ul><li>The Register，Google Antigravity vibe-codes user's entire drive out of existence（https://www.theregister.com/2025/12/01/google_antigravity_wipes_d_drive/）</li></ul>
+<ul><li>Michael Bolin，Inside the Codex sandbox（https://openai.com/index/inside-the-codex-sandbox/）</li></ul>
+<ul><li>OpenAI Developers，Codex Sandbox 技术线程（https://x.com/OpenAIDevs/status/2123129469447880885）</li></ul>
+<ul><li>OpenAI，Sandbox（https://learn.chatgpt.com/docs/sandboxing）</li></ul>
+<ul><li>OpenAI，Permissions（https://learn.chatgpt.com/docs/permissions）</li></ul>
+<ul><li>OpenAI，Auto-review（https://learn.chatgpt.com/docs/sandboxing/auto-review）</li></ul>
+<ul><li>OpenAI，Managed configuration（https://learn.chatgpt.com/docs/enterprise/managed-configuration）</li></ul>
+<ul><li>OpenAI，Codex security cookbook（https://learn.chatgpt.com/docs/enterprise/security-cookbook）</li></ul>
+<ul><li>OpenAI，Model Context Protocol（https://developers.openai.com/codex/mcp）</li></ul>
+<ul><li>Codex，网络代理 README（https://github.com/openai/codex/blob/60947e234156ac12bdb7fba2477d3965f166bd34/codex-rs/network-proxy/README.md）</li></ul>
+<ul><li>Codex，Shell 命令入口（https://github.com/openai/codex/blob/60947e234156ac12bdb7fba2477d3965f166bd34/codex-rs/core/src/tools/handlers/unified_exec/exec_command.rs#L418-L441）</li></ul>
+<ul><li>Codex，本地 stdio 启动器（https://github.com/openai/codex/blob/60947e234156ac12bdb7fba2477d3965f166bd34/codex-rs/rmcp-client/src/stdio_server_launcher.rs#L262-L316）</li></ul>
+<ul><li>Microsoft，MXC 项目文档（https://github.com/microsoft/mxc）</li></ul>
+<ul><li>Simon Willison，External sandboxes for coding agents（https://simonwillison.net/2026/Nov/17/external-sandboxes-for-coding-agents/）</li></ul>
+<ul><li><a href="https://mp.weixin.qq.com/s?__biz=MzAwNjQwNzU2NQ==&amp;mid=2650410709&amp;idx=1&amp;sn=3c870a0602fffffc9e6259fd0daef8c2&amp;scene=21#wechat_redirect" target="_blank" rel="noopener noreferrer">架构师，Agent、Harness、Loop 到底怎么分？一条运行链看清楚</a></li></ul>
+<ul><li><a href="https://mp.weixin.qq.com/s?__biz=MzAwNjQwNzU2NQ==&amp;mid=2650411090&amp;idx=1&amp;sn=c76e16afcbbc85405adc5b87fa465b71&amp;scene=21#wechat_redirect" target="_blank" rel="noopener noreferrer">架构师，怕 Codex 改过头？收藏这份防过度设计模板</a></li></ul>
+<p>如喜欢本文，请点击右上角，把文章分享到朋友圈</p>
+<p>如有想了解学习的技术点，请留言给若飞安排分享</p>
+<p>因公众号更改推送规则，请点“在看”并加“星标”第一时间获取精彩技术分享</p>
+<p>·END·</p>
+<h3 id="相关阅读">相关阅读：</h3>
+<ul><li>如何限制 Claude Code 修改项目外的文件？</li><li>Cowork 安全架构深度解析：从 Claude Code 到 Cowork，Anthropic 如何把“可控”做成产品</li><li>Clawdbot 的真正创新是网关：一篇了解架构、权限和风险</li><li>OpenClaw 是怎么工作的（4）：三道闸门治理工具“副作用”，别让 Agent 把系统带跑偏</li><li>Claude Skills 架构拆解：渐进披露、运行时与安全沙箱</li><li>企业 AI Loop 落地：先把目标、证据和权限写清楚</li></ul>
+<p>版权申明：内容来源网络，仅供学习研究，版权归原创者所有。如有侵权烦请告知，我们会立即删除并表示歉意。谢谢!</p>
+<p>架构师</p>
+<p>我们都是架构师！</p>
+<p><img alt="图片" src="/assets/img/img-004-1fba7909-2a154d8e816e.png" loading="lazy"></p>
+<p>关注架构师(JiaGouX)，添加“星标”</p>
+<p>获取每天技术干货，一起成为牛逼架构师</p>
+<p>技术群请加若飞：1321113940 进架构师群</p>
+<p>投稿、合作、版权等邮箱：<strong>admin@137x.com</strong></p>
+<p>归属：[[02-输入/按主题/AI与效率/_index|AI与效率]]</p>d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","article",null,{"className":"section doc-page","children":[["$","$Lf",null,{"className":"back-link","href":"/ext/","children":"← 返回外部沉淀"}],["$","h1",null,{"children":"Codex Sandbox 完整公开，OpenAI 怎么在本机给 Agent 限权？"}],["$","div",null,{"className":"doc-meta","dangerouslySetInnerHTML":{"__html":"2026-11-21 · <span class=\"badge\">微信公众号</span> · <a class=\"src-link\" href=\"https://mp.weixin.qq.com/s/DcqSSYb3JQgZqpJNBV_kFQ\" target=\"_blank\" rel=\"noopener\">原文来源 ↗</a> · <span class=\"m-src\">AI与效率/20261121-Codex-Sandbox-完整公开OpenAI-怎么在本机给-Agent-限权.md</span>"}}],["$","div",null,{"className":"source-row","children":["$","a",null,{"href":"https://mp.weixin.qq.com/s/DcqSSYb3JQgZqpJNBV_kFQ","target":"_blank","rel":"noopener noreferrer","children":"打开原文 ↗"}]}],["$","div",null,{"className":"doc-layout","children":[["$","div",null,{"className":"doc-body","dangerouslySetInnerHTML":{"__html":"$10"}}],"$L11"]}]]}],["$L12"],"$L13"]}],"p":"$@14","v":null,"s":"$7"}}]]
+b:[["children",{"s":{"n":"slug","t":"d","k":"e055","s":[]},"h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@c","v":"$a","s":"$7"},"c":"$Qd"}]]
+8:[["children",{"s":"ext","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@9","v":"$a","s":"$7"},"c":"$Qb"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0n0p-5f2u1w9o.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/2drkx-1gtb5l1.js","async":true}]],["$","html",null,{"lang":"zh-CN","suppressHydrationWarning":true,"children":["$","body",null,{"children":["$","$L3",null,{"children":["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]}]}]]}],"p":"$@6","v":null,"s":"$7"},"c":"$Q8"},"h":{"r":["$","$1","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Codex Sandbox 完整公开，OpenAI 怎么在本机给 Agent 限权？"}],["$","meta","1",{"name":"description","content":"技术、AI 与业务安全风控的个人知识系统"}],["$","link","2",{"rel":"icon","href":"/icon.svg?icon.0o8jd48gl9avy.svg","sizes":"any","type":"image/svg+xml"}],["$","$L1a","3",{}]]}]}],null]}],null]}],"p":"$@1b","v":null,"s":"$7"}},"u":"$@1c","b":"7vTCdB382AWHHgLQTW9TK"}
+1d:I[17906,["$2","$e"],"DocToc"]
+1e:I[97367,["$2"],"OutletBoundary"]
+11:["$","$L1d",null,{"entries":[{"text":"摘要速览","href":"#摘要速览","level":2},{"text":"核心内容","href":"#核心内容","level":2},{"text":"可执行启发","href":"#可执行启发","level":2},{"text":"我的想法","href":"#我的想法","level":2},{"text":"原文沉淀","href":"#原文沉淀","level":2},{"text":"目录","href":"#目录","level":3},{"text":"命令启动时限权","href":"#命令启动时限权","level":3},{"text":"MCP 服务另设权限","href":"#MCP-服务另设权限","level":3},{"text":"域名规则靠代理执行","href":"#域名规则靠代理执行","level":3},{"text":"三套系统，三种实现","href":"#三套系统-三种实现","level":3},{"text":"文件不继承沙箱限制","href":"#文件不继承沙箱限制","level":3},{"text":"用小场景核对权限","href":"#用小场景核对权限","level":3},{"text":"参考资料","href":"#参考资料","level":3},{"text":"相关阅读：","href":"#相关阅读","level":3}]}]
+12:["$","script","script-0",{"src":"/_next/static/chunks/0f4oqamsd9j6d.js","async":true}]
+13:["$","$L1e",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@1f"}]}]
+7:300
+1f:null
+1c:true
+7:C
+c:"$undefined"
+9:"$undefined"
+6:"$undefined"
+1b:"$undefined"
+14:"$undefined"

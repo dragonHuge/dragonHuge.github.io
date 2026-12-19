@@ -1,0 +1,104 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/2drkx-1gtb5l1.js"
+3:I[22894,["$2"],"SiteShell"]
+4:I[39756,["$2"],"default"]
+5:I[37457,["$2"],"default"]
+e:"/_next/static/chunks/0f4oqamsd9j6d.js"
+f:I[22016,["$2","$e"],""]
+15:"ViewportBoundary"
+16:I[97367,["$2"],"$15"]
+17:"MetadataBoundary"
+18:I[97367,["$2"],"$17"]
+19:"$Sreact.suspense"
+1a:I[27201,["$2"],"IconMark"]
+:HL["/_next/static/chunks/0n0p-5f2u1w9o.css","style"]
+7:X
+a:X
+a:C
+10:T446c,
+<style>
+.fs-callout{display:flex;gap:10px;padding:12px 14px;border-radius:8px;margin:14px 0;border-left:4px solid #c9cdd4}
+.fs-callout-e{font-size:18px;line-height:1.5;flex:none}
+.fs-callout-b{flex:1;min-width:0}
+.fs-callout-b>p:first-child{margin-top:0}
+.fs-callout-b>p:last-child{margin-bottom:0}
+.fs-grid{display:grid;gap:12px;margin:14px 0}
+.fs-col{min-width:0}
+.fs-todo .fs-cb{color:#3370ff;font-weight:700;margin-right:4px}
+.fs-mention{color:#3370ff;background:rgba(51,112,255,.08);border-radius:4px;padding:0 3px}
+.fs-img{margin:14px 0;text-align:center}
+.art-page .fs-img{margin-left:-16px;margin-right:-16px}
+.fs-img img{max-width:100%;height:auto;border-radius:8px;display:block;margin:0 auto}
+.fs-board{position:relative;margin:16px 0;border:1px solid #e2e2da;border-radius:10px;
+  background:#fafafa;height:clamp(320px,52vh,520px);overflow:hidden}
+.art-page .fs-board{margin-left:-16px;margin-right:-16px;border-radius:8px}
+.board-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  color:#8f959e;font-size:12.5px}
+.fs-embed{padding:10px 12px;border:1px dashed #c9cdd4;border-radius:8px;color:#8f959e;font-size:13px;margin:12px 0}
+.md mark{padding:0 2px;border-radius:3px}
+@media(max-width:640px){.fs-grid{grid-template-columns:1fr!important}}
+</style>
+<blockquote><p>官方文档：https://arthas.aliyun.com/doc/</p></blockquote><h1 id="sec-1">简介</h1><p>Arthas 是一款线上监控诊断产品，通过<u>全局视角实时查看应用 load、内存、gc、线程的状态信息</u>，并能在不修改应用代码的情况下，对业务问题进行诊断，包括查看方法调用的出入参、异常，监测方法执行耗时，类加载信息等，大大提升线上问题排查效率。</p><h1 id="sec-2">实践1：线程池分析</h1><blockquote><p><strong>背景</strong>：查看某容器下线程池的活跃线程数、等待队列负载情况，据此判断线程池配置是否合理。</p><p><strong>场景实践</strong>：场景详情见<span class="fs-mention">@Talos理论 &amp; 实践</span>中的「Consumer配置调优」模块。</p><p>教程文档：https://arthas.aliyun.com/doc/quick-start.html#_5-%E9%80%9A%E8%BF%87-jad-%E6%9D%A5%E5%8F%8D%E7%BC%96%E8%AF%91-main-class</p></blockquote><h2 id="sec-3"><strong>启动arthas</strong></h2><pre><code>curl -O https://arthas.aliyun.com/arthas-boot.jar
+java -jar arthas-boot.jar</code></pre><p>下图可以看到，容器中仅有1个正在运行的进程。</p><h2 id="sec-4"><strong>进入目标进程</strong></h2><p><strong>直接输入目标进程的序号并回车即可</strong>。</p><blockquote><p>如下图，输入1，回车，Arthas就attach到目标进程上了。</p></blockquote><h2 id="sec-5"><strong>开始诊断</strong></h2><h3 id="sec-6"><strong><code>dashboard</code></strong>：当前系统的实时数据面板，<code>ctrl+c</code>退出。</h3><ol><li><strong>如图所示，有两种线程</strong>：</li></ol><ul><li><blockquote><p>这个线程的个数，与talos consumer的<em><code>GALAXY_TALOS_PRODUCER_THREAD_POOL_SIZE</code></em>配置有关，其决定了：<strong>你的程序能同时并发拉取多少个分区的网络数据。</strong></p></blockquote></li></ul><ul><li><code>风控平台-talos-passport-action-XX </code>：<strong>自定义的消费线程池</strong>。</li></ul><ol><li><strong>线程状态：</strong></li></ol><ul><li><mark style="background:#d3f9d8;color:inherit;padding:0 2px;border-radius:3px"><strong><code>RUNNABLE</code></strong></mark><strong>  </strong>： 运行中 / 就绪。即：“正在执行” 或者 “等待CPU调度执行”。</li></ul><ul><li><mark style="background:#ffe8cc;color:inherit;padding:0 2px;border-radius:3px"><strong><code>TIMED_WAITING</code></strong></mark>： 限时等待。即：“线程主动挂起，暂停执行，不消耗CPU”。这有两种情况：1. QPS低，线程池空闲      2.线程挂起等待网络IO。</li></ul><ol><li>且上图中可看到消费线程池，同时运行的线程为34个，但代码中配置核心线程池数为25。因此可以判断：<strong>等待队列满，且</strong><strong><code>TIMED_WAITING</code></strong><strong>的线程是在等网络IO</strong>。</li></ol><pre><code>WORKER_POOL = new ThreadPoolExecutor(25, 50, 60L, TimeUnit.SECONDS,
+        new LinkedBlockingQueue&lt;&gt;(2500), new ThreadFactory() {
+    public Thread newThread(@NotNull Runnable r) {
+        return new Thread(r, "风控平台-talos-passport-action-" + System.currentTimeMillis());
+    }
+}, new ThreadPoolExecutor.CallerRunsPolicy()</code></pre><ol><li><mark style="background:#ffe066;color:inherit;padding:0 2px;border-radius:3px"><strong><code>systemload.average</code></strong></mark>参数<strong>：显示的是 过去 1 分钟 的平均负载，用来衡量系统的繁忙程度。</strong></li></ol><blockquote><p>简单理解：</p><ul><li>CPU 核数 = 收费窗口的数量。（4 核 即有 4 个窗口）</li></ul><ul><li>System Load = 正在办理 + 正在排队的车辆总数。</li></ul></blockquote><p>判断负载高低，必须结合 <strong>CPU 核数</strong> 来看。你的机器是 <strong>4核</strong>：</p><ul><li><strong>Load &lt; 4</strong>：健康。4 个窗口都在干活，偶尔有车来，马上就能办完，几乎不用排队。</li></ul><ul><li><strong>Load = 4</strong>：满载。4 个窗口全部坐满，且没有空闲，但也没有车在排队。</li></ul><ul><li><strong>Load &gt; 4</strong>：过载（排队）。窗口全满，后面还有车排起了长龙。</li></ul><p>图中值为126.65，意味着有126个任务在等待处理，但系统却只有4核。但<u>奇怪的是，CPU负载仅有5%</u>。</p><p>这说明有可能：<strong>当前进程任务属于IO密集型，大量请求卡在等待网络IO上</strong>。</p><blockquote><p><mark style="background:#ffe066;color:inherit;padding:0 2px;border-radius:3px">但还有一种情况：</mark><mark style="background:#ffe066;color:inherit;padding:0 2px;border-radius:3px"><strong>宿主机负载高，</strong></mark><mark style="background:#ffe066;color:inherit;padding:0 2px;border-radius:3px">这是容器的一个坑</mark>。--- <span style="color:#d83931"><strong>从后文分析得出结论，这里的高负载正是宿主机的原因，而非线程僵住。</strong></span></p><p>Arthas 读到的 System Load 往往是<strong>物理宿主机</strong>的负载，而不是你当前容器的。如果这台物理机上别的容器在“挖矿”或跑大数据，你的 Load 也会显示 126，但你的 CPU 使用率很低。</p></blockquote><p>因此，<mark style="background:#ffd8a8;color:inherit;padding:0 2px;border-radius:3px"><strong>需要进一步分析线程池情况，继续向下探究</strong></mark>。</p><h3 id="sec-7"><strong>ognl 表达式：万能探针，Arthas最强大的工具。</strong></h3><blockquote><p>简介<strong>：</strong>OGNL 全称是 <strong>Object-Graph Navigation Language</strong>（对象图导航语言）。它就像是 Java 内存世界的 <strong>“GPS 导航”</strong> 或 <strong>“万能探针”</strong>。</p><p>在 Arthas 中，OGNL 是最强大的工具，因为它允许你通过一行简单的文本命令，直接<strong>钻进</strong>正在运行的 JVM 内存里，去<strong>读取</strong>或<strong>修改</strong>任意对象的属性、调用任意方法，而不需要你写一行 Java 代码或重启服务。</p></blockquote><h4 id="sec-8">语法：</h4><p>在 OGNL 表达式里，为了区分<strong>静态（Static）资源和普通资源</strong>，它有一套特殊的语法规则。</p><ol><li><pre><code>TalosFingerPrintConsumer.WORKER_POOL // 假设 WORKER_POOL 是静态的</code></pre></li><li><pre><code>// 第一个 @ 告诉它后面是类名，第二个 @ 告诉它后面是静态变量
+@com.example...TalosFingerPrintConsumer@WORKER_POOL</code></pre></li></ol><ol><li><pre><code>workerPool.getQueue().size() // Java写法
+workerPool.queue.size // OGNL写法，它会自动去调用 getQueue() 和 size()，或者直接访问字段</code></pre></li></ol><ol><li><pre><code>myMap.get("Register") // java
+myMap['Register'] // ognl</code></pre></li></ol><h4 id="sec-9">接着实践：查看线程池的资源情况</h4><pre><code>ognl '@com.example.risk.risk.风控平台.app.consumer.fingerprint.TalosFingerPrintConsumer@WORKER_POOL'</code></pre><p>拿到以下结果：</p><pre><code>@ThreadPoolExecutor[
+    ctl=@AtomicInteger[-536870878],
+    COUNT_BITS=@Integer[29],
+    CAPACITY=@Integer[536870911],
+    RUNNING=@Integer[-536870912],
+    SHUTDOWN=@Integer[0],
+    STOP=@Integer[536870912],
+    TIDYING=@Integer[1073741824],
+    TERMINATED=@Integer[1610612736],
+    workQueue=@LinkedBlockingQueue[isEmpty=true;size=0], // 等待队列
+    mainLock=@ReentrantLock[java.util.concurrent.locks.ReentrantLock@36921067[Unlocked]],
+    workers=@HashSet[isEmpty=false;size=34], // 当前存活的线程数
+    termination=@ConditionObject[java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject@17927394],
+    largestPoolSize=@Integer[34], // 历史峰值线程数
+    completedTaskCount=@Long[0], // 历史已完成的任务总数
+    threadFactory=@[com.example.risk.risk.风控平台.app.consumer.fingerprint.TalosFingerPrintConsumer$3@1154de98],
+    handler=@CallerRunsPolicy[java.util.concurrent.ThreadPoolExecutor$CallerRunsPolicy@323550b8], // 拒绝策略
+    keepAliveTime=@Long[60000000000], // 临时线程存活时间（单位：纳秒），此时是60s。
+    allowCoreThreadTimeOut=@Boolean[false],
+    corePoolSize=@Integer[25], // 核心线程数
+    maximumPoolSize=@Integer[50], // 最大线程数
+    defaultHandler=@AbortPolicy[java.util.concurrent.ThreadPoolExecutor$AbortPolicy@36bf9bb9],
+    shutdownPerm=@RuntimePermission[("java.lang.RuntimePermission" "modifyThread")], // 关闭权限令牌，当有人调用 threadPool.shutdown() 时，JDK 内部会检查调用者是否有权“修改线程”（modifyThread）。如果有配置 SecurityManager，JDK 就会拿这个令牌去验证。如果没有配置（绝大多数情况），这个字段就是个摆设。
+    acc=null,
+    ONLY_ONE=@Boolean[true],
+    $assertionsDisabled=@Boolean[true],
+]</code></pre><p><strong>关键参数分析</strong>：等待队列为空(workQueue)、当前存活线程数(workers)=34、历史已完成任务总数(completedTaskCount)=0、但核心线程数(corePoolSize)=25。</p><p><strong>分析参数后，发现</strong><mark style="background:#ffd8a8;color:inherit;padding:0 2px;border-radius:3px"><span style="color:#d83931"><u><strong>2个诡异情况</strong></u></span></mark>：</p><ol><li>等待队列为空，说明任务未堆积，但此时存活线程数却大于核心线程数(34 &gt; 25)。</li></ol><ol><li>历史已完成的任务总数为0，这说明没有任何已被完成的任务。</li></ol><p>而这2个诡异情况，指向了一种可能：进程在被一大波流量冲击后，线程数从25-&gt;34，之后所有线程僵死阻塞，导致历史已完成的任务总数为0，且存货线程数始终为34。但从监控日志来看，服务是在正常运行的，因此不可能是这种情况。</p><p><strong>以上，单靠查看线程池参数，无法解释上述情况，</strong><mark style="background:#ffd8a8;color:inherit;padding:0 2px;border-radius:3px"><strong>因此继续深入到某个线程内部，查看其执行情况。</strong></mark></p><h3 id="sec-10">Thread：查看当前线程信息，查看线程的堆栈信息</h3><pre><code>thread | grep 风控平台-talos // 查看当前所有线程信息（name like '风控平台-talos'）
+thread 372 // 查看线程ID：372的堆栈情况。</code></pre><p>抽样查看某几个线程的堆栈情况，发现大多如下：</p><pre><code>[arthas@1]$ thread 378
+"风控平台-talos-passport-action-1765447939591" Id=378 TIMED_WAITING on java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject@5712cd35
+    at sun.misc.Unsafe.park(Native Method)
+    -  waiting on java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject@5712cd35
+    at java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:215)
+    at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:2078)
+    at java.util.concurrent.LinkedBlockingQueue.poll(LinkedBlockingQueue.java:467)
+    at java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1073)
+    at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1134)
+    at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+    at java.lang.Thread.run(Thread.java:750)</code></pre><blockquote><p>此时核心线程数25，活跃线程数34。</p></blockquote><p>从抽样的线程堆栈信息可知：<mark style="background:#ffe066;color:inherit;padding:0 2px;border-radius:3px"><strong>线程并没有卡死，它只是在摸鱼(空闲等待)</strong></mark>。</p><p>它正在执行 <code>ThreadPoolExecutor.getTask()</code>，进而调用队列的 <code>poll()</code> 方法。</p><p>意思是这个线程是空闲的并未僵死，它在盯着任务队列，等待任务分配，<u><strong>若这9个临时线程连续60s内未被调度</strong></u>，<strong>才会自动销毁</strong>，此时活跃线程数就会稳定到核心线程数上(25)。</p><blockquote><p>另外一种方法佐证上述结论：<strong>对比</strong><strong><code>workers.size</code></strong><strong> 与 </strong><strong><code>activeCount</code></strong><strong> </strong></p><ul><li><strong><code>activeCount</code></strong><strong>：正在干活的线程数</strong>。其并不是 <code>ThreadPoolExecutor</code> 类中的一个“成员变量”，而是一个“方法”，是实时计算出来的。</li></ul><p>上图可知，此时正在干活的线程数为0，而存活的线程数为34。所以这34个线程都在等待。</p></blockquote><p><mark style="background:#ffe066;color:inherit;padding:0 2px;border-radius:3px"><span style="color:#d83931"><strong>那么此时就可以回答上边的遗留问题</strong></span></mark>：</p><div class="fs-callout" style="background:#ffe8cc;border-left-color:#f5a623"><div class="fs-callout-e">💡</div><div class="fs-callout-b"><p><mark style="background:#a5d8ff;color:inherit;padding:0 2px;border-radius:3px"><strong>Q1</strong></mark>：<strong>观察10分钟后，</strong><strong><code>workers</code></strong><strong> 依然是 34（或在 25-34 之间波动），而不是稳定降回 25，为什么？</strong></p><p><strong>答</strong>：</p><p>只要有一点点流量，倒计时就会“重置”。<code>keepAliveTime=60s</code> 的意思是：<strong>连续 60 秒</strong>没有任何活干。</p><p><mark style="background:#fff3bf;color:inherit;padding:0 2px;border-radius:3px"><strong>在持续运行的消息队列应用中，只要不是彻底断流，线程池往往很难缩容回 Core 大小，因为总有零星任务在“续命”。</strong></mark></p></div></div><div class="fs-callout" style="background:#ffe8cc;border-left-color:#f5a623"><div class="fs-callout-e">💡</div><div class="fs-callout-b"><p><mark style="background:#a5d8ff;color:inherit;padding:0 2px;border-radius:3px"><strong>Q2</strong></mark>：<strong><code>completedTaskCount</code></strong><strong> 为什么始终是 0</strong>？</p><p><strong>答</strong>：这是一个非常底层的 JDK 实现细节。</p><ul><li><strong>OGNL 看到的字段</strong>：你通过 OGNL <code>@...WORKER_POOL</code> 看到的是 <code>ThreadPoolExecutor</code> 对象里的<strong>原始字段</strong> <code>private long completedTaskCount</code>。</li></ul><ul><li><strong>更新时机</strong>：<mark style="background:#fff3bf;color:inherit;padding:0 2px;border-radius:3px">这个字段</mark><mark style="background:#fff3bf;color:inherit;padding:0 2px;border-radius:3px"><strong>不是实时更新的</strong></mark><mark style="background:#fff3bf;color:inherit;padding:0 2px;border-radius:3px">！它只有在 </mark><mark style="background:#fff3bf;color:inherit;padding:0 2px;border-radius:3px"><strong>Worker 线程被销毁（退出）的那一刻</strong></mark><mark style="background:#fff3bf;color:inherit;padding:0 2px;border-radius:3px">，</mark><mark style="background:#fff3bf;color:inherit;padding:0 2px;border-radius:3px"><strong>才会把这个线程一生干完的任务数累加到全局计数器里</strong></mark>。</li></ul><blockquote><p><strong>因此有个推论</strong>：</p><ul><li>因为那 34 个线程（包括那 9 个临时工）<strong>目前都还活着</strong>，还没人“离职”。</li></ul><ul><li>所以它们干过的活，都记在它们的线程局部变量中，还没上报给由 OGNL 监控的全局变量。</li></ul><ul><li>因此你会看到全局 <code>completedTaskCount</code> 一直是 0，<u>直到有一天流量彻底停了 60 秒，那 9 个线程被销毁了，这个数字才会突然跳变</u>。</li></ul></blockquote></div></div><h1 id="sec-11">实践2：耗时分析</h1><blockquote><p>暂无场景</p></blockquote><h1 id="sec-12">实践3：内存分析</h1><blockquote><p>risk-ip-reputation某容器内存压力大，使用率到80%，跟其他容器对比后发现，单容器持续运行时间越长，内存使用率越高，怀疑存在内存泄漏问题，因此使用arthas分析下内存情况。</p></blockquote><p>首先看dashboard：</p>d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","article",null,{"className":"section doc-page","children":[["$","$Lf",null,{"className":"back-link","href":"/writing/","children":"← 返回知识体系"}],["$","div",null,{"className":"eyebrow","children":"经验沉淀"}],["$","h1",null,{"children":"Arthas理论&实践：阿里开源、Java在线诊断工具"}],["$","div",null,{"className":"doc-meta","dangerouslySetInnerHTML":{"__html":"2025-12-25<em class=\"fs-tag\" style=\"display:inline-block;font-size:10.5px;line-height:1;padding:3px 7px;border-radius:99px;background:rgba(51,112,255,.10);color:#3370ff;margin-left:6px;vertical-align:1px;font-style:normal\">\"飞书工作积累\"</em>"}}],["$","div",null,{"className":"doc-layout","children":[["$","div",null,{"className":"doc-body","dangerouslySetInnerHTML":{"__html":"$10"}}],"$L11"]}]]}],["$L12"],"$L13"]}],"p":"$@14","v":null,"s":"$7"}}]]
+b:[["children",{"s":{"n":"id","t":"d","k":"tech-fs-celxanoe","s":[]},"h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@c","v":"$a","s":"$7"},"c":"$Qd"}]]
+8:[["children",{"s":"writing","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@9","v":"$a","s":"$7"},"c":"$Qb"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0n0p-5f2u1w9o.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/2drkx-1gtb5l1.js","async":true}]],["$","html",null,{"lang":"zh-CN","suppressHydrationWarning":true,"children":["$","body",null,{"children":["$","$L3",null,{"children":["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]}]}]]}],"p":"$@6","v":null,"s":"$7"},"c":"$Q8"},"h":{"r":["$","$1","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Arthas理论&实践：阿里开源、Java在线诊断工具"}],["$","meta","1",{"name":"description","content":"技术、AI 与业务安全风控的个人知识系统"}],["$","link","2",{"rel":"icon","href":"/icon.svg?icon.0o8jd48gl9avy.svg","sizes":"any","type":"image/svg+xml"}],["$","$L1a","3",{}]]}]}],null]}],null]}],"p":"$@1b","v":null,"s":"$7"}},"u":"$@1c","b":"7vTCdB382AWHHgLQTW9TK"}
+1d:I[17906,["$2","$e"],"DocToc"]
+1e:I[97367,["$2"],"OutletBoundary"]
+11:["$","$L1d",null,{"entries":[{"text":"简介","href":"#sec-1","level":1},{"text":"实践1：线程池分析","href":"#sec-2","level":1},{"text":"启动arthas","href":"#sec-3","level":2},{"text":"进入目标进程","href":"#sec-4","level":2},{"text":"开始诊断","href":"#sec-5","level":2},{"text":"dashboard：当前系统的实时数据面板，ctrl+c退出。","href":"#sec-6","level":3},{"text":"ognl 表达式：万能探针，Arthas最强大的工具。","href":"#sec-7","level":3},{"text":"Thread：查看当前线程信息，查看线程的堆栈信息","href":"#sec-10","level":3},{"text":"实践2：耗时分析","href":"#sec-11","level":1},{"text":"实践3：内存分析","href":"#sec-12","level":1}]}]
+12:["$","script","script-0",{"src":"/_next/static/chunks/0f4oqamsd9j6d.js","async":true}]
+13:["$","$L1e",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@1f"}]}]
+7:300
+1f:null
+1c:true
+7:C
+c:"$undefined"
+9:"$undefined"
+6:"$undefined"
+1b:"$undefined"
+14:"$undefined"

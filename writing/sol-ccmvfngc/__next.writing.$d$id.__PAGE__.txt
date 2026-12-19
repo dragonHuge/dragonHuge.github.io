@@ -1,0 +1,70 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/2drkx-1gtb5l1.js"
+3:I[22894,["$2"],"SiteShell"]
+4:I[39756,["$2"],"default"]
+5:I[37457,["$2"],"default"]
+e:"/_next/static/chunks/0f4oqamsd9j6d.js"
+f:I[22016,["$2","$e"],""]
+15:"ViewportBoundary"
+16:I[97367,["$2"],"$15"]
+17:"MetadataBoundary"
+18:I[97367,["$2"],"$17"]
+19:"$Sreact.suspense"
+1a:I[27201,["$2"],"IconMark"]
+:HL["/_next/static/chunks/0n0p-5f2u1w9o.css","style"]
+7:X
+a:X
+a:C
+10:T1984,
+<style>
+.fs-callout{display:flex;gap:10px;padding:12px 14px;border-radius:8px;margin:14px 0;border-left:4px solid #c9cdd4}
+.fs-callout-e{font-size:18px;line-height:1.5;flex:none}
+.fs-callout-b{flex:1;min-width:0}
+.fs-callout-b>p:first-child{margin-top:0}
+.fs-callout-b>p:last-child{margin-bottom:0}
+.fs-grid{display:grid;gap:12px;margin:14px 0}
+.fs-col{min-width:0}
+.fs-todo .fs-cb{color:#3370ff;font-weight:700;margin-right:4px}
+.fs-mention{color:#3370ff;background:rgba(51,112,255,.08);border-radius:4px;padding:0 3px}
+.fs-img{margin:14px 0;text-align:center}
+.art-page .fs-img{margin-left:-16px;margin-right:-16px}
+.fs-img img{max-width:100%;height:auto;border-radius:8px;display:block;margin:0 auto}
+.fs-board{position:relative;margin:16px 0;border:1px solid #e2e2da;border-radius:10px;
+  background:#fafafa;height:clamp(320px,52vh,520px);overflow:hidden}
+.art-page .fs-board{margin-left:-16px;margin-right:-16px;border-radius:8px}
+.board-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  color:#8f959e;font-size:12.5px}
+.fs-embed{padding:10px 12px;border:1px dashed #c9cdd4;border-radius:8px;color:#8f959e;font-size:13px;margin:12px 0}
+.md mark{padding:0 2px;border-radius:3px}
+@media(max-width:640px){.fs-grid{grid-template-columns:1fr!important}}
+</style>
+<h2 id="sec-1">一、事件概述</h2><table><tbody><tr><th><p>项目</p></th><th><p>内容</p></th></tr><tr><td><p><strong>事件</strong></p></td><td><p><span style="color:#d83931"><strong>标签库（risk-tag-list）MR 中误删关键代码行，后续上线触发线上部分名单不生效</strong></span></p></td></tr><tr><td><p><strong>发现时间</strong></p></td><td><p>2026-04-20（周一）</p></td></tr><tr><td><p><strong>影响时段</strong></p></td><td><p>2026-04-17（周五）~ 2026-04-20（周一回滚前）</p></td></tr><tr><td><p><strong>影响范围</strong></p></td><td><p><span style="color:#d83931"><strong>国内 + 测试环境，部分名单不生效，不导致误伤。</strong></span></p></td></tr><tr><td><p><strong>处理人</strong></p></td><td><p>孙小龙、刘佳峰</p></td></tr><tr><td><p><strong>当前状态</strong></p></td><td><p>已回滚止血，代码修复中，预计 04-22 上线</p></td></tr></tbody></table><h2 id="sec-2">二、时间线</h2><h3 id="sec-3">阶段一：隐患埋入</h3><p>某次 MR（MR#36）中，对 <code>OperatorTagServiceImpl.java</code> 进行修改时，<strong>误删了第 104 行的关键代码</strong>：</p><pre><code>// 被误删的代码
+items.addToTags(tagItem);
+</code></pre><p>该行负责将标签项写入名单集合，删除后导致名单无法正常加载对应标签。</p><p>由于本次 MR 属于非功能性变动，合并后<strong>未触发上线</strong>，隐患静默潜伏。</p><h3 id="sec-4">阶段二：隐患触发（04-16 周四）</h3><p>组内 JVM 内存调优任务，调优完成后上线。上线版本包含了阶段一中误删代码的变更，隐患正式生效。</p><h3 id="sec-5">阶段三：问题发现（04-20 周一）</h3><p>周一有大模型测试联调，发现标签库不生效。随即拉刘佳峰一起排查，最终定位到误删的 <code>items.addToTags(tagItem)</code> 这行代码。</p><p><strong>处置动作</strong>：当天回滚至上一个稳定版本，恢复名单功能。</p><h3 id="sec-6">阶段四：修复上线（进行中）</h3><p>正在修改代码，预计 04-22（周三）完成上线。</p><hr><h2 id="sec-7">三、影响分析</h2><table><tbody><tr><th><p>维度</p></th><th><p>评估</p></th></tr><tr><td><p><strong>影响面</strong></p></td><td><p>国内 + 测试环境的部分名单不生效</p></td></tr><tr><td><p><strong>业务影响</strong></p></td><td><p>黑名单中的恶意团伙请求被放行，<strong>不会导致误伤正常用户</strong></p></td></tr><tr><td><p><strong>实际损失</strong></p></td><td><p>周末期间无恶意团伙、批量账号攻击事件，影响可控</p></td></tr><tr><td><p><strong>持续时间</strong></p></td><td><p>约 3 天（04-17 周五 ~ 04-20 周一回滚）</p></td></tr></tbody></table><hr><h2 id="sec-8">四、根因分析</h2><pre><code>MR 代码变更时误删关键行
+        │
+        ▼
+非功能性变动，未上线 ── 隐患静默潜伏
+        │
+        ▼
+同事JVM调优后上线 ── 携带了误删代码
+        │
+        ▼
+部分名单不生效 ── 黑名单放行恶意团伙请求
+</code></pre><p><strong>根因</strong>：代码撰写不严谨 + 需求实现到上线流程不严谨。</p><p>具体来说：</p><ol><li><strong>代码 Review 不充分</strong>：MR 中的误删未在 Code Review 环节被发现</li></ol><ol><li><strong>变更与上线脱节</strong>：代码合入主干后未及时上线，导致后续无关变更上线时携带了未验证的改动</li></ol><ol><li><strong>缺乏增量变更验证</strong>：JVM 调优上线时，未对本次上线包含的所有代码变更做完整回归</li></ol><hr><h2 id="sec-9">五、改进措施</h2><table><tbody><tr><th><p>#</p></th><th><p>改进项</p></th><th><p>负责人</p></th><th><p>预计完成</p></th></tr><tr><td><p>1</p></td><td><p><strong>严格 Code Review</strong>：MR 合入前逐行审查 diff，尤其关注非预期的删除行</p></td><td><p>孙小龙</p></td><td><p>长期执行</p></td></tr><tr><td><p>2</p></td><td><p><strong>合入即上线原则</strong>：代码合入主干后应尽快上线验证，避免"写了不上"的悬挂状态</p></td><td><p>孙小龙</p></td><td><p>长期执行</p></td></tr><tr><td><p>3</p></td><td><p><strong>上线前增量 diff 检查</strong>：每次上线前，对比上一次线上版本的完整 diff，确认无非预期变更</p></td><td><p>孙小龙</p></td><td><p>长期执行</p></td></tr><tr><td><p>4</p></td><td><p><strong>关键逻辑加单测覆盖</strong>：为 <code>addToTags</code> 等名单核心写入逻辑补充单元测试，防止误删后无感知</p></td><td><p>孙小龙</p></td><td><p>04-30</p></td></tr></tbody></table><hr><h2 id="sec-10">六、经验教训</h2><blockquote><strong>一行代码的误删，可以静默潜伏数周，直到一次无关的上线将它带到生产环境。</strong></blockquote><ul><li>非功能性 MR 也要认真逐行 Review，"改得少"不等于"改得对"</li></ul><ul><li>合入不上线 = 给未来埋雷，任何已合入的变更都应尽快闭环</li></ul><ul><li>上线不只是看自己的改动，还要看"从上次上线到现在，主干上到底多了什么"</li></ul>d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","article",null,{"className":"section doc-page","children":[["$","$Lf",null,{"className":"back-link","href":"/writing/","children":"← 返回知识体系"}],["$","div",null,{"className":"eyebrow","children":"平台方案架构设计"}],["$","h1",null,{"children":"复盘 · 标签库代码误删导致部分名单不生效"}],["$","div",null,{"className":"doc-meta","dangerouslySetInnerHTML":{"__html":"2026-04-21<em class=\"fs-tag\" style=\"display:inline-block;font-size:10.5px;line-height:1;padding:3px 7px;border-radius:99px;background:rgba(51,112,255,.10);color:#3370ff;margin-left:6px;vertical-align:1px;font-style:normal\">\"飞书工作积累 · 我主导的设计\"</em>"}}],["$","div",null,{"className":"doc-layout","children":[["$","div",null,{"className":"doc-body","dangerouslySetInnerHTML":{"__html":"$10"}}],"$L11"]}]]}],["$L12"],"$L13"]}],"p":"$@14","v":null,"s":"$7"}}]]
+b:[["children",{"s":{"n":"id","t":"d","k":"sol-ccmvfngc","s":[]},"h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@c","v":"$a","s":"$7"},"c":"$Qd"}]]
+8:[["children",{"s":"writing","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@9","v":"$a","s":"$7"},"c":"$Qb"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0n0p-5f2u1w9o.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/2drkx-1gtb5l1.js","async":true}]],["$","html",null,{"lang":"zh-CN","suppressHydrationWarning":true,"children":["$","body",null,{"children":["$","$L3",null,{"children":["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]}]}]]}],"p":"$@6","v":null,"s":"$7"},"c":"$Q8"},"h":{"r":["$","$1","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"复盘 · 标签库代码误删导致部分名单不生效"}],["$","meta","1",{"name":"description","content":"技术、AI 与业务安全风控的个人知识系统"}],["$","link","2",{"rel":"icon","href":"/icon.svg?icon.0o8jd48gl9avy.svg","sizes":"any","type":"image/svg+xml"}],["$","$L1a","3",{}]]}]}],null]}],null]}],"p":"$@1b","v":null,"s":"$7"}},"u":"$@1c","b":"7vTCdB382AWHHgLQTW9TK"}
+1d:I[17906,["$2","$e"],"DocToc"]
+1e:I[97367,["$2"],"OutletBoundary"]
+11:["$","$L1d",null,{"entries":[{"text":"一、事件概述","href":"#sec-1","level":2},{"text":"二、时间线","href":"#sec-2","level":2},{"text":"阶段一：隐患埋入","href":"#sec-3","level":3},{"text":"阶段二：隐患触发（04-16 周四）","href":"#sec-4","level":3},{"text":"阶段三：问题发现（04-20 周一）","href":"#sec-5","level":3},{"text":"阶段四：修复上线（进行中）","href":"#sec-6","level":3},{"text":"三、影响分析","href":"#sec-7","level":2},{"text":"四、根因分析","href":"#sec-8","level":2},{"text":"五、改进措施","href":"#sec-9","level":2},{"text":"六、经验教训","href":"#sec-10","level":2}]}]
+12:["$","script","script-0",{"src":"/_next/static/chunks/0f4oqamsd9j6d.js","async":true}]
+13:["$","$L1e",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@1f"}]}]
+7:300
+1f:null
+1c:true
+7:C
+c:"$undefined"
+9:"$undefined"
+6:"$undefined"
+1b:"$undefined"
+14:"$undefined"

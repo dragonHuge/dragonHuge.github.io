@@ -1,0 +1,184 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/2drkx-1gtb5l1.js"
+3:I[22894,["$2"],"SiteShell"]
+4:I[39756,["$2"],"default"]
+5:I[37457,["$2"],"default"]
+b:I[97367,["$2"],"OutletBoundary"]
+c:"$Sreact.suspense"
+e:"ViewportBoundary"
+f:I[97367,["$2"],"$e"]
+11:"MetadataBoundary"
+12:I[97367,["$2"],"$11"]
+14:I[68027,["$2"],"default",1]
+:HL["/_next/static/chunks/0n0p-5f2u1w9o.css","style"]
+7:X
+9:[["children",{"s":"__PAGE__","h":512,"d":{"r":["$","$1","c",{"children":["$La",[["$","script","script-0",{"src":"/_next/static/chunks/0f4oqamsd9j6d.js","async":true,"nonce":"$undefined"}]],["$","$Lb",null,{"children":["$","$c",null,{"name":"Next.MetadataOutlet","children":"$@d"}]}]]}],"p":false,"v":null}}]]
+8:[["children",{"s":{"n":"id","t":"d","k":"tech-rb-apus-thrift","s":[]},"h":512,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L5",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$7"},"c":"$Q9"}]]
+6:[["children",{"s":"writing","h":512,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L5",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$7"},"c":"$Q8"}]]
+0:{"P":null,"c":["","writing","tech-rb-apus-thrift",""],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0n0p-5f2u1w9o.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/_next/static/chunks/2drkx-1gtb5l1.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"zh-CN","suppressHydrationWarning":true,"children":["$","body",null,{"children":["$","$L3",null,{"children":["$","$L4",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L5",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}]}]}]]}],"p":false,"v":null},"c":"$Q6"},"h":{"r":["$","$1","h",{"children":[null,["$","$Lf",null,{"children":"$L10"}],["$","$L12",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$c",null,{"name":"Next.Metadata","children":"$L13"}]}],null]}],null]}],"p":false,"v":null}},"m":"$undefined","G":["$14",[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0n0p-5f2u1w9o.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","p":"$undefined","d":"$undefined","b":"7vTCdB382AWHHgLQTW9TK"}
+15:"/_next/static/chunks/0f4oqamsd9j6d.js"
+16:I[22016,["$2","$15"],""]
+7:C
+17:T28e0,<blockquote><p>本文是工程<strong>规则</strong>（团队约定 + 踩坑结论），不是入门教程： 适合「已经知道要做什么，只想知道怎么做才不出事」的场景。</p></blockquote>
+<h2 id="1-适用范围">1. 适用范围</h2>
+<p>风控服务对外暴露 thrift RPC（Server），以及风控服务 / Spark 离线 / BVT 脚本调下游 thrift（Client）。</p>
+<p><strong>不</strong>覆盖：HTTP API（不用）、gRPC（不用）、Dubbo（不用）。</p>
+<hr>
+<h2 id="2-版本-依赖">2. 版本 / 依赖</h2>
+<table><thead><tr><th>坐标</th><th>备注</th></tr></thead><tbody><tr><td><code>com.example:apus-server</code></td><td>Server 侧</td></tr><tr><td><code>com.example:apus-client</code></td><td>Client 侧</td></tr><tr><td><code>com.example:apus-registry-zookeeper</code></td><td>ZK 服务注册/发现</td></tr><tr><td><code>com.example:公司-common-zookeeper</code></td><td>ZKFacade / EnvironmentType（单 ZK + ZONE 用）</td></tr><tr><td><code>org.apache.thrift:thrift</code></td><td>apus 编译期依赖的公司 fork（含 <code>TBinaryProtocol$Factory(long,long)</code>）</td></tr></tbody></table>
+<p>版本号通过 <code>${apusVersion}</code> 在根 pom 统一管理；新项目对齐同版本。</p>
+<p>thrift IDL 单独 module（如 <code>${artifactPrefix}-thrift</code>），<strong>不在 reactor 内</strong>，独立发包，避免循环依赖。</p>
+<hr>
+<h2 id="3-Server-标准骨架">3. Server 标准骨架</h2>
+<h3 id="3-1-Application-Spring-Boot-main">3.1 Application（Spring Boot main）</h3>
+<pre><code>@SpringBootApplication
+public class ${serviceApplicationClass} {
+    static { System.setProperty("logging.config", "classpath:logback-spring.xml"); }
+    public static void main(String[] args) {
+        SpringApplication.run(${serviceApplicationClass}.class, args);
+    }
+}</code></pre>
+<h3 id="3-2-Server-ApplicationRunner-启动-apus">3.2 Server（ApplicationRunner 启动 apus）</h3>
+<p><strong>铁律</strong>：<code>Bootstrap.start()</code> <strong>必须</strong>在 <code>ApplicationRunner.run()</code> 里，<strong>不能</strong>写在 <code>main()</code> —— 否则 Spring 还没装配完 BeanConfiguration，apus 拿不到 RPC impl。</p>
+<pre><code>@Slf4j
+public class ${apusServerClass} implements ApplicationRunner {
+
+    @Value("${apus.port}")
+    private int port;
+
+    private final Environment env;
+    private final ${serviceImplClass} serviceImpl;
+
+    public ${apusServerClass}(Environment env, ${serviceImplClass} serviceImpl) {
+        this.env = env;
+        this.serviceImpl = serviceImpl;
+    }
+
+    @Override
+    public void run(ApplicationArguments args) throws Exception {
+        String zkEnv = resolveZkEnv();
+        if (isBlank(zkEnv)) {
+            PerfCounter.setMeterCount("${metricPrefix}.startup.zk_env_missing", 1);
+            log.error("zkEnv is empty, shutting down");
+            System.exit(1);
+        }
+
+        EnvironmentType currentEnv = EnvironmentType.valueOf(zkEnv);
+        ServerConfig&lt;${serviceImplClass}&gt; config = new ServerConfig.Builder&lt;&gt;(${serviceImplClass}.class)
+                .registryFactory(new ZookeeperRegistryFactory&lt;&gt;(${serviceImplClass}.class,
+                        () -&gt; ZKFacade.getZKSettings().getZKServers(currentEnv)))
+                .port(port)
+                .threadPoolsize(2000)
+                .build();
+
+        Bootstrap&lt;${serviceImplClass}&gt; bootstrap = new Bootstrap&lt;&gt;(config, serviceImpl);
+        try {
+            bootstrap.start();
+        } catch (Exception e) {
+            PerfCounter.setMeterCount("${metricPrefix}.startup.apus_failed", 1);
+            log.error("bootstrap failed, zkEnv={}, port={}", zkEnv, port, e);
+            throw e;
+        }
+        PerfCounter.setMeterCount("${metricPrefix}.startup.apus_started", 1);
+        log.info("${apusServerClass} started, zkEnv={}, port={}", zkEnv, port);
+    }
+
+    private String resolveZkEnv() {
+        // staging: 直接读 zookeeper.host.staging
+        // 生产: 读 env[ZONE] -&gt; zookeeper.host.{zone}
+        // ...
+    }
+}</code></pre>
+<p>完整 <code>resolveZkEnv</code> 实现见 <code>recipes/apus-thrift-server-client/templates/server/${apusServerClass}.java.tpl</code>。</p>
+<h3 id="3-3-ServiceImpl-thrift-Iface-实现">3.3 ServiceImpl（thrift Iface 实现）</h3>
+<pre><code>@Slf4j
+public class ${serviceImplClass} implements ${ServiceName}.Iface {
+
+    private static final int BATCH_LIMIT = 100;
+
+    private final ${dependencyA} depA;
+    private final ${dependencyB} depB;
+
+    public ${serviceImplClass}(${dependencyA} depA, ${dependencyB} depB) {
+        this.depA = depA;
+        this.depB = depB;
+    }
+
+    @Override
+    public ${RespType} ${methodName}(${ReqType} r) throws ${ExceptionType} {
+        long start = System.currentTimeMillis();
+        try {
+            // 1) 入参校验
+            RequestValidator.requireNonEmpty(r.get${BusinessKey}(), "${businessKeyField}");
+            // 2) 业务逻辑（可调下游）
+            try {
+                return doWork(r);
+            } catch (${ExceptionType} e) {
+                if (e.getCode() == 50301) {  // 下游不可用 → fail-open
+                    PerfCounter.setMeterCount("${metricPrefix}.service.${methodName}.fail_open", 1);
+                    return default${RespType}();
+                }
+                PerfCounter.setMeterCount("${metricPrefix}.service.${methodName}.failed", 1);
+                throw e;
+            }
+        } finally {
+            PerfCounter.setTimerValue("${metricPrefix}.service.${methodName}.all",
+                System.currentTimeMillis() - start);
+        }
+    }
+}</code></pre>
+<h3 id="3-4-BeanConfiguration-装配-与-springboot-md-3-3-联动">3.4 BeanConfiguration 装配（与 <a href="/springboot.md">springboot.md</a> §3.3 联动）</h3>
+<pre><code>@Bean
+public ${serviceImplClass} serviceImpl(${dependencyA} a, ${dependencyB} b) {
+    return new ${serviceImplClass}(a, b);
+}
+
+@Bean
+public ${apusServerClass} apusServer(Environment env, ${serviceImplClass} serviceImpl) {
+    return new ${apusServerClass}(env, serviceImpl);
+}</code></pre>
+<hr>
+<h2 id="4-Client-标准骨架-BVT-脚本-下游调用">4. Client 标准骨架（BVT 脚本 / 下游调用）</h2>
+<pre><code>private static ${ServiceName}.Iface newRpcClient(String zkEnvName) {
+    EnvironmentType env = EnvironmentType.valueOf(zkEnvName);
+    ClientConfig&lt;${ServiceName}.Iface&gt; cfg =
+            new ClientConfig.ClientConfigBuilder&lt;&gt;(${ServiceName}.Iface.class)
+                    .registryFactory(new ZookeeperRegistryFactory&lt;&gt;(${ServiceName}.Iface.class,
+                            () -&gt; ZKFacade.getZKSettings().getZKServers(env)))
+                    .build();
+    return new SwiftClientManager&lt;&gt;(cfg).createClient(3000L);
+}</code></pre>
+<p>调用：</p>
+<pre><code>${ServiceName}.Iface client = newRpcClient("STAGING");
+${RespType} resp = client.${methodName}(new ${ReqType}().set${BusinessKey}("..."));</code></pre>
+<hr>
+<h2 id="5-配置项">5. 配置项</h2>
+<table><thead><tr><th>key</th><th>来源</th><th>说明</th></tr></thead><tbody><tr><td><code>apus.port</code></td><td>yml</td><td>服务监听端口</td></tr><tr><td><code>threadPoolsize</code></td><td>代码内</td><td>业务线程池大小，默认 2000</td></tr><tr><td>ZK env 名</td><td>maven profile 注入 + <code>${ZONE}</code> 环境变量</td><td>多 region 路由</td></tr></tbody></table>
+<p>ZK env 解析逻辑：</p>
+<ul><li><code>env=staging</code>：直接读 <code>zookeeper.host.staging</code></li><li>其他：读 <code>${ZONE}</code> 环境变量（c3/sgp/ind/rus/eur）→ <code>zookeeper.host.{zone}</code></li><li>都缺：<code>zookeeper.default</code></li></ul>
+<hr>
+<h2 id="6-监控与日志">6. 监控与日志</h2>
+<ul><li><strong>必备指标</strong>：</li><ul><li><code>${metricPrefix}.startup.apus_started</code> / <code>apus_failed</code></li><li><code>${metricPrefix}.startup.zk_env_missing</code> / <code>zone_missing</code> / <code>zone_unmapped</code></li><li><code>${metricPrefix}.service.{method}.all</code> (timer)</li><li><code>${metricPrefix}.service.{method}.failed</code> (meter)</li><li><code>${metricPrefix}.service.{method}.fail_open</code> (meter，下游降级)</li></ul><li><strong>日志</strong>：启动日志固定 <code>${apusServerClass} started, zkEnv={}, port={}</code>，便于运维排查</li></ul>
+<hr>
+<h2 id="7-常见踩坑">7. 常见踩坑</h2>
+<h3 id="7-1-Bootstrap-start-写在-main">7.1 🔴 <code>Bootstrap.start()</code> 写在 <code>main()</code></h3>
+<p>后果：Spring 还没装配 RPC impl，apus 直接拿 null，启动后调用 NPE。 正确：<code>ApplicationRunner.run()</code> 里启动（§3.2）。</p>
+<h3 id="7-2-ZONE-环境变量丢失但-env-staging">7.2 🔴 <code>${ZONE}</code> 环境变量丢失但 env != staging</h3>
+<p>后果：生产环境跑 staging 配置或者根本起不来。 正确：<code>resolveZkEnv</code> 在 <code>${ZONE}</code> 缺失时 <code>System.exit(1)</code>，触发上游 K8s 重拉。</p>
+<h3 id="7-3-thrift-IDL-改了但-Server-Client-没同步">7.3 🟠 thrift IDL 改了但 Server / Client 没同步</h3>
+<p>后果：序列化错位，运行时报 <code>TProtocolException</code>。 正确：thrift module 改后<strong>先发包</strong>，再让 service / client 模块更新版本号引用。</p>
+<h3 id="7-4-RequestValidator-漏掉某字段">7.4 🟠 RequestValidator 漏掉某字段</h3>
+<p>后果：业务方传错参数，Server 内部 NPE / 数据脏。 正确：每个 thrift 方法首行<strong>必须</strong>有 <code>requireNonEmpty</code> / <code>requireBatchLimit</code>。</p>
+<h3 id="7-5-下游-fail-open-误用">7.5 🟢 下游 fail-open 误用</h3>
+<p>fail-open 只在"下游短暂不可用 + 业务允许返回默认值"时用（如缓存查不到返回未命中）。 <strong>写操作 / 强一致场景</strong>不能 fail-open，应直接抛错。</p>
+<hr>
+<h2 id="8-边界">8. 边界</h2>
+<ul><li><strong>Spring Boot 启动顺序</strong>：<a href="/springboot.md">springboot.md</a> §3</li><li><strong>Talos 异步通知</strong>：调用方写完 Redis 后 <code>producer.asyncSend()</code>，见 <a href="/talos.md">talos.md</a> §4</li><li><strong>fail-open 来源</strong>：Redis 不可用 → <a href="/redis.md">redis.md</a> §6</li></ul>
+<hr>
+<blockquote><p>引用约束见 <a href="/CONSTRAINTS.md">../CONSTRAINTS.md</a>。</p></blockquote>a:["$","article",null,{"className":"section doc-page","children":[["$","$L16",null,{"className":"back-link","href":"/writing/","children":"← 返回知识体系"}],["$","div",null,{"className":"eyebrow","children":"经验沉淀"}],["$","h1",null,{"children":"apus thrift Server / Client 规则"}],["$","div",null,{"className":"doc-meta","dangerouslySetInnerHTML":{"__html":"2026-07-09<em class=\"fs-tag\" style=\"display:inline-block;font-size:10.5px;line-height:1;padding:3px 7px;border-radius:99px;background:rgba(51,112,255,.10);color:#3370ff;margin-left:6px;vertical-align:1px;font-style:normal\">\"本地沉淀 · 风控工程知识库\"</em>"}}],["$","div",null,{"className":"doc-layout","children":[["$","div",null,{"className":"doc-body","dangerouslySetInnerHTML":{"__html":"$17"}}],"$L18"]}]]}]
+19:I[17906,["$2","$15"],"DocToc"]
+18:["$","$L19",null,{"entries":[{"text":"1. 适用范围","href":"#1-适用范围","level":2},{"text":"2. 版本 / 依赖","href":"#2-版本-依赖","level":2},{"text":"3. Server 标准骨架","href":"#3-Server-标准骨架","level":2},{"text":"3.1 Application（Spring Boot main）","href":"#3-1-Application-Spring-Boot-main","level":3},{"text":"3.2 Server（ApplicationRunner 启动 apus）","href":"#3-2-Server-ApplicationRunner-启动-apus","level":3},{"text":"3.3 ServiceImpl（thrift Iface 实现）","href":"#3-3-ServiceImpl-thrift-Iface-实现","level":3},{"text":"3.4 BeanConfiguration 装配（与 springboot.md §3.3 联动）","href":"#3-4-BeanConfiguration-装配-与-springboot-md-3-3-联动","level":3},{"text":"4. Client 标准骨架（BVT 脚本 / 下游调用）","href":"#4-Client-标准骨架-BVT-脚本-下游调用","level":2},{"text":"5. 配置项","href":"#5-配置项","level":2},{"text":"6. 监控与日志","href":"#6-监控与日志","level":2},{"text":"7. 常见踩坑","href":"#7-常见踩坑","level":2},{"text":"7.1 🔴 Bootstrap.start() 写在 main()","href":"#7-1-Bootstrap-start-写在-main","level":3},{"text":"7.2 🔴 ${ZONE} 环境变量丢失但 env != staging","href":"#7-2-ZONE-环境变量丢失但-env-staging","level":3},{"text":"7.3 🟠 thrift IDL 改了但 Server / Client 没同步","href":"#7-3-thrift-IDL-改了但-Server-Client-没同步","level":3},{"text":"7.4 🟠 RequestValidator 漏掉某字段","href":"#7-4-RequestValidator-漏掉某字段","level":3},{"text":"7.5 🟢 下游 fail-open 误用","href":"#7-5-下游-fail-open-误用","level":3},{"text":"8. 边界","href":"#8-边界","level":2}]}]
+10:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
+1a:I[27201,["$2"],"IconMark"]
+d:null
+13:[["$","title","0",{"children":"apus thrift Server / Client 规则"}],["$","meta","1",{"name":"description","content":"技术、AI 与业务安全风控的个人知识系统"}],["$","link","2",{"rel":"icon","href":"/icon.svg?icon.0o8jd48gl9avy.svg","sizes":"any","type":"image/svg+xml"}],["$","$L1a","3",{}]]

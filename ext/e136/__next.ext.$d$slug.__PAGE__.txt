@@ -1,0 +1,381 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/2drkx-1gtb5l1.js"
+3:I[22894,["$2"],"SiteShell"]
+4:I[39756,["$2"],"default"]
+5:I[37457,["$2"],"default"]
+e:"/_next/static/chunks/0f4oqamsd9j6d.js"
+f:I[22016,["$2","$e"],""]
+15:"ViewportBoundary"
+16:I[97367,["$2"],"$15"]
+17:"MetadataBoundary"
+18:I[97367,["$2"],"$17"]
+19:"$Sreact.suspense"
+1a:I[27201,["$2"],"IconMark"]
+:HL["/_next/static/chunks/0n0p-5f2u1w9o.css","style"]
+7:X
+a:X
+a:C
+10:T8f6a,<blockquote><p>来源：微信公众号 归档日期：2026-11-05 抓取状态：成功 原文字符：19501｜配图：30 张</p></blockquote>
+<h2 id="摘要速览">摘要速览</h2>
+<ul><li>群同步待补摘要 · 微信公众号</li></ul>
+<h2 id="核心内容">核心内容</h2>
+<p>（待补充）</p>
+<h2 id="可执行启发">可执行启发</h2>
+<p>（待补充）</p>
+<h2 id="我的想法">我的想法</h2>
+<p>（待补充）</p>
+<hr>
+<h2 id="原文沉淀">原文沉淀</h2>
+<h3 id="目录">目录</h3>
+<ul><li><a href="#01">01</a></li><li><a href="#11-什么是-mcp">1.1 什么是 MCP</a></li><li><a href="#没有-mcp每个组合各写一套">没有 MCP：每个组合各写一套</a></li><li><a href="#有-mcp协议居中两侧各实现一次">有 MCP：协议居中，两侧各实现一次</a></li><li><a href="#12-mcp-vs-function-calling">1.2 MCP vs Function Calling</a></li><li><a href="#13-agent--skill--mcp--cli">1.3 Agent / Skill / MCP / CLI</a></li><li><a href="#agent-分解目标查阅规范--检查内容--修复问题--提交-pr">Agent 分解目标：查阅规范 → 检查内容 → 修复问题 → 提交 PR</a></li><li><a href="#skill-提供检查清单标题层级代码块标注语言术语首次出现使用全称">Skill 提供检查清单：标题层级、代码块标注语言、术语首次出现使用全称</a></li><li><a href="#14-适用场景">1.4 适用场景</a></li><li><a href="#02">02</a></li><li><a href="#22-两层架构">2.2 两层架构</a></li><li><a href="#23-能力协商">2.3 能力协商</a></li><li><a href="#24-三种原语">2.4 三种原语</a></li><li><a href="#tools">Tools</a></li><li><a href="#resources">Resources</a></li><li><a href="#prompts">Prompts</a></li><li><a href="#25-反向能力sampling-与-elicitation">2.5 反向能力：Sampling 与 Elicitation</a></li><li><a href="#sampling委托模型推理">Sampling：委托模型推理</a></li><li><a href="#elicitation向用户征集信息">Elicitation：向用户征集信息</a></li><li><a href="#26-tool-annotations">2.6 Tool Annotations</a></li><li><a href="#27-信任边界">2.7 信任边界</a></li><li><a href="#03">03</a></li><li><a href="#31-协议演进">3.1 协议演进</a></li><li><a href="#32-从本地到远程">3.2 从本地到远程</a></li><li><a href="#33-传输机制">3.3 传输机制</a></li><li><a href="#34-为何弃用-sse-长连接">3.4 为何弃用 SSE 长连接</a></li><li><a href="#35-vercel-mcp-案例">3.5 Vercel MCP 案例</a></li><li><a href="#鉴权oauth-21-握手">鉴权：OAuth 2.1 握手</a></li><li><a href="#权限裁剪同一端点差异化能力">权限裁剪：同一端点，差异化能力</a></li><li><a href="#实际效果">实际效果</a></li><li><a href="#oauth-集中管控凭证--集中签发与吊销取代分散的本机环境变量管理">OAuth 集中管控凭证 — 集中签发与吊销，取代分散的本机环境变量管理</a></li><li><a href="#按权限暴露能力--同一端点根据-scope-动态裁剪工具列表">按权限暴露能力 — 同一端点根据 scope 动态裁剪工具列表</a></li><li><a href="#破坏性操作隔离--写操作独立为单独工具host-可在调用前拦截确认">破坏性操作隔离 — 写操作独立为单独工具，Host 可在调用前拦截确认</a></li><li><a href="#04">04</a></li><li><a href="#参考资料">参考资料</a></li></ul>
+<p>关注腾讯云开发者，一手技术干货提前解锁👇</p>
+<p><img alt="图片" src="/assets/img/img-001-6e14d255-633522b1d05a.png" loading="lazy"></p>
+<p><img alt="图片" src="/assets/img/img-002-09482c97-633522b1d05a.png" loading="lazy"></p>
+<p><img alt="图片" src="/assets/img/img-003-c3c5fbc7-64812f132120.png" loading="lazy"></p>
+<p>开发者公众号专属群聊</p>
+<p>扫码加入获取更多一手教程、科技前沿报告</p>
+<p>MCP（Model Context Protocol）是 Anthropic 于 2024 年底开源的协议，定义了 AI 应用发现和调用外部能力的标准方式。本文从"为什么需要 MCP"出发，逐步讲解协议的核心概念、安全模型与传输机制。</p>
+<blockquote><p>基于 MCP 规范 2026-07-28 和 TypeScript SDK v2（@modelcontextprotocol/server）。</p></blockquote>
+<h3 id="01">01</h3>
+<p>什么是 MCP</p>
+<h3 id="1-1-什么是-MCP">1.1 什么是 MCP</h3>
+<p>在 MCP 出现之前，AI 应用对接外部系统时，每个组合都需要编写一套专用的胶水代码：对接 Notion 的 API、将响应转换为模型可消费的格式、再接入 Cursor 的工具系统。更换 Host（Claude、VS Code）或数据源（Sentry、TAPD）后，整套集成工作需要重新实现。3 个 AI 应用 × 3 个数据源 = 9 套集成。</p>
+<h3 id="没有-MCP-每个组合各写一套">没有 MCP：每个组合各写一套</h3>
+<p>** **</p>
+<p><img alt="图片" src="/assets/img/img-004-e6b7b3c5-f5e54def8d56.png" loading="lazy"></p>
+<p>** **</p>
+<p>MCP 的方案是在中间引入一层<strong>标准协议</strong>，将"如何建立连接、如何发现能力、如何调用工具"统一约定：</p>
+<ol><li><strong>Server 侧</strong>：数据源方按协议暴露能力——声明工具（名称、描述、参数 schema）、资源与提示模板。底层仍然调用自身的 REST API，但对 Host 仅暴露统一的 <code>tools/list</code>、<code>tools/call</code> 等接口。</li></ol>
+<ol><li><strong>Host 侧</strong>：AI 应用实现一次 Client——具备发现工具、将 schema 传递给模型、按协议发起调用、将结果回注对话上下文的能力。此后对接任何 MCP Server 均可复用同一条路径。</li></ol>
+<ol><li><strong>模型侧</strong>：无需感知底层是 Notion 还是 Sentry，仅依据工具描述与参数 schema 决定调用时机和传参内容。</li></ol>
+<p>由此 M×N 降为 M+N：每个数据源实现一个 Server，每个 AI 应用完成一次 Client 适配。Notion 发布官方 MCP Server 后，Cursor、Claude、VS Code 均可直接接入，无需各自重复实现 Notion 集成。</p>
+<h3 id="有-MCP-协议居中-两侧各实现一次">有 MCP：协议居中，两侧各实现一次</h3>
+<p><img alt="图片" src="/assets/img/img-005-b61d699f-77bad55e40b0.png" loading="lazy"></p>
+<h3 id="1-2-MCP-vs-Function-Calling">1.2 MCP vs Function Calling</h3>
+<p>一个常见的问题是："MCP 和 OpenAI 的 Function Calling 有什么区别？"两者并非替代关系，而是分属不同抽象层次：</p>
+<p><img alt="图片" src="/assets/img/img-006-880450d8-8c1bcbcc9588.png" loading="lazy"></p>
+<p>概括而言：Function Calling 定义了"模型如何表达调用意图"，MCP 定义了"调用意图如何标准化地到达外部系统"。</p>
+<p>两者的差异可直接体现在代码层面。以"搜索文档"工具为例：</p>
+<p><strong>Function Calling（无 MCP）</strong>：工具 schema 与执行逻辑均由应用侧维护。</p>
+<p>- - - - - - - -</p>
+<pre><code>const&nbsp;tools = [{
+&nbsp;&nbsp;name:&nbsp;'search_docs',
+&nbsp;&nbsp;description:&nbsp;'按关键词搜索文档',
+&nbsp;&nbsp;parameters: {&nbsp;type:&nbsp;'object',&nbsp;properties: {&nbsp;query: {&nbsp;type:&nbsp;'string'&nbsp;} } }
+}];
+const&nbsp;res =&nbsp;await&nbsp;openai.chat.completions.create({ messages, tools });
+// 模型返回 function_call 后，执行逻辑仍需由业务侧实现：
+const&nbsp;result =&nbsp;await&nbsp;searchDocs(JSON.parse(res.function_call.arguments));</code></pre>
+<p>更换数据源时，schema 与执行代码均需重复实现。</p>
+<p><strong>MCP</strong>：schema 与执行逻辑封装于 Server 内，应用侧仅需一行配置。</p>
+<p>-</p>
+<pre><code>{&nbsp;"mcpServers":&nbsp;{&nbsp;"docs":&nbsp;{&nbsp;"url":&nbsp;"https://mcp.docs.example.com"&nbsp;}&nbsp;}&nbsp;}</code></pre>
+<p>实际运行中两者是串联的——Host 将 MCP Server 的 <code>tools/list</code> 转换为 Function Calling 格式交给模型，模型选定工具后，Host 再通过 MCP 协议发起调用：</p>
+<p><img alt="图片" src="/assets/img/img-007-81bde58c-d30fec7b7456.png" loading="lazy"></p>
+<p>对应上一节的 M×N 问题：Function Calling 标准化了"模型 → 工具"这一环节，但"工具 → 外部系统"的后续环节仍需各应用独立实现——MCP 标准化的正是后者。</p>
+<h3 id="1-3-Agent-Skill-MCP-CLI">1.3 Agent / Skill / MCP / CLI</h3>
+<p>MCP 并非独立使用，它与 Agent、Skill、CLI 分属不同层次。以类比说明：Agent 相当于项目经理，负责分解任务与决策调度；Skill 相当于操作手册，规定"这件事按什么步骤执行"；MCP 相当于外部服务的标准接口，类似于企业内部的 API 网关；CLI 则是可直接调用的现有工具。</p>
+<p><img alt="图片" src="/assets/img/img-008-bf9ef1e4-37da48055715.png" loading="lazy"></p>
+<p><img alt="图片" src="/assets/img/img-009-fe937c15-5d61877a7155.png" loading="lazy"></p>
+<p>实际任务中它们常组合使用。以"按文档站规范检查一篇稿件并提交 PR"为例：</p>
+<h3 id="Agent-分解目标-查阅规范-检查内容-修复问题-提交-PR">Agent 分解目标：查阅规范 → 检查内容 → 修复问题 → 提交 PR</h3>
+<h3 id="Skill-提供检查清单-标题层级-代码块标注语言-术语首次出现使用全称">Skill 提供检查清单：标题层级、代码块标注语言、术语首次出现使用全称</h3>
+<h3 id="MCP-获取外部数据-从-iWiki-检索最新术语表-从-TAPD-查询关联需求编号">MCP 获取外部数据：从 iWiki 检索最新术语表、从 TAPD 查询关联需求编号</h3>
+<h3 id="CLI-执行本机操作-pnpm-lint-检查格式-gh-pr-create-提交-PR">CLI 执行本机操作：<code>pnpm lint</code> 检查格式、<code>gh pr create</code> 提交 PR</h3>
+<p>选型原则：固定流程写入 Skill，动态数据通过 MCP 获取，本机操作交由 CLI 执行。</p>
+<h3 id="1-4-适用场景">1.4 适用场景</h3>
+<p>需要明确一个前提：<strong>MCP 是面向 AI 应用的协议，而非面向终端用户的 API</strong>。它架设在已有的 API 或数据层之上，约定的是"模型如何发现和调用能力"，并不替代业务中间层本身。</p>
+<p>适合引入的场景：</p>
+<ul><li>多个 AI 应用需要共享同一套能力（Cursor + Claude + 自研产品）</li></ul>
+<ul><li>底层已具备稳定的 API 或数据层</li></ul>
+<ul><li>读写操作需要分级授权，关键操作需要审计</li></ul>
+<p>不适合引入的场景：</p>
+<ul><li>调用方不涉及模型参与（网页前端、脚本、定时任务）——此时直接调用 REST API 即可</li></ul>
+<ul><li>仅有一个完全可控的 AI 应用，将工具定义硬编码即可满足需求</li></ul>
+<ul><li>底层 REST API 尚未稳定——MCP 无法弥补底层业务能力的缺失</li></ul>
+<p>生态层面，主流服务商已普遍跟进，官方和社区的 Server 实现层出不穷，以下仅列举部分代表：</p>
+<p><img alt="图片" src="/assets/img/img-010-0f4a2636-4e1b3c39b391.png" loading="lazy"></p>
+<h3 id="02">02</h3>
+<p>核心概念</p>
+<p>以一次完整的工具调用串联所有概念：用户在 Cursor 中输入"搜索文档站里关于认证的内容"，从这条指令出发，观察各层如何协作。以下是全流程时序总览，后续小节将逐一展开。</p>
+<p><img alt="图片" src="/assets/img/img-011-2a87de5b-3d7061634bba.png" loading="lazy"></p>
+<p>** 2.1 三个角色 **</p>
+<p>指令首先到达 <strong>Host</strong>（Cursor），Host 内部为每个已配置的 MCP Server 维护一个 <strong>Client</strong> 实例，由 Client 负责与对应的 <strong>Server</strong> 通信。</p>
+<p><img alt="图片" src="/assets/img/img-012-280a2f69-0b673173e505.png" loading="lazy"></p>
+<p>Host 与 Server 不直接交互，中间始终经过 Client。一个 Host 可同时持有多个 Client（文档站、TAPD、iWiki 等），各连接彼此隔离。</p>
+<h3 id="2-2-两层架构">2.2 两层架构</h3>
+<p>Client 与 Server 之间的通信分为两层：</p>
+<ul><li><strong>数据层</strong>：基于 JSON-RPC 2.0，定义方法（<code>tools/list</code>、<code>tools/call</code>、<code>resources/read</code>、<code>server/discover</code> 等）及其请求 / 响应格式。</li></ul>
+<ul><li><strong>传输层</strong>：决定消息的传输方式——本地部署使用 stdio（Host 以子进程方式启动 Server），远程部署使用 Streamable HTTP。第 3 节将展开传输层细节。</li></ul>
+<h3 id="2-3-能力协商">2.3 能力协商</h3>
+<p>在发起任何工具调用之前，Client 首次连接时需先发送 <code>server/discover</code> 请求，获取 Server 的能力声明：</p>
+<p>- - - - - - - - - - - -</p>
+<pre><code>// 请求
+{
+&nbsp;&nbsp;"jsonrpc":&nbsp;"2.0",
+&nbsp;&nbsp;"id":&nbsp;0,
+&nbsp;&nbsp;"method":&nbsp;"server/discover",
+&nbsp;&nbsp;"params":&nbsp;{
+&nbsp; &nbsp;&nbsp;"_meta":&nbsp;{
+&nbsp; &nbsp; &nbsp;&nbsp;"protocolVersion":&nbsp;"2026-07-28",
+&nbsp; &nbsp; &nbsp;&nbsp;"clientInfo":&nbsp;{&nbsp;"name":&nbsp;"cursor",&nbsp;"version":&nbsp;"0.50"&nbsp;}
+&nbsp; &nbsp;&nbsp;}
+&nbsp;&nbsp;}
+}</code></pre>
+<p>- - - - - - - - - - - - - -</p>
+<pre><code>// 响应
+{
+&nbsp;&nbsp;"jsonrpc":&nbsp;"2.0",
+&nbsp;&nbsp;"id":&nbsp;0,
+&nbsp;&nbsp;"result":&nbsp;{
+&nbsp; &nbsp;&nbsp;"protocolVersion":&nbsp;"2026-07-28",
+&nbsp; &nbsp;&nbsp;"serverInfo":&nbsp;{&nbsp;"name":&nbsp;"docs-assistant",&nbsp;"version":&nbsp;"1.0.0"&nbsp;},
+&nbsp; &nbsp;&nbsp;"capabilities":&nbsp;{
+&nbsp; &nbsp; &nbsp;&nbsp;"tools":&nbsp;{},
+&nbsp; &nbsp; &nbsp;&nbsp;"resources":&nbsp;{&nbsp;"subscribe":&nbsp;true&nbsp;},
+&nbsp; &nbsp; &nbsp;&nbsp;"prompts":&nbsp;{}
+&nbsp; &nbsp;&nbsp;}
+&nbsp;&nbsp;}
+}</code></pre>
+<p>请求通过 <code>_meta</code> 声明 Client 期望的协议版本，响应中的 <code>protocolVersion</code> 即双方最终协商的版本——版本不匹配时 Server 返回 <code>UnsupportedProtocolVersion</code> 错误。<code>capabilities</code> 中声明的键即为 Server 支持的能力集：<code>tools</code> 表示支持工具调用，<code>resources</code> 表示支持资源读取，<code>subscribe: true</code> 表示 Server 支持资源变更的主动推送。Client 根据此响应确定可用的方法集合，避免向不支持对应能力的 Server 发送无效请求。</p>
+<h3 id="2-4-三种原语">2.4 三种原语</h3>
+<p>能力协商完成后，Host 已获知 Server 支持的能力集。MCP 将 Server 的能力抽象为三种原语，核心区分在于<strong>控制权归属</strong>：</p>
+<table><thead><tr><th>原语</th><th>控制方</th><th>在此场景中</th><th>其他典型用途</th></tr></thead><tbody><tr><td><strong>Tools</strong></td><td>模型决定调用</td><td>模型判断需要搜索，自主调用 <code>search-docs</code></td><td><code>create-issue</code>  、<code>send-message</code></td></tr><tr><td><strong>Resources</strong></td><td>应用层注入上下文</td><td>Cursor 将写作规范注入对话，供模型参考</td><td>数据库 schema、API 文档</td></tr><tr><td><strong>Prompts</strong></td><td>用户主动选择</td><td>用户选择"审校文档"模板，预组装一组消息</td><td>"写发布说明"、"分析错误日志"</td></tr></tbody></table>
+<h4 id="Tools">Tools</h4>
+<p>####</p>
+<p>Tools 是实际开发中使用频率最高的原语。与传统 API 不同，MCP 的调用方是概率模型——<strong>模型依据工具的 <code>description</code> 决定调用时机与传参内容</strong>，因此工具描述的质量直接影响调用准确率。</p>
+<p>模型决定调用 <code>search-docs</code> 后，Client 向 Server 发出如下 JSON-RPC 请求：</p>
+<p>- - - - - - - - - - - - -</p>
+<pre><code>{
+&nbsp;&nbsp;"jsonrpc":&nbsp;"2.0",
+&nbsp;&nbsp;"id":&nbsp;1,
+&nbsp;&nbsp;"method":&nbsp;"tools/call",
+&nbsp;&nbsp;"params":&nbsp;{
+&nbsp; &nbsp;&nbsp;"name":&nbsp;"search-docs",
+&nbsp; &nbsp;&nbsp;"arguments":&nbsp;{&nbsp;"query":&nbsp;"认证",&nbsp;"limit":&nbsp;5&nbsp;},
+&nbsp; &nbsp;&nbsp;"_meta":&nbsp;{
+&nbsp; &nbsp; &nbsp;&nbsp;"protocolVersion":&nbsp;"2026-07-28",
+&nbsp; &nbsp; &nbsp;&nbsp;"clientInfo":&nbsp;{&nbsp;"name":&nbsp;"cursor",&nbsp;"version":&nbsp;"0.50"&nbsp;}
+&nbsp; &nbsp;&nbsp;}
+&nbsp;&nbsp;}
+}</code></pre>
+<p>Server 处理完成后返回响应：</p>
+<p>- - - - - - - - -</p>
+<pre><code>{
+&nbsp;&nbsp;"jsonrpc":&nbsp;"2.0",
+&nbsp;&nbsp;"id":&nbsp;1,
+&nbsp;&nbsp;"result": {
+&nbsp; &nbsp;&nbsp;"content": [
+&nbsp; &nbsp; &nbsp; {&nbsp;"type":&nbsp;"text",&nbsp;"text":&nbsp;"找到 1 篇文档：\n\n- **身份认证** (id: authentication)"&nbsp;}
+&nbsp; &nbsp; ]
+&nbsp; }
+}</code></pre>
+<p>注意 <code>_meta</code> 字段：<strong>协议要求所有客户端请求都必须携带它</strong>（<code>server/discover</code>、<code>tools/call</code>、<code>resources/read</code>、<code>prompts/get</code> 等无一例外，缺失会收到 -32602 错误），其中声明协议版本与客户端身份信息。自 2026-07-28 规范起，MCP 采用<strong>无状态协议</strong>设计——服务端不维护连接上下文，不依赖前序请求的状态。这使得远程 Server 天然具备水平扩展能力；但相应地，跨请求的业务状态（如购物车、工作流 ID）需由 Client 在每次请求中显式传递。</p>
+<h4 id="Resources">Resources</h4>
+<p>####</p>
+<p>Resources 是 Server 向 Host 暴露的只读数据。与 Tools 的核心区别在于：Tools 是模型主动调用的"动作"，Resources 是应用层主动拉取的"上下文"——由 Host 决定何时读取并注入对话，模型不直接参与控制。</p>
+<p>Client 通过 <code>resources/list</code> 发现可用资源，再通过 <code>resources/read</code> 读取内容：</p>
+<p>- - - - - - - - - - - - -</p>
+<pre><code>// 请求
+{
+&nbsp;&nbsp;"jsonrpc":&nbsp;"2.0",
+&nbsp;&nbsp;"id":&nbsp;2,
+&nbsp;&nbsp;"method":&nbsp;"resources/read",
+&nbsp;&nbsp;"params":&nbsp;{
+&nbsp; &nbsp;&nbsp;"uri":&nbsp;"docs://style-guide",
+&nbsp; &nbsp;&nbsp;"_meta":&nbsp;{
+&nbsp; &nbsp; &nbsp;&nbsp;"protocolVersion":&nbsp;"2026-07-28",
+&nbsp; &nbsp; &nbsp;&nbsp;"clientInfo":&nbsp;{&nbsp;"name":&nbsp;"cursor",&nbsp;"version":&nbsp;"0.50"&nbsp;}
+&nbsp; &nbsp;&nbsp;}
+&nbsp;&nbsp;}
+}</code></pre>
+<p>- - - - - - - - - - - - -</p>
+<pre><code>// 响应
+{
+&nbsp;&nbsp;"jsonrpc":&nbsp;"2.0",&nbsp;"id":&nbsp;2,
+&nbsp;&nbsp;"result": {
+&nbsp; &nbsp;&nbsp;"contents": [
+&nbsp; &nbsp; &nbsp; {
+&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;"uri":&nbsp;"docs://style-guide",
+&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;"mimeType":&nbsp;"text/markdown",
+&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;"text":&nbsp;"# 写作规范\n\n- 标题不超过三级\n- 术语首次出现用全称..."
+&nbsp; &nbsp; &nbsp; }
+&nbsp; &nbsp; ]
+&nbsp; }
+}</code></pre>
+<p>若 Server 在能力协商中声明了 <code>resources.subscribe: true</code>，Client 可订阅指定资源的变更通知。当资源更新时，Server 主动推送 <code>notifications/resources/updated</code>，Client 重新拉取最新内容，无需轮询。</p>
+<h4 id="Prompts">Prompts</h4>
+<p>####</p>
+<p>Prompts 是 Server 预定义的消息模板，由用户在 Host 的界面中主动选择触发（如 Cursor 的斜杠命令）。Host 调用 <code>prompts/get</code> 获取预组装的消息数组，直接注入对话上下文：</p>
+<p>- - - - - - - - - - - - - -</p>
+<pre><code>// 请求
+{
+&nbsp;&nbsp;"jsonrpc":&nbsp;"2.0",
+&nbsp;&nbsp;"id":&nbsp;3,
+&nbsp;&nbsp;"method":&nbsp;"prompts/get",
+&nbsp;&nbsp;"params":&nbsp;{
+&nbsp; &nbsp;&nbsp;"name":&nbsp;"review-doc",
+&nbsp; &nbsp;&nbsp;"arguments":&nbsp;{&nbsp;"doc_id":&nbsp;"authentication"&nbsp;},
+&nbsp; &nbsp;&nbsp;"_meta":&nbsp;{
+&nbsp; &nbsp; &nbsp;&nbsp;"protocolVersion":&nbsp;"2026-07-28",
+&nbsp; &nbsp; &nbsp;&nbsp;"clientInfo":&nbsp;{&nbsp;"name":&nbsp;"cursor",&nbsp;"version":&nbsp;"0.50"&nbsp;}
+&nbsp; &nbsp;&nbsp;}
+&nbsp;&nbsp;}
+}</code></pre>
+<p>- - - - - - - - - - - - - - -</p>
+<pre><code>// 响应
+{
+&nbsp;&nbsp;"jsonrpc":&nbsp;"2.0",&nbsp;"id":&nbsp;3,
+&nbsp;&nbsp;"result":&nbsp;{
+&nbsp; &nbsp;&nbsp;"messages":&nbsp;[
+&nbsp; &nbsp; &nbsp;&nbsp;{
+&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;"role":&nbsp;"user",
+&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;"content":&nbsp;{
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;&nbsp;"type":&nbsp;"text",
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;&nbsp;"text":&nbsp;"请按照写作规范审校以下文档，检查标题层级、术语用法和代码块标注..."
+&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;}
+&nbsp; &nbsp; &nbsp;&nbsp;}
+&nbsp; &nbsp;&nbsp;]
+&nbsp;&nbsp;}
+}</code></pre>
+<p>Prompts 的核心价值在于<strong>将领域知识固化在 Server 侧</strong>：审校规则、输出格式、上下文组装逻辑均由 Server 维护，用户无需每次手动编写复杂的 prompt。模板支持参数化（如 <code>doc_id</code>），由 Host 在调用时注入具体值。</p>
+<h3 id="2-5-反向能力-Sampling-与-Elicitation">2.5 反向能力：Sampling 与 Elicitation</h3>
+<p>前述三种原语均属于 <strong>Host → Server</strong> 方向的交互：Host 发现能力、调用工具、读取资源。MCP 还定义了两种 <strong>Server → Host</strong> 方向的能力，使 Server 在处理请求时可以反向利用 Host 侧的资源。</p>
+<h4 id="Sampling-委托模型推理">Sampling：委托模型推理</h4>
+<p>####</p>
+<p>Server 在执行工具逻辑时，有时需要模型的推理能力，但 Server 本身并不持有模型。Sampling 机制允许 Server 向 Client 发送 <code>sampling/createMessage</code> 请求，由 Host 调用自身的模型完成一次推理，再将结果返回给 Server。</p>
+<p><img alt="图片" src="/assets/img/img-013-913f5dc4-6708e5dbd6ea.png" loading="lazy"></p>
+<p>典型场景：日志分析 Server 接收到一段 5000 行的原始日志，自身不具备文本摘要能力，于是通过 Sampling 请求 Host 调用模型提取关键错误信息，获得摘要后再执行后续分析。</p>
+<p>Host 对 Sampling 请求拥有完全控制权——可以拒绝请求、修改 prompt 内容，或通过弹窗向用户请求确认。Server 无法绕过 Host 直接操控模型。</p>
+<h4 id="Elicitation-向用户征集信息">Elicitation：向用户征集信息</h4>
+<p>####</p>
+<p>Server 执行过程中可能缺少关键输入。Elicitation 允许 Server 向 Client 发送 <code>elicitation/create</code> 请求，由 Host 向用户展示表单或确认对话框，收集用户输入后回传给 Server。</p>
+<p>典型场景：部署工具检测到存在多个可选环境，通过 Elicitation 请求用户选择"部署到 staging 还是 production"；或数据库工具在执行 <code>DROP</code> 操作前，请求用户输入确认文本。</p>
+<p>两种反向能力的共同特征：<strong>请求由 Server 发起，但控制权始终归属于 Host 和用户</strong>。Host 可拒绝任何反向请求，Server 无法直接触达用户。</p>
+<h3 id="2-6-Tool-Annotations">2.6 Tool Annotations</h3>
+<p>注册工具时可附加 <code>annotations</code>，向 Host 声明工具的行为特征：</p>
+<p><img alt="图片" src="/assets/img/img-014-39f3cf2f-590d38067754.png" loading="lazy"></p>
+<p>` `</p>
+<p><code>tools/list</code> 返回的每个工具都携带自己的注解，例如：</p>
+<p>- - - - - - - - - - - -</p>
+<pre><code>{
+&nbsp;&nbsp;"name":&nbsp;"search-docs",
+&nbsp;&nbsp;"title":&nbsp;"搜索文档",
+&nbsp;&nbsp;"description":&nbsp;"按关键词搜索文档标题和内容",
+&nbsp;&nbsp;"inputSchema":&nbsp;{&nbsp;"type":&nbsp;"object",&nbsp;"properties":&nbsp;{&nbsp;"query":&nbsp;{&nbsp;"type":&nbsp;"string"&nbsp;}&nbsp;}&nbsp;},
+&nbsp;&nbsp;"annotations":&nbsp;{
+&nbsp; &nbsp;&nbsp;"readOnlyHint":&nbsp;true,
+&nbsp; &nbsp;&nbsp;"destructiveHint":&nbsp;false,
+&nbsp; &nbsp;&nbsp;"idempotentHint":&nbsp;true,
+&nbsp; &nbsp;&nbsp;"openWorldHint":&nbsp;false
+&nbsp;&nbsp;}
+}</code></pre>
+<p>` `</p>
+<p><code>search-docs</code> 声明自己是只读、幂等且不访问外网的查询工具——Host 据此可以免确认、允许自动重试，并适度放宽沙箱限制。而一个删除类工具通常会声明 <code>destructiveHint: true</code>、<code>idempotentHint: false</code>，促使 Host 展示确认对话框。</p>
+<p>字段名中的 <code>Hint</code> 后缀是规范的刻意设计——注解仅作为参考建议，不构成安全约束。具体原因由下文的信任模型进一步阐述。</p>
+<h3 id="2-7-信任边界">2.7 信任边界</h3>
+<p>MCP 涉及多方参与者，厘清信任关系是做出正确安全决策的前提：</p>
+<p><img alt="图片" src="/assets/img/img-015-3069f9aa-de0b7cd674e9.png" loading="lazy"></p>
+<p>三条核心原则：</p>
+<ol><li><strong>Host 信任用户，不信任 Server</strong>。Server 提供的 Tool Annotations、工具描述、返回内容均可能包含恶意信息。Host 必须对破坏性操作执行独立校验（如展示确认对话框），不应仅凭 <code>destructiveHint: false</code> 就跳过安全确认。</li></ol>
+<ol><li><strong>Server 不信任 Client</strong>。任何请求参数均可能被伪造，Server 必须执行输入校验与权限检查，不应假定 Client 一定来自合法 Host。</li></ol>
+<ol><li><strong>反向能力受 Host 管控</strong>。Sampling 和 Elicitation 请求由 Host 拦截与审核，Server 无法绕过 Host 直接触达模型或用户。</li></ol>
+<p>这正是 Tool Annotations 采用 <code>Hint</code> 后缀的设计意图——它们属于 Server 的<strong>自我声明</strong>，而非 Host 的<strong>安全策略</strong>。Host 可将注解作为 UI 提示的参考依据，但安全决策必须基于自身的策略引擎。</p>
+<h3 id="03">03</h3>
+<p>本地 vs 远程</p>
+<h3 id="3-1-协议演进">3.1 协议演进</h3>
+<p>在展开两种部署模式之前，先简要回顾协议的关键演进节点。若在早期文档或代码中遇到 <code>initialize</code>、<code>SSE transport</code>、<code>session ID</code> 等概念，它们属于历史版本，当前规范已不再使用。</p>
+<p><img alt="图片" src="/assets/img/img-016-06d26161-e64d92018e05.png" loading="lazy"></p>
+<h3 id="3-2-从本地到远程">3.2 从本地到远程</h3>
+<p>MCP 最初仅支持本地部署：Host 启动一个子进程，通过 stdin/stdout 通信。这种模式适用于本机文件访问、个人密钥管理、开发者本地安装的工具等场景——进程与编辑器共存，配置存储于本机，通过环境变量注入 API Key 即可运行。</p>
+<p>但本地模式很快暴露出局限性：</p>
+<ul><li><strong>分发成本高</strong>：团队 20 人使用同一个内部工具，每人均需安装 Node、配置环境变量、跟踪版本。Server 升级后，全员需要同步更新。</li></ul>
+<ul><li><strong>凭证管理分散</strong>：API Key 存储于各开发者的本机配置中，无法集中吊销、轮换，审计也难以实施。</li></ul>
+<ul><li><strong>SaaS 无法开箱即用</strong>：Stripe、Sentry、Vercel 等云服务无法接受"先安装依赖、配置环境变量"的接入门槛——这类服务的预期接入形态是仅提供一个 URL，配置后即可使用。</li></ul>
+<ul><li><strong>无法跨设备共享</strong>：同一套能力仅存在于一台机器上，云端 Agent、CI 流水线、移动端 Host 均无法接入。</li></ul>
+<p>远程 MCP（Streamable HTTP）正是为解决这些问题而设计的：Server 由提供方统一部署与维护，Client 仅需配置一个 URL；鉴权采用 OAuth 2.1，权限与 token 集中管理；一个端点可同时服务 Cursor、Claude、自研产品等多种 Host。本地模式并未消失，而是适用边界更加明确——本机能力继续使用 stdio，共享能力和第三方服务使用远程模式。</p>
+<p><img alt="图片" src="/assets/img/img-017-50dc7d7a-570d053077d1.png" loading="lazy"></p>
+<h3 id="3-3-传输机制">3.3 传输机制</h3>
+<p><strong>stdio</strong>：Host 启动一个子进程，stdin 发送请求、stdout 接收响应。每条消息是独占一行的完整 JSON-RPC 对象，以换行符分隔。</p>
+<p><img alt="图片" src="/assets/img/img-018-ca74796f-f34f854ff544.png" loading="lazy"></p>
+<p>这意味着 <code>console.log</code> 会破坏协议——stdout 中混入非 JSON-RPC 文本会导致 Client 解析失败，连接立即中断。所有日志输出必须使用 <code>console.error</code>（stderr）。</p>
+<p>stdio 模式下，进程存活期间复用同一个 Server 实例，工厂函数仅在启动时执行一次。适用于存在初始化开销的场景：建立数据库连接池、加载搜索索引等。</p>
+<p><strong>Streamable HTTP</strong>：Client 对 Server 的 URL（如 <code>https://mcp.vercel.com</code>）发送 POST 请求。响应有两种格式，取决于 <code>Accept</code> 请求头：</p>
+<ul><li><strong>JSON</strong>：标准请求-响应模式，<code>Content-Type: application/json</code>，适用于快速操作</li></ul>
+<ul><li><strong>SSE 格式响应流</strong>：<code>Content-Type: text/event-stream</code>，服务端可推送多条消息——进度通知、中间结果——最后一条为完整响应</li></ul>
+<p><img alt="图片" src="/assets/img/img-019-25c39bcb-2c444ceae34b.png" loading="lazy"></p>
+<p>默认每个 HTTP 请求相互独立、无会话状态——工厂函数在每次请求时执行，请求结束后即释放，任意实例均可处理任意请求。仅当 Client 需要接收服务器主动推送的通知时，才协商可选会话。跨请求的业务状态（如工作流 ID）需由 Client 在每次请求中显式传递。</p>
+<h3 id="3-4-为何弃用-SSE-长连接">3.4 为何弃用 SSE 长连接</h3>
+<p>早期远程传输采用 HTTP + SSE 双通道设计（2025-03 引入，2025-11 废弃，生命周期仅八个月）——先通过 GET 建立 SSE 长连接，后续请求 POST 至另一端点，两条通道靠 <code>Mcp-Session-Id</code> 关联。该架构的根本缺陷是<strong>双通道与强制有状态</strong>：</p>
+<ul><li><strong>双通道拼接</strong>：旧设计将通信拆分为两条独立的 HTTP 通道——Client → Server 的请求通过 HTTP POST 发送，Server → Client 的消息通过由 Client 发起的 GET SSE 长连接返回。两条通道依赖 session ID 手工关联，任一连接中断都会破坏完整的通信链路。</li></ul>
+<ul><li><strong>强有状态</strong>：服务器须在内存中维护"session ↔ SSE 连接"的映射。负载均衡需配置会话粘滞以保证两条通道路由至同一实例；服务器重启或扩容即丢失全部会话，无法水平扩展，亦不适配不支持长连接的 Serverless 平台。</li></ul>
+<ul><li><strong>恢复困难</strong>：SSE 长连接中断期间的推送无法补发，Client 只能重建会话，存在消息丢失窗口。</li></ul>
+<ul><li><strong>基础设施不友好</strong>：长连接占用连接资源，且 GET + SSE 流难以被企业代理、CDN 等标准 HTTP 基础设施统一处理。</li></ul>
+<p>Streamable HTTP 正是为规避上述缺陷而设计：所有消息 POST 至同一端点，SSE 从独立传输通道降格为请求作用域的响应格式，无状态成为默认、会话成为可选。两者对比：</p>
+<p><img alt="图片" src="/assets/img/img-020-7974a389-78d53577980b.png" loading="lazy"></p>
+<h3 id="3-5-Vercel-MCP-案例">3.5 Vercel MCP 案例</h3>
+<p>Vercel MCP 将上述远程模式落地为一个具体的产品实现。所有 Host 仅需配置同一个 URL 即可接入，无需各自重复实现 Vercel 集成——这正是第 1 章 M+N 方案的典型实践。</p>
+<p>- - - - -</p>
+<pre><code>{
+&nbsp;&nbsp;"mcpServers":&nbsp;{
+&nbsp; &nbsp;&nbsp;"vercel":&nbsp;{&nbsp;"url":&nbsp;"https://mcp.vercel.com"&nbsp;}
+&nbsp;&nbsp;}
+}</code></pre>
+<h3 id="鉴权-OAuth-2-1-握手">鉴权：OAuth 2.1 握手</h3>
+<p>** **</p>
+<p>首次连接时，Server 返回 <code>401</code> 并在 <code>WWW-Authenticate</code> 响应头中携带 OAuth 元数据。Host 自动引导用户完成授权流程，获取 token 后所有后续请求携带 <code>Bearer</code> 凭证。凭证由 Vercel 集中签发、轮换与吊销，不再分散存储于各开发者本机的 <code>.env</code> 文件中。</p>
+<p><img alt="图片" src="/assets/img/img-021-91793eb5-c2ec5b0823a6.png" loading="lazy"></p>
+<h3 id="权限裁剪-同一端点-差异化能力">权限裁剪：同一端点，差异化能力</h3>
+<p>同一个 URL 根据 token 的 scope 动态裁剪 <code>tools/list</code> 的返回结果：</p>
+<p><img alt="图片" src="/assets/img/img-022-ca1edf7f-a8298b0cd110.png" loading="lazy"></p>
+<h3 id="实际效果">实际效果</h3>
+<p>当用户提出"my-app 最近一次部署为什么失败"时，模型自动编排工具调用链，全程无需打开 Dashboard 或执行 <code>vercel logs</code>：</p>
+<p><img alt="图片" src="/assets/img/img-023-8dd2c294-a492394ad5d4.png" loading="lazy"></p>
+<p><strong>小结</strong>：Vercel MCP 恰好对应远程模式需要解决的四个核心问题：</p>
+<h3 id="统一端点分发-Cursor-Claude-VS-Code-通过同一-URL-接入">统一端点分发 — Cursor、Claude、VS Code 通过同一 URL 接入</h3>
+<h3 id="OAuth-集中管控凭证-集中签发与吊销-取代分散的本机环境变量管理">OAuth 集中管控凭证 — 集中签发与吊销，取代分散的本机环境变量管理</h3>
+<h3 id="按权限暴露能力-同一端点根据-scope-动态裁剪工具列表">按权限暴露能力 — 同一端点根据 scope 动态裁剪工具列表</h3>
+<h3 id="破坏性操作隔离-写操作独立为单独工具-Host-可在调用前拦截确认">破坏性操作隔离 — 写操作独立为单独工具，Host 可在调用前拦截确认</h3>
+<h3 id="04">04</h3>
+<p>总结</p>
+<p>MCP 的核心思路可以用一句话概括：<strong>在 AI 应用与外部系统之间插入一层标准协议，将 M×N 的集成问题降为 M+N</strong>。</p>
+<p>围绕这一目标，协议定义了三个层面的机制：</p>
+<ul><li><strong>能力暴露</strong>：Server 通过 Tools、Resources、Prompts 三种原语向 Host 暴露能力，各原语按控制权归属区分——模型驱动、应用注入、用户选择。Server 还可通过 Sampling 和 Elicitation 反向利用 Host 侧的模型推理与用户交互能力，但控制权始终归属 Host。</li></ul>
+<ul><li><strong>安全模型</strong>：Host 不信任 Server，Server 不信任 Client。Tool Annotations 是建议而非约束，安全决策由 Host 的策略引擎独立执行。</li></ul>
+<ul><li><strong>部署模式</strong>：本机能力使用 stdio，共享能力和第三方服务使用 Streamable HTTP。远程模式天然无状态，配合 OAuth 2.1 实现集中鉴权与权限裁剪。</li></ul>
+<p>理解这三个层面，就具备了评估"是否该用 MCP"以及"如何设计一个 MCP Server"的基础认知。</p>
+<h3 id="参考资料">参考资料</h3>
+<p>MCP 规范（2026-07-28） ：https://modelcontextprotocol.io/specification/2026-07-28/basic</p>
+<p>TypeScript SDK v2 文档 ：https://ts.sdk.modelcontextprotocol.io/v2/index.html</p>
+<p>Anthropic 发布公告： https://www.anthropic.com/research/model-context-protocol</p>
+<p>a16z 播客：MCP 共创者访谈： https://a16z.com/podcast/mcp-co-creator-on-the-next-wave-of-llm-innovation/</p>
+<p>Vercel MCP 文档： https://vercel.com/docs/mcp</p>
+<p>-End-</p>
+<p>原创作者｜陈畅</p>
+<p>感谢你读到这里，不如关注一下？👇</p>
+<p><img alt="图片" src="/assets/img/img-024-42a0e4da-cd59d0bae613.webp" loading="lazy"></p>
+<p>扫码领取腾讯云开发者专属服务器代金券！</p>
+<p><img alt="图片" src="/assets/img/img-025-8942c147-c10952840b0f.webp" loading="lazy"></p>
+<p><img alt="图片" src="/assets/img/img-026-567607e1-310c660e3e80.webp" loading="lazy"></p>
+<p><a href="https://mp.weixin.qq.com/s?__biz=MzI2NDU4OTExOQ==&amp;mid=2247697254&amp;idx=1&amp;sn=4c6c7051662b7a92a77ce80bec68af16&amp;scene=21#wechat_redirect" target="_blank" rel="noopener noreferrer"><img alt="图片" src="/assets/img/img-027-06be66a4-78c52835fb84.png" loading="lazy"></a></p>
+<p><a href="https://mp.weixin.qq.com/s?__biz=MzI2NDU4OTExOQ==&amp;mid=2247697030&amp;idx=1&amp;sn=961b696054ae4d9c0f9eda068564203e&amp;scene=21#wechat_redirect" target="_blank" rel="noopener noreferrer"><img alt="图片" src="/assets/img/img-028-204a0842-da79b64e29a6.png" loading="lazy"></a></p>
+<p><a href="https://mp.weixin.qq.com/s?__biz=MzI2NDU4OTExOQ==&amp;mid=2247697260&amp;idx=1&amp;sn=bbda847cb4e895e1ea99caf5acec9923&amp;scene=21#wechat_redirect" target="_blank" rel="noopener noreferrer"><img alt="图片" src="/assets/img/img-029-18dcf39d-6280ea9de1ac.png" loading="lazy"></a></p>
+<p><img alt="图片" src="/assets/img/img-030-be100d1e-a34f0f4f2f72.webp" loading="lazy"></p>
+<p>归属：[[02-输入/按主题/AI与效率/_index|AI与效率]]</p>d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","article",null,{"className":"section doc-page","children":[["$","$Lf",null,{"className":"back-link","href":"/ext/","children":"← 返回外部沉淀"}],["$","h1",null,{"children":"一文搞懂MCP开发"}],["$","div",null,{"className":"doc-meta","dangerouslySetInnerHTML":{"__html":"2026-11-05 · <span class=\"badge\">微信公众号</span> · <a class=\"src-link\" href=\"https://mp.weixin.qq.com/s/8qB8xcp8d3yYXnGZNlutEA\" target=\"_blank\" rel=\"noopener\">原文来源 ↗</a> · <span class=\"m-src\">AI与效率/20261105-一文搞懂MCP开发.md</span>"}}],["$","div",null,{"className":"source-row","children":["$","a",null,{"href":"https://mp.weixin.qq.com/s/8qB8xcp8d3yYXnGZNlutEA","target":"_blank","rel":"noopener noreferrer","children":"打开原文 ↗"}]}],["$","div",null,{"className":"doc-layout","children":[["$","div",null,{"className":"doc-body","dangerouslySetInnerHTML":{"__html":"$10"}}],"$L11"]}]]}],["$L12"],"$L13"]}],"p":"$@14","v":null,"s":"$7"}}]]
+b:[["children",{"s":{"n":"slug","t":"d","k":"e136","s":[]},"h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@c","v":"$a","s":"$7"},"c":"$Qd"}]]
+8:[["children",{"s":"ext","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@9","v":"$a","s":"$7"},"c":"$Qb"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0n0p-5f2u1w9o.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/2drkx-1gtb5l1.js","async":true}]],["$","html",null,{"lang":"zh-CN","suppressHydrationWarning":true,"children":["$","body",null,{"children":["$","$L3",null,{"children":["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]}]}]]}],"p":"$@6","v":null,"s":"$7"},"c":"$Q8"},"h":{"r":["$","$1","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"一文搞懂MCP开发"}],["$","meta","1",{"name":"description","content":"技术、AI 与业务安全风控的个人知识系统"}],["$","link","2",{"rel":"icon","href":"/icon.svg?icon.0o8jd48gl9avy.svg","sizes":"any","type":"image/svg+xml"}],["$","$L1a","3",{}]]}]}],null]}],null]}],"p":"$@1b","v":null,"s":"$7"}},"u":"$@1c","b":"7vTCdB382AWHHgLQTW9TK"}
+1d:I[17906,["$2","$e"],"DocToc"]
+1e:I[97367,["$2"],"OutletBoundary"]
+11:["$","$L1d",null,{"entries":[{"text":"摘要速览","href":"#摘要速览","level":2},{"text":"核心内容","href":"#核心内容","level":2},{"text":"可执行启发","href":"#可执行启发","level":2},{"text":"我的想法","href":"#我的想法","level":2},{"text":"原文沉淀","href":"#原文沉淀","level":2},{"text":"目录","href":"#目录","level":3},{"text":"01","href":"#01","level":3},{"text":"1.1 什么是 MCP","href":"#1-1-什么是-MCP","level":3},{"text":"没有 MCP：每个组合各写一套","href":"#没有-MCP-每个组合各写一套","level":3},{"text":"有 MCP：协议居中，两侧各实现一次","href":"#有-MCP-协议居中-两侧各实现一次","level":3},{"text":"1.2 MCP vs Function Calling","href":"#1-2-MCP-vs-Function-Calling","level":3},{"text":"1.3 Agent / Skill / MCP / CLI","href":"#1-3-Agent-Skill-MCP-CLI","level":3},{"text":"Agent 分解目标：查阅规范 → 检查内容 → 修复问题 → 提交 PR","href":"#Agent-分解目标-查阅规范-检查内容-修复问题-提交-PR","level":3},{"text":"Skill 提供检查清单：标题层级、代码块标注语言、术语首次出现使用全称","href":"#Skill-提供检查清单-标题层级-代码块标注语言-术语首次出现使用全称","level":3},{"text":"MCP 获取外部数据：从 iWiki 检索最新术语表、从 TAPD 查询关联需求编号","href":"#MCP-获取外部数据-从-iWiki-检索最新术语表-从-TAPD-查询关联需求编号","level":3},{"text":"CLI 执行本机操作：pnpm lint 检查格式、gh pr create 提交 PR","href":"#CLI-执行本机操作-pnpm-lint-检查格式-gh-pr-create-提交-PR","level":3},{"text":"1.4 适用场景","href":"#1-4-适用场景","level":3},{"text":"02","href":"#02","level":3},{"text":"2.2 两层架构","href":"#2-2-两层架构","level":3},{"text":"2.3 能力协商","href":"#2-3-能力协商","level":3},{"text":"2.4 三种原语","href":"#2-4-三种原语","level":3},{"text":"Tools","href":"#Tools","level":4},{"text":"Resources","href":"#Resources","level":4},{"text":"Prompts","href":"#Prompts","level":4},{"text":"2.5 反向能力：Sampling 与 Elicitation","href":"#2-5-反向能力-Sampling-与-Elicitation","level":3},{"text":"Sampling：委托模型推理","href":"#Sampling-委托模型推理","level":4},{"text":"Elicitation：向用户征集信息","href":"#Elicitation-向用户征集信息","level":4},{"text":"2.6 Tool Annotations","href":"#2-6-Tool-Annotations","level":3},{"text":"2.7 信任边界","href":"#2-7-信任边界","level":3},{"text":"03","href":"#03","level":3},{"text":"3.1 协议演进","href":"#3-1-协议演进","level":3},{"text":"3.2 从本地到远程","href":"#3-2-从本地到远程","level":3},{"text":"3.3 传输机制","href":"#3-3-传输机制","level":3},{"text":"3.4 为何弃用 SSE 长连接","href":"#3-4-为何弃用-SSE-长连接","level":3},{"text":"3.5 Vercel MCP 案例","href":"#3-5-Vercel-MCP-案例","level":3},{"text":"鉴权：OAuth 2.1 握手","href":"#鉴权-OAuth-2-1-握手","level":3},{"text":"权限裁剪：同一端点，差异化能力","href":"#权限裁剪-同一端点-差异化能力","level":3},{"text":"实际效果","href":"#实际效果","level":3},{"text":"统一端点分发 — Cursor、Claude、VS Code 通过同一 URL 接入","href":"#统一端点分发-Cursor-Claude-VS-Code-通过同一-URL-接入","level":3},{"text":"OAuth 集中管控凭证 — 集中签发与吊销，取代分散的本机环境变量管理","href":"#OAuth-集中管控凭证-集中签发与吊销-取代分散的本机环境变量管理","level":3},{"text":"按权限暴露能力 — 同一端点根据 scope 动态裁剪工具列表","href":"#按权限暴露能力-同一端点根据-scope-动态裁剪工具列表","level":3},{"text":"破坏性操作隔离 — 写操作独立为单独工具，Host 可在调用前拦截确认","href":"#破坏性操作隔离-写操作独立为单独工具-Host-可在调用前拦截确认","level":3},{"text":"04","href":"#04","level":3},{"text":"参考资料","href":"#参考资料","level":3}]}]
+12:["$","script","script-0",{"src":"/_next/static/chunks/0f4oqamsd9j6d.js","async":true}]
+13:["$","$L1e",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@1f"}]}]
+7:300
+1f:null
+1c:true
+7:C
+c:"$undefined"
+9:"$undefined"
+6:"$undefined"
+1b:"$undefined"
+14:"$undefined"

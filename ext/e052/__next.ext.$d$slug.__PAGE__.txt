@@ -1,0 +1,227 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/2drkx-1gtb5l1.js"
+3:I[22894,["$2"],"SiteShell"]
+4:I[39756,["$2"],"default"]
+5:I[37457,["$2"],"default"]
+e:"/_next/static/chunks/0f4oqamsd9j6d.js"
+f:I[22016,["$2","$e"],""]
+15:"ViewportBoundary"
+16:I[97367,["$2"],"$15"]
+17:"MetadataBoundary"
+18:I[97367,["$2"],"$17"]
+19:"$Sreact.suspense"
+1a:I[27201,["$2"],"IconMark"]
+:HL["/_next/static/chunks/0n0p-5f2u1w9o.css","style"]
+7:X
+a:X
+a:C
+10:T5bae,<blockquote><p>来源：微信公众号 归档日期：2026-11-21 抓取状态：成功 原文字符：10112｜配图：14 张</p></blockquote>
+<h2 id="摘要速览">摘要速览</h2>
+<ul><li>Anthropic 官方博客 claude.dev 长文（作者 Addy Osmani，前 Chrome 团队、今年 9 月加入 Anthropic）：Claude Code 团队约 90% 代码由 Claude 编写并审查，如何让 Agent 拿出证据验证自己格外重要。测试选型先避开 flaky 与太慢两个坑，最值得投入三类：端到端测试（整个功能能不能用）、属性测试（人想不到的边界）、差分测试（迁移前后行为是否一致）；团队做法共九条：验证=把改动真正跑起来（用 verify skill 固化）、连续三轮不过就停下来找人、代码 owner 自己写检查规则、一份按 diff 内容匹配的 39 项可靠性清单等。</li></ul>
+<h2 id="核心内容">核心内容</h2>
+<p>（待补充）</p>
+<h2 id="可执行启发">可执行启发</h2>
+<p>（待补充）</p>
+<h2 id="我的想法">我的想法</h2>
+<p>（待补充）</p>
+<hr>
+<h2 id="原文沉淀">原文沉淀</h2>
+<h3 id="目录">目录</h3>
+<ul><li><a href="#内容概要">内容概要</a></li><li><a href="#最终的结论是">最终的结论是：</a></li><li><a href="#为什么验证这么关键">为什么验证这么关键</a></li><li><a href="#三类值得投入的测试">三类值得投入的测试</a></li><li><a href="#端到端测试">端到端测试</a></li><li><a href="#属性测试">属性测试</a></li><li><a href="#差分测试">差分测试</a></li><li><a href="#claude-code-团队自己是怎么做的">Claude Code 团队自己是怎么做的</a></li><li><a href="#跑起来才算验证">跑起来才算验证</a></li><li><a href="#测试一直不过就交给人">测试一直不过，就交给人</a></li><li><a href="#代码的-owner-自己写检查">代码的 owner 自己写检查</a></li><li><a href="#可靠性检查按-diff-触发">可靠性检查按 diff 触发</a></li><li><a href="#一个审查者多轮迭代">一个审查者，多轮迭代</a></li><li><a href="#改动不能修改自己的检查">改动不能修改自己的检查</a></li><li><a href="#新门禁先用-observe-模式">新门禁先用 observe 模式</a></li><li><a href="#给审查者打分">给审查者打分</a></li><li><a href="#把漏掉的问题变成规则">把漏掉的问题变成规则</a></li><li><a href="#结语">结语</a></li></ul>
+<p>Anthropic 官方博客 claude.dev 上更新了一篇长文，讲 Claude Code 团队内部是怎么做「验证」的。</p>
+<p>作者是 Addy Osmani，就是之前在 Google Chrome 团队待了很多年然后在今年 9 月初加入 A 的那位，我们<a href="https://mp.weixin.qq.com/s?__biz=MzA4NzgzMjA4MQ==&amp;mid=2453487420&amp;idx=1&amp;sn=e5845cce2ed5a4968391be0653958d26&amp;scene=21#wechat_redirect" target="_blank" rel="noopener noreferrer">之前有介绍过</a>。</p>
+<p>文章开头先抛出了一个数字：<strong>Claude Code 团队约 90% 的代码，是由 Claude 编写、也由 Claude 审查的。</strong></p>
+<p>到了这个比例，怎么让 Agent 拿出证据来验证自己的工作，就变得格外重要了。</p>
+<h3 id="内容概要">内容概要</h3>
+<p>01</p>
+<p>这篇文章分成两大部分。</p>
+<p>第一部分讲测试选型。作者认为，不管用哪种测试，都要先避开两个坑：flaky（时过时不过）和太慢。</p>
+<p>然后他推荐了三类最值得投入的测试：<strong>端到端测试（E2E）、属性测试、差分测试</strong>，分别对应「整个功能到底能不能用」「人想不到的边界情况」和「迁移前后行为是否一致」。</p>
+<p>第二部分是 Claude Code 团队自己的做法，一共九条：</p>
+<p>•  验证就是把改动真正跑起来，团队用一个叫 verify 的 skill 来固化这件事</p>
+<p>•  检查连续三轮还不过，Claude 就停下来找人</p>
+<p>•  代码的 owner 自己写检查规则</p>
+<p>•  一份 39 项的可靠性清单，按 diff 内容触发，每次只查 3 到 10 项</p>
+<p>•  不叠加审查者，而是一个审查者多轮迭代</p>
+<p>•  改动不能修改评判它的那份规则</p>
+<p>•  新的 commit 门禁先用 observe 模式试运行</p>
+<p>•  定期给审查系统本身打分</p>
+<p>•  把漏掉的 bug 变成规则，同时定期清理规则</p>
+<h3 id="最终的结论是">最终的结论是：</h3>
+<p><strong>有了靠谱的验证机制，人的工作就从逐行看 diff，变成定义「什么算完成」并审核证据，这才是能同时跑很多个 Claude 的前提。</strong></p>
+<p>下面是完整内容。</p>
+<h3 id="为什么验证这么关键">为什么验证这么关键</h3>
+<p>02</p>
+<p>在 Addy 看来，验证闭环是把更多工作交给 Claude 的基础。</p>
+<p>没有它，你基本上同时只能跑一两个 Claude，因为所有东西都得自己亲自检查；有了它，你就可以并行跑几十个甚至上百个。</p>
+<p><img alt="一两个 vs 几十上百个" src="/assets/img/img-001-d951f161-8df99c432904.png" loading="lazy"></p>
+<p>一两个 vs 几十上百个</p>
+<p><strong>给 Agent 一个验证自己产出的办法，本身就是提升质量的有效手段。</strong></p>
+<p>Anthropic 在结构化文件生成任务上做过内部测试：额外加一个独立的评分器，按 rubric 检查 Claude 的工作，<strong>任务成功率比标准的提示循环最多高出 10 个点</strong>，而且题目越难，提升越大。</p>
+<p>另一个变化是验证变便宜了。测试、benchmark、规格文档、真实的端到端运行，以前都要花大量人力。</p>
+<p>而现在，这些东西都可以直接让 Agent 生成，跟写代码一样快。</p>
+<p>而且测试和 benchmark 一旦生成出来，就是一段可以反复运行的软件，<strong>频繁地跑也不会额外消耗多少 token</strong>。</p>
+<p>验证的结果还能反过来提升 Agent 在这类任务上的表现。</p>
+<p>比如 Agent 总是过不了某个「检查日志里有没有用户数据」的测试，那你就可以加一个 hook，或者在 CLAUDE.md 里写一条更明确的规则。这样做以后，同样的问题（基本上）就不会再出现了。</p>
+<p><img alt="把教训写成规则" src="/assets/img/img-002-e552aca0-4fa479ae2b7f.png" loading="lazy"></p>
+<p>把教训写成规则</p>
+<p>那么，既然验证对「又快又好地写代码」这么关键，到底该用哪些测试，又该在流水线的哪些环节用呢？</p>
+<h3 id="三类值得投入的测试">三类值得投入的测试</h3>
+<p>03</p>
+<p>不管选哪种测试，都有两个坑要先避开。</p>
+<p><strong>如果测试是 flaky 的，你等于在训练 Agent 遇到失败就重跑一遍，而不是去修代码。</strong></p>
+<p>如果测试太慢，Agent 在每批改动里跑的测试就会变少，出了问题也很难定位到底是哪里坏了。比较重的测试，则最好放在提交改动之前去跑。</p>
+<p>避开这两个坑之后，Addy 推荐的是下面三类测试：</p>
+<table><thead><tr><th>测试类型</th><th>验证什么</th><th>最适合的场景</th></tr></thead><tbody><tr><td>端到端测试（E2E）</td><td>真实的用户流程能不能走通</td><td>只能选一种时的首选</td></tr><tr><td>属性测试</td><td>某些永远不该被打破的约束</td><td>人容易漏掉的边界情况、规格已经和线上行为对不上的重写</td></tr><tr><td>差分测试</td><td>新旧系统对同样的输入，输出是否一致</td><td>功能应当保持不变的大规模迁移</td></tr></tbody></table>
+<h3 id="端到端测试">端到端测试</h3>
+<p>04</p>
+<p><strong>如果只能重点投入一种测试，Addy 的建议是端到端测试。</strong></p>
+<p>E2E 测试描述的是真实的用户流程，比如把商品加入购物车、结账、跳转到订单确认页。</p>
+<p>它之所以好用，是因为很难被糊弄：整个功能要么能用，要么不能用。它有明确的完成标准，也能具体告诉你哪里坏了。</p>
+<p><img alt="单元测试与端到端测试的失败信息对比" src="/assets/img/img-003-705c88e5-e24e60aa582c.png" loading="lazy"></p>
+<p>单元测试与端到端测试的失败信息对比</p>
+<p>图里左右两边，是同一个结账功能挂掉时的样子。</p>
+<p>左边是单元测试 <code>checkout.test.ts</code>，只给了一句「Error: Timeout after 30s」（超时 30 秒），没有步骤、没有 trace，基本等于盲修。</p>
+<p>右边是端到端测试 <code>checkout.spec.ts</code>，它列出了每一步的执行情况（注册、加入购物车都通过了，结账失败，确认页没有到达），附带结账页的截图，图里能看到「支付表单加载失败」，「下单」按钮也是灰的。</p>
+<p>最后，它还写明了是哪一步出的问题：<strong>支付表单一直没加载出来，所以「下单」按钮始终不可点。</strong></p>
+<p>单元测试确实更快，也没那么 flaky，但完全可能出现单元测试都过了、功能却已经坏掉的情况。原因是 Agent 和测试都不理解完整的任务是什么。</p>
+<p>所以做 E2E 测试时，比较有效的办法是给 Agent 一双手和一双眼，让它直接去操作真实运行的系统。</p>
+<p>你可以写一个 skill，让它借助 <strong>CDP [1]</strong>、模拟器或 API harness，自己去启动、操作和检查应用。</p>
+<p>功能地图（feature map）也可以拿来当 Agent 的指南和评分标准。这类文档通常是从用户视角列出每个功能，写清楚操作路径、快捷键、选择器和预期结果，正好可以直接交给 Agent 对照着测。</p>
+<h3 id="属性测试">属性测试</h3>
+<p>05</p>
+<p>很多测试，都是按「你觉得可能会出什么错」来写的。</p>
+<p><strong>属性测试关注的，则是人们往往会漏掉的边界情况，而这正好是 Agent 最容易翻车的地方。</strong></p>
+<p>具体做法是先写一句你认为不可能被推翻的陈述，然后用测试库自动生成成千上万个输入，想方设法去推翻它。</p>
+<p><img alt="让测试库找反例" src="/assets/img/img-004-c0832970-24aa915bcb8a.png" loading="lazy"></p>
+<p>让测试库找反例</p>
+<p>常用的库有 JS/TS 的 <strong>fast-check [2]</strong>、Python 的 <strong>Hypothesis [3]</strong>、Rust 的 <strong>proptest [4]</strong> 等。</p>
+<p>几乎每个软件项目里都有大量这样的属性，比如：</p>
+<p>• <strong>往返编码（round-trip）</strong>：把 X 编码再解码回来，得到的还是 X。解析和序列化也适用</p>
+<p>• <strong>不变量（invariant）</strong>：永远必须成立的事，比如「账户余额永远不能变成负数」</p>
+<p>• <strong>幂等性（idempotency）</strong>：同一个操作（迁移、规范化、重试）做两次，和做一次的效果一样</p>
+<p>• <strong>等价性（equivalence）</strong>：优化后的代码，和朴素但正确的版本输出一致</p>
+<p>属性测试库很适合用来让 Agent 保持诚实，因为它生成的边界情况，<strong>不会带着写原始代码的那个 Agent 的偏见</strong>。</p>
+<p>另外在重写项目时它也特别有用。这种时候规格文档往往早就和线上的实际行为对不上了，已经没法再当验证依据，而属性还是成立的。</p>
+<h3 id="差分测试">差分测试</h3>
+<p>06</p>
+<p>差分测试拿旧系统当标准答案。</p>
+<p>它尤其适合<strong>大规模迁移 [5]</strong>这类功能本应保持不变的场景。做法是用同样的输入，同时跑旧系统和新系统，看结果有没有差异，<strong>只要有差异，就说明存在需要修的 bug 或破坏性变更。</strong></p>
+<p>差分测试的关键在于输入，要用随机生成的输入，或者采样一部分线上真实流量。</p>
+<p>同时还要把空白字符这类无关因素规范化掉，并维护一份「已批准的差异」清单，因为有些地方新环境本来就应该和旧的不一样。</p>
+<p><img alt="新旧系统逐条对比" src="/assets/img/img-005-36a41b44-8f97448252ff.png" loading="lazy"></p>
+<p>新旧系统逐条对比</p>
+<h3 id="Claude-Code-团队自己是怎么做的">Claude Code 团队自己是怎么做的</h3>
+<p>07</p>
+<p>A 社此前已经写过一篇文章，介绍 Anthropic 内部的 <strong>code review 是怎么做的 [6]</strong>，这篇则更进一步，<strong>讲团队怎么验证自己的工作，一共九条做法</strong>。</p>
+<h3 id="跑起来才算验证">跑起来才算验证</h3>
+<p>08</p>
+<p><strong>把应用端到端地跑一遍，比测试更重要。</strong></p>
+<p>你不会不在模拟器里试一下就上线一个 iOS 改动，对 Claude 也是一样。</p>
+<p>Claude 完全可以像人或 QA 工程师那样去测试整个应用：Web 改动就让它用 Claude 的 Chrome 扩展，移动端用 iOS 或 Android 的 MCP，桌面端用 computer use，后端则让它在本地把服务跑起来。</p>
+<p>至于怎么启动模拟器、怎么跑起你的应用，团队的做法是写一个叫 <strong>verify</strong> 的 skill 来固化下来。</p>
+<p>它放在仓库的 <code>.claude/skills/</code> 目录下，位置离相关代码越近越好，需要几个就写几个。Claude 知道在提交改动之前要先用 verify skill。</p>
+<p><img alt="提交前先跑 verify" src="/assets/img/img-006-3ad5736c-678505fd1626.png" loading="lazy"></p>
+<p>提交前先跑 verify</p>
+<p>然后，要花力气把这个 verify skill 做得又快又稳。可以让 Claude 自己去迭代它、给它做压力测试，<strong>因为它就是你的冒烟测试 harness，必须坚如磐石</strong>。</p>
+<p>只要给 Claude 一个端到端冒烟测试自己改动的办法，效果就会好很多。你会看到它像人一样反复迭代，更快地发现真实的错误。</p>
+<p><strong>Anthropic 内部几乎所有的改动，都是这么测的。</strong></p>
+<h3 id="测试一直不过-就交给人">测试一直不过，就交给人</h3>
+<p>09</p>
+<p>没有人能看完每一处改动，所以团队把「测试失败」当成判断哪些地方需要人介入的依据之一。</p>
+<p>Claude 会自己跑检查，遇到失败就试着修。<strong>如果三轮之后检查还是没通过，Claude 就会停下来，把人叫进来。</strong></p>
+<p><img alt="三轮不过就叫人" src="/assets/img/img-007-bb29dab3-9fe0abd0732a.png" loading="lazy"></p>
+<p>三轮不过就叫人</p>
+<h3 id="代码的-owner-自己写检查">代码的 owner 自己写检查</h3>
+<p>10</p>
+<p>谁负责这块代码，谁就来写它的检查规则，并不断打磨，直到这些规则能标出 owner 本人会标出的问题。</p>
+<p>当某个检查需要把审查者拉进来时，它应该写明原因，<strong>这样审查者就不用自己再从 diff 里推断出了什么事</strong>。</p>
+<h3 id="可靠性检查按-diff-触发">可靠性检查按 diff 触发</h3>
+<p>11</p>
+<p>团队维护着一份 <strong>39 项的可靠性清单</strong>，每一项都由三部分组成：一个能从 diff 里读出来的触发条件、一项检查，以及当初催生这一项的事故或 PR。</p>
+<p>其中一项是「--resume 能加载旧的会话记录」。每当会话存储或消息类型有改动，就要确认新加的字段能不能被安全加载，因为旧的会话记录里不会有这个字段。</p>
+<p>Claude 会读 diff，只检查触发条件对得上的那几项，<strong>通常是 3 到 10 项</strong>，这样就没有人需要去死记过去出过哪些故障了。</p>
+<p><img alt="按 diff 只查几项" src="/assets/img/img-008-833d92be-79dd2643fcca.png" loading="lazy"></p>
+<p>按 diff 只查几项</p>
+<h3 id="一个审查者-多轮迭代">一个审查者，多轮迭代</h3>
+<p>12</p>
+<p>团队不靠堆审查者来提升 review 质量。</p>
+<p>在主审查者之外再加一个更贵的二号审查者，效果往往还不如把主审查者调好。他们的做法是写一份 <strong>REVIEW.md [7]</strong>，写明审查这块代码时应该重点关注什么。</p>
+<p>另外，团队认为每一轮 review 和验证都应该建立在前几轮的基础上。每一轮都会带上之前几轮的上下文和过去的失败记录，而不是每次都从零开始重新检查一遍。</p>
+<p><strong>这样更便宜，发现的问题也更多。</strong></p>
+<h3 id="改动不能修改自己的检查">改动不能修改自己的检查</h3>
+<p>13</p>
+<p><strong>如果一个改动可以修改评判它的那份检查，那这份检查就已经失效了。</strong></p>
+<p>所以 Code Review 读取 REVIEW.md 时，用的是 base 分支或默认分支上的版本，<strong>绝不会读 PR 里改过的那份 [8]</strong>。Claude Code 团队会确保所有用来把关改动的规则，都放在改动本身碰不到的分支上。</p>
+<p><img alt="规则只从 main 读" src="/assets/img/img-009-e08233e3-2e461a0400ae.png" loading="lazy"></p>
+<p>规则只从 main 读</p>
+<p>团队还规定，review 只针对确定的 commit 来做。如果 review 进行到一半时，有人又推了新代码，那这次 review 的结果就已经没有意义了：<strong>在过时的 commit 上拿到的「通过」，什么都说明不了。</strong></p>
+<p>团队的另一条原则是先跑便宜的检查。如果 Agent 没在本地测试就直接推了代码，它就白白占用了大家共享的 review 和 CI 资源，而这个 bug 本来它自己就能发现。</p>
+<p>在 Claude Code 团队，<strong>Claude 会在开 PR 之前先跑完测试、构建和 linter</strong>。你也可以用一个 <strong>hook [9]</strong> 在 Claude 完成任务时自动跑测试，或者把「测试全部通过」设成一个 <strong>/goal [10]</strong> 来强制执行这一点。</p>
+<h3 id="新门禁先用-observe-模式">新门禁先用 observe 模式</h3>
+<p>14</p>
+<p>在团队自己的仓库里，每个 commit 都会被打上一个「怎么验证过」的标记。这个标记甚至包括「none」（没验证），方便专门查出那些没经过验证的 commit。</p>
+<p>团队还做了一个 commit 门禁：如果这次会话里既没跑过 /code-review 也没跑过 /verify，就拦下这个 commit。门禁分三档模式：</p>
+<table><thead><tr><th>模式</th><th>行为</th></tr></thead><tbody><tr><td>off</td><td>关闭门禁</td></tr><tr><td>observe</td><td>不拦截，只记录「本来会被拦下」的 commit，用来排查误报，确保不影响任何人</td></tr><tr><td>enforce</td><td>直接拦下 commit</td></tr></tbody></table>
+<p>在 enforce 模式下，任何 commit 都可以在提交信息里说明为什么没做验证。</p>
+<p>而且<strong>如果同一个会话里已经被拦了两次，第三次就会放行</strong>，免得 Claude 卡死在这里（原文还自嘲了一句，Claude Code 也不是完美的……）。</p>
+<p><img alt="拦两次后放行" src="/assets/img/img-010-7f29376c-1fc89dabd87c.png" loading="lazy"></p>
+<p>拦两次后放行</p>
+<h3 id="给审查者打分">给审查者打分</h3>
+<p>15</p>
+<p>Claude Code 团队还会定期「审查审查者」。</p>
+<p>他们跟踪三类数据：合并后被回滚（revert）的改动有多少，合并前被维护者拒掉的改动有多少，以及一组规模相当、合并后一直没出问题的改动。</p>
+<p>这件事也可以做成正式的评测。在前面提到的 <strong>code review 那篇文章 [11]</strong>里，Code Review 团队就基于过去的事故和回滚记录搭了一套评测：</p>
+<p>•  每个样例都会把仓库恢复到当时 review 时的状态，并附一句话的标准答案，说明那个 bug 是什么</p>
+<p>• <strong>只有准确描述了这个 bug 的发现才能得分</strong></p>
+<p>•  用已经合并且一直稳定的改动作为对照组，防止审查系统过度报错</p>
+<p>•  调参用的数据集，和最终评测系统用的固定测试集是分开的</p>
+<p>他们还会把原始发现、验证之后、最终 review 这三个阶段的召回率分开评估，这样就能看出系统有没有把已经找到的 bug 在后面的环节里弄丢了。</p>
+<p><img alt="分阶段看召回" src="/assets/img/img-011-c73d5022-1f10ea435e2a.png" loading="lazy"></p>
+<p>分阶段看召回</p>
+<p><strong>如果只看一个端到端的总分，是看不出这一层的。</strong></p>
+<p>除了「对不对」，团队关心的另一个维度是「这个改动有多重要」。</p>
+<p>一个好的审查者能抓出大部分技术上成立的问题，但人们真正在意的是：这个 bug 是必须修、应该修，还是只是个小毛病（nit）。</p>
+<p>Code Review 就是按这个思路来做的，它会给问题打上 <strong>Important、Nit 或 Pre-existing [12]</strong> 的标签。其中 Pre-existing 的意思是，这个 bug 本来就存在，<strong>审查者不应该让作者为它负责</strong>。</p>
+<p><img alt="三种 review 标签" src="/assets/img/img-012-9e66f141-b57cda97c795.png" loading="lazy"></p>
+<p>三种 review 标签</p>
+<p>最后，团队会把召回率一直往上调，直到再往上提升就会变成对评测集的过拟合，而不是真的在抓 bug，到这里就停。</p>
+<h3 id="把漏掉的问题变成规则">把漏掉的问题变成规则</h3>
+<p>16</p>
+<p>在 Claude Code 的仓库里，有两种把漏网之鱼变成规则的方法。</p>
+<p>第一种是从人工 code review 的评论和 PR 回滚记录里提炼常见问题的模式。一个模式要成为候选规则，<strong>必须至少在两个 PR 里出现过，而且能从 diff 里识别出来</strong>。</p>
+<p>之后会有三个 Agent 分别尝试推翻它，最后再由人在 PR 里审核批准。</p>
+<p>第二种是拿三个 bug 查找器，去重放一个和已知事故相关的 PR。如果至少有两个找到了这个 bug，说明它是可以被检测到的。</p>
+<p><strong>而如果在一个很小的 diff 上都漏掉了，那就是一个缺口，值得写成 REVIEW.md 里的一条规则。</strong></p>
+<p><img alt="漏网之鱼变规则" src="/assets/img/img-013-1732cbb5-dacd2c1babb0.png" loading="lazy"></p>
+<p>漏网之鱼变规则</p>
+<p>flaky 的测试也是同样的处理方式。Claude 不能跳过它们，不能加 sleep，也不能一直重试到通过为止。</p>
+<p><strong>如果找不到根本原因，就删掉这个测试，并写下删除的理由。</strong></p>
+<p>规则本身也需要清理。测试套件、验证步骤和各种 .md 文件，只要你放任不管，就只会越来越多，所以团队会定期整理它们。</p>
+<h3 id="结语">结语</h3>
+<p>17</p>
+<p>Addy 在最后总结说，给 Agent 一个验证自己工作的办法，再配上足够强的反馈，效果会完全不一样。</p>
+<p>他的建议是，<strong>像对待其他任何系统一样，去对待你的验证层</strong>。</p>
+<p>让它远离被它评判的改动，用真正给你造成过麻烦的 bug 去给它打分，漏掉问题时把教训写下来，保证同一个错误不犯第二次，再定期修剪这些教训，让它们一直值得跑。</p>
+<p>做到这些之后，你的工作就会从逐个阅读 diff，转变为定义什么叫「完成」、再去审核证据。</p>
+<p><strong>这也正是能同时跑很多个 Claude 的前提。</strong></p>
+<p>◇ ◆ ◇</p>
+<p><img alt="图片" src="/assets/img/img-014-adae6205-c9ae3c8c6317.gif" loading="lazy"></p>
+<p>归属：[[02-输入/按主题/AI与效率/_index|AI与效率]]</p>d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","article",null,{"className":"section doc-page","children":[["$","$Lf",null,{"className":"back-link","href":"/ext/","children":"← 返回外部沉淀"}],["$","h1",null,{"children":"Claude Code 内部分享：代码都由 Claude 来完成后，怎么做验证呢？"}],["$","div",null,{"className":"doc-meta","dangerouslySetInnerHTML":{"__html":"2026-11-21 · <span class=\"badge\">微信公众号</span> · <a class=\"src-link\" href=\"https://mp.weixin.qq.com/s/B0wSgmmw-yHy2c0ugWOdFg\" target=\"_blank\" rel=\"noopener\">原文来源 ↗</a> · <span class=\"m-src\">AI与效率/20261121-Claude-Code-内部分享代码都由-Claude-来完成后怎么做验证呢.md</span>"}}],["$","div",null,{"className":"source-row","children":["$","a",null,{"href":"https://mp.weixin.qq.com/s/B0wSgmmw-yHy2c0ugWOdFg","target":"_blank","rel":"noopener noreferrer","children":"打开原文 ↗"}]}],["$","div",null,{"className":"doc-layout","children":[["$","div",null,{"className":"doc-body","dangerouslySetInnerHTML":{"__html":"$10"}}],"$L11"]}]]}],["$L12"],"$L13"]}],"p":"$@14","v":null,"s":"$7"}}]]
+b:[["children",{"s":{"n":"slug","t":"d","k":"e052","s":[]},"h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@c","v":"$a","s":"$7"},"c":"$Qd"}]]
+8:[["children",{"s":"ext","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@9","v":"$a","s":"$7"},"c":"$Qb"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0n0p-5f2u1w9o.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/2drkx-1gtb5l1.js","async":true}]],["$","html",null,{"lang":"zh-CN","suppressHydrationWarning":true,"children":["$","body",null,{"children":["$","$L3",null,{"children":["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]}]}]]}],"p":"$@6","v":null,"s":"$7"},"c":"$Q8"},"h":{"r":["$","$1","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Claude Code 内部分享：代码都由 Claude 来完成后，怎么做验证呢？"}],["$","meta","1",{"name":"description","content":"技术、AI 与业务安全风控的个人知识系统"}],["$","link","2",{"rel":"icon","href":"/icon.svg?icon.0o8jd48gl9avy.svg","sizes":"any","type":"image/svg+xml"}],["$","$L1a","3",{}]]}]}],null]}],null]}],"p":"$@1b","v":null,"s":"$7"}},"u":"$@1c","b":"7vTCdB382AWHHgLQTW9TK"}
+1d:I[17906,["$2","$e"],"DocToc"]
+1e:I[97367,["$2"],"OutletBoundary"]
+11:["$","$L1d",null,{"entries":[{"text":"摘要速览","href":"#摘要速览","level":2},{"text":"核心内容","href":"#核心内容","level":2},{"text":"可执行启发","href":"#可执行启发","level":2},{"text":"我的想法","href":"#我的想法","level":2},{"text":"原文沉淀","href":"#原文沉淀","level":2},{"text":"目录","href":"#目录","level":3},{"text":"内容概要","href":"#内容概要","level":3},{"text":"最终的结论是：","href":"#最终的结论是","level":3},{"text":"为什么验证这么关键","href":"#为什么验证这么关键","level":3},{"text":"三类值得投入的测试","href":"#三类值得投入的测试","level":3},{"text":"端到端测试","href":"#端到端测试","level":3},{"text":"属性测试","href":"#属性测试","level":3},{"text":"差分测试","href":"#差分测试","level":3},{"text":"Claude Code 团队自己是怎么做的","href":"#Claude-Code-团队自己是怎么做的","level":3},{"text":"跑起来才算验证","href":"#跑起来才算验证","level":3},{"text":"测试一直不过，就交给人","href":"#测试一直不过-就交给人","level":3},{"text":"代码的 owner 自己写检查","href":"#代码的-owner-自己写检查","level":3},{"text":"可靠性检查按 diff 触发","href":"#可靠性检查按-diff-触发","level":3},{"text":"一个审查者，多轮迭代","href":"#一个审查者-多轮迭代","level":3},{"text":"改动不能修改自己的检查","href":"#改动不能修改自己的检查","level":3},{"text":"新门禁先用 observe 模式","href":"#新门禁先用-observe-模式","level":3},{"text":"给审查者打分","href":"#给审查者打分","level":3},{"text":"把漏掉的问题变成规则","href":"#把漏掉的问题变成规则","level":3},{"text":"结语","href":"#结语","level":3}]}]
+12:["$","script","script-0",{"src":"/_next/static/chunks/0f4oqamsd9j6d.js","async":true}]
+13:["$","$L1e",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@1f"}]}]
+7:300
+1f:null
+1c:true
+7:C
+c:"$undefined"
+9:"$undefined"
+6:"$undefined"
+1b:"$undefined"
+14:"$undefined"

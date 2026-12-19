@@ -1,0 +1,421 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/2drkx-1gtb5l1.js"
+3:I[22894,["$2"],"SiteShell"]
+4:I[39756,["$2"],"default"]
+5:I[37457,["$2"],"default"]
+e:"/_next/static/chunks/0f4oqamsd9j6d.js"
+f:I[22016,["$2","$e"],""]
+15:"ViewportBoundary"
+16:I[97367,["$2"],"$15"]
+17:"MetadataBoundary"
+18:I[97367,["$2"],"$17"]
+19:"$Sreact.suspense"
+1a:I[27201,["$2"],"IconMark"]
+:HL["/_next/static/chunks/0n0p-5f2u1w9o.css","style"]
+7:X
+a:X
+a:C
+10:T7f98,<blockquote><p>来源：网页 归档日期：2026-04-23 抓取状态：成功 原文字符：14631｜配图：2 张</p></blockquote>
+<h2 id="摘要速览">摘要速览</h2>
+<p>AI coding agent 单次 context 有限，复杂任务无法一次完成。如何让 AI 持续工作直到任务真正完成？这三种机制给出了不同层次的答案。</p>
+<hr>
+<h2 id="核心内容">核心内容</h2>
+<h3 id="四者对比">四者对比</h3>
+<table><thead><tr><th>维度</th><th>Ralph 原版（shell）</th><th>Claude Code <code>/ralph-loop</code> 插件</th><th>Claude Code <code>/loop</code> 命令</th><th>OpenCode（oh-my-opencode）</th></tr></thead><tbody><tr><td><strong>本质</strong></td><td>外部 bash <code>for</code> 循环，每次拉起全新 Claude/Amp 进程</td><td>Session 内部循环，用 Stop hook 拦截退出行为，续命当前 session</td><td>内置定时调度器，按固定时间间隔或 model 自选节奏唤醒</td><td>集成 ralph-loop + <code>/ulw-loop</code>，OpenCode 内置能力</td></tr><tr><td><strong>触发方式</strong></td><td>手动执行 <code>ralph.sh</code>，外部 shell 控制</td><td><code>/ralph-loop "prompt" --completion-promise "DONE"</code></td><td><code>/loop 5m /foo</code>；省略间隔则 model 自决节奏</td><td>通过 oh-my-opencode 配置集成</td></tr><tr><td><strong>循环退出条件</strong></td><td>输出 <code>&amp;lt;promise&amp;gt;COMPLETE&amp;lt;/promise&amp;gt;</code> 或达到 max_iterations</td><td>completion-promise 字符串匹配 或 max-iterations</td><td>时间间隔到期 或 model 自判</td><td>同插件版 + Todo Enforcer 兜底（agent 空闲时系统强制唤回）</td></tr><tr><td><strong>上下文隔离</strong></td><td>完全隔离——每次新进程，零上下文；靠 git + progress.txt + prd.json 传递记忆</td><td>同一 session 内连续——上下文累积，靠文件和 git 传递跨迭代状态</td><td>同一 session 内——每次唤醒时仍在原 session，上下文连续</td><td>同插件版</td></tr><tr><td><strong>是否需要验收标准</strong></td><td>强制需要——prd.json 每条 user story 必须有 testable acceptance criteria，以 <code>passes: true/false</code> 追踪</td><td>推荐有 completion-promise，但任意文本均可</td><td>不需要——可仅为"每 5 分钟检查一次 log"</td><td>同插件版，但 Prometheus Planner 做策略性前置规划</td></tr><tr><td><strong>任务粒度</strong></td><td>项目级——完整 PRD 的功能开发，多个 story 逐一完成</td><td>任务级——单个有明确边界的开发任务</td><td>轻量级——监控/定期巡检/自定速轮询</td><td>复合场景，适合 overnight 大项目</td></tr><tr><td><strong>记忆机制</strong></td><td>progress.txt（学习日志）+ git commits + AGENTS.md 注入</td><td>文件 + git + session 内上下文天然保留</td><td>无专属记忆机制，靠 session 上下文</td><td>集成 supermemory 等外部记忆 MCP</td></tr><tr><td><strong>适用场景</strong></td><td>大型功能、可离线跑一夜、需严格验收</td><td>中型任务、有明确完成信号、当前 session 自动迭代</td><td>定时监控/探索型/自定节奏任务</td><td>复合场景，OpenCode 完整工具链</td></tr></tbody></table>
+<h3 id="三个关键差异">三个关键差异</h3>
+<p><strong>1. 上下文隔离 vs 连续</strong></p>
+<p>Ralph 原版每次是全新进程，完全不记得上一次做了什么，只能靠写到磁盘的文件（progress.txt、git history）来传递记忆。好处是不怕 context window 爆炸；坏处是冷启动重，每次要重新读文件建立认知。</p>
+<p><code>/ralph-loop</code> 在同一 session 内续命，上下文连续，感知更流畅；但长时间运行有 context 被撑爆的风险，需要配合 <code>/compact</code>。</p>
+<p><strong>2. 结构化验收 vs 自由完成信号</strong></p>
+<p>Ralph 原版的核心是 prd.json：每个 user story 都要有 testable acceptance criteria（可验证的验收标准），agent 每轮都要尝试将 <code>passes: false</code> 变成 <code>passes: true</code>，跑 typecheck/tests 作为客观判断依据。</p>
+<p><code>/ralph-loop</code> 只需要一个 completion-promise 字符串，没有结构化的 story 队列；适合"做完一件事"而不是"逐一完成多个有依赖关系的 story"。</p>
+<p><code>/loop</code> 根本没有完成判断，就是时间驱动的调度器。</p>
+<p><strong>3. 任务粒度</strong></p>
+<ul><li>Ralph 原版：项目级，PRD 驱动，多 story 有依赖顺序（schema → backend → UI）</li><li><code>/ralph-loop</code>：任务级，单任务自动迭代</li><li><code>/loop</code>：维护级，轻量定时触发</li></ul>
+<h3 id="类比">类比</h3>
+<table><thead><tr><th>类比</th><th>机制</th></tr></thead><tbody><tr><td>CI/CD pipeline，每个 job 是独立容器，共享磁盘传日志</td><td>Ralph 原版</td></tr><tr><td>同一浏览器标签页不断刷新并读取本地文件</td><td><code>/ralph-loop</code></td></tr><tr><td>cron job，时间到了就触发，不关心上次结果</td><td><code>/loop</code></td></tr></tbody></table>
+<h3 id="Ralph-的核心设计原则">Ralph 的核心设计原则</h3>
+<ol><li><strong>每个 story 必须小</strong>——能在一个 context window 内完成，约 2-3 句话描述完的改动</li><li><strong>依赖顺序</strong>——schema → backend → UI，不能反向依赖</li><li><strong>验收标准必须可验证</strong>——"works correctly"是坏标准，"typecheck passes + filter dropdown has 3 options"是好标准</li><li><strong>AGENTS.md 更新是关键</strong>——每轮迭代后将发现的 pattern、gotcha 写入 AGENTS.md，后续轮次自动读取，实现跨轮次学习</li><li><strong>feedback loop 是前提</strong>——没有自动化测试/typecheck，Ralph 无法判断是否完成</li></ol>
+<hr>
+<h2 id="可执行启发">可执行启发</h2>
+<p>（待补充）</p>
+<h2 id="我的想法">我的想法</h2>
+<p>（留给你补充）</p>
+<h2 id="为什么有用">为什么有用</h2>
+<p>了解三者差异后，可以按场景精确选型：</p>
+<ul><li>需要跑一夜做完某个功能 → Ralph 原版（进程独立、不怕 context 爆）</li><li>当前 session 想让 AI 持续迭代直到某件事完成 → <code>/ralph-loop</code></li><li>定期检查某个状态 / 自定速探索 → <code>/loop</code></li><li>OpenCode 用户且想要完整工具链 → oh-my-opencode 内置集成</li></ul>
+<hr>
+<h2 id="本地工具对应">本地工具对应</h2>
+<table><thead><tr><th>工具</th><th>本地路径</th></tr></thead><tbody><tr><td>Claude Code <code>/ralph-loop</code> 插件</td><td><code>~/.claude/plugins/marketplaces/claude-plugins-official/plugins/ralph-loop/</code></td></tr><tr><td>Claude Code <code>/ralph-loop</code> skill（ralph skill）</td><td><code>~/.claude/skills/ralph-loop/</code></td></tr><tr><td><code>~/.agents/skills/ralph-loop/</code></td><td>agents 体系中的 ralph-loop skill</td></tr></tbody></table>
+<hr>
+<h2 id="原文沉淀">原文沉淀</h2>
+<h3 id="目录">目录</h3>
+<ul><li><a href="#navigation-menu">Navigation Menu</a></li><li><a href="#1k">1k</a></li><li><a href="#latest-commit">Latest commit</a></li><li><a href="#history">History</a></li><li><a href="#folders-and-files">Folders and files</a></li><li><a href="#repository-files-navigation">Repository files navigation</a></li><li><a href="#ralph">Ralph</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#setup">Setup</a></li><li><a href="#option-1-copy-to-your-project">Option 1: Copy to your project</a></li><li><a href="#option-2-install-skills-globally-amp">Option 2: Install skills globally (Amp)</a></li><li><a href="#option-3-use-as-claude-code-marketplace">Option 3: Use as Claude Code Marketplace</a></li><li><a href="#configure-amp-auto-handoff-recommended">Configure Amp auto-handoff (recommended)</a></li><li><a href="#workflow">Workflow</a></li><li><a href="#1-create-a-prd">1. Create a PRD</a></li><li><a href="#2-convert-prd-to-ralph-format">2. Convert PRD to Ralph format</a></li><li><a href="#3-run-ralph">3. Run Ralph</a></li><li><a href="#implement-that-single-story">Implement that single story</a></li><li><a href="#run-quality-checks-typecheck-tests">Run quality checks (typecheck, tests)</a></li><li><a href="#commit-if-checks-pass">Commit if checks pass</a></li><li><a href="#append-learnings-to-progresstxt">Append learnings to <code>progress.txt</code></a></li><li><a href="#key-files">Key Files</a></li><li><a href="#flowchart">Flowchart</a></li><li><a href="#critical-concepts">Critical Concepts</a></li><li><a href="#each-iteration--fresh-context">Each Iteration = Fresh Context</a></li><li><a href="#small-tasks">Small Tasks</a></li><li><a href="#agentsmd-updates-are-critical">AGENTS.md Updates Are Critical</a></li><li><a href="#feedback-loops">Feedback Loops</a></li><li><a href="#browser-verification-for-ui-stories">Browser Verification for UI Stories</a></li><li><a href="#stop-condition">Stop Condition</a></li><li><a href="#debugging">Debugging</a></li><li><a href="#customizing-the-prompt">Customizing the Prompt</a></li><li><a href="#archiving">Archiving</a></li><li><a href="#references">References</a></li><li><a href="#about">About</a></li><li><a href="#resources">Resources</a></li><li><a href="#stars">Stars</a></li><li><a href="#watchers">Watchers</a></li><li><a href="#forks">Forks</a></li><li><a href="#releases">Releases</a></li><li><a href="#packages">Packages</a></li><li><a href="#contributors">Contributors</a></li><li><a href="#languages">Languages</a></li><li><a href="#footer">Footer</a></li><li><a href="#footer-navigation">Footer navigation</a></li></ul>
+<p>Skip to content</p>
+<h3 id="Navigation-Menu">Navigation Menu</h3>
+<p>Sign inAppearance settings</p>
+<p>-</p>
+<ul><li>AI CODE CREATION</li></ul>
+<ul><li><a href="https://github.com/features/copilot" target="_blank" rel="noopener noreferrer">GitHub CopilotWrite better code with AI</a></li></ul>
+<ul><li><a href="https://github.com/features/ai/github-app" target="_blank" rel="noopener noreferrer">GitHub Copilot appDirect agents from issue to merge</a></li></ul>
+<ul><li><a href="https://github.com/mcp" target="_blank" rel="noopener noreferrer">MCP RegistryIntegrate external tools</a></li></ul>
+<ul><li>DEVELOPER WORKFLOWS</li></ul>
+<ul><li><a href="https://github.com/features/actions" target="_blank" rel="noopener noreferrer">ActionsAutomate any workflow</a></li></ul>
+<ul><li><a href="https://github.com/features/codespaces" target="_blank" rel="noopener noreferrer">CodespacesInstant dev environments</a></li></ul>
+<ul><li><a href="https://github.com/features/issues" target="_blank" rel="noopener noreferrer">IssuesPlan and track work</a></li></ul>
+<ul><li><a href="https://github.com/features/code-review" target="_blank" rel="noopener noreferrer">Code ReviewManage code changes</a></li></ul>
+<ul><li><a href="https://github.com/features/code-quality" target="_blank" rel="noopener noreferrer">Code QualityEnforce quality at merge</a></li></ul>
+<ul><li>APPLICATION SECURITY</li></ul>
+<ul><li><a href="https://github.com/security/advanced-security" target="_blank" rel="noopener noreferrer">GitHub Advanced SecurityFind and fix vulnerabilities</a></li></ul>
+<ul><li><a href="https://github.com/security/advanced-security/code-security" target="_blank" rel="noopener noreferrer">Code securitySecure your code as you build</a></li></ul>
+<ul><li><a href="https://github.com/security/advanced-security/secret-protection" target="_blank" rel="noopener noreferrer">Secret protectionStop leaks before they start</a></li></ul>
+<ul><li>EXPLORE</li></ul>
+<ul><li><a href="https://github.com/why-github" target="_blank" rel="noopener noreferrer">Why GitHub</a></li></ul>
+<ul><li><a href="https://docs.github.com" target="_blank" rel="noopener noreferrer">Documentation</a></li></ul>
+<ul><li><a href="https://github.blog" target="_blank" rel="noopener noreferrer">Blog</a></li></ul>
+<ul><li><a href="https://github.blog/changelog" target="_blank" rel="noopener noreferrer">Changelog</a></li></ul>
+<ul><li><a href="https://github.com/marketplace" target="_blank" rel="noopener noreferrer">Marketplace</a></li></ul>
+<p><a href="https://github.com/features" target="_blank" rel="noopener noreferrer">View all features</a></p>
+<p>-</p>
+<ul><li>BY COMPANY SIZE</li></ul>
+<ul><li><a href="https://github.com/enterprise" target="_blank" rel="noopener noreferrer">Enterprises</a></li></ul>
+<ul><li><a href="https://github.com/team" target="_blank" rel="noopener noreferrer">Small and medium teams</a></li></ul>
+<ul><li><a href="https://github.com/enterprise/startups" target="_blank" rel="noopener noreferrer">Startups</a></li></ul>
+<ul><li><a href="https://github.com/solutions/industry/nonprofits" target="_blank" rel="noopener noreferrer">Nonprofits</a></li></ul>
+<ul><li>BY USE CASE</li></ul>
+<ul><li><a href="https://github.com/solutions/use-case/app-modernization" target="_blank" rel="noopener noreferrer">App Modernization</a></li></ul>
+<ul><li><a href="https://github.com/solutions/use-case/devsecops" target="_blank" rel="noopener noreferrer">DevSecOps</a></li></ul>
+<ul><li><a href="https://github.com/solutions/use-case/devops" target="_blank" rel="noopener noreferrer">DevOps</a></li></ul>
+<ul><li><a href="https://github.com/solutions/use-case/ci-cd" target="_blank" rel="noopener noreferrer">CI/CD</a></li></ul>
+<ul><li><a href="https://github.com/solutions/use-case" target="_blank" rel="noopener noreferrer">View all use cases</a></li></ul>
+<ul><li>BY INDUSTRY</li></ul>
+<ul><li><a href="https://github.com/solutions/industry/healthcare" target="_blank" rel="noopener noreferrer">Healthcare</a></li></ul>
+<ul><li><a href="https://github.com/solutions/industry/financial-services" target="_blank" rel="noopener noreferrer">Financial services</a></li></ul>
+<ul><li><a href="https://github.com/solutions/industry/manufacturing" target="_blank" rel="noopener noreferrer">Manufacturing</a></li></ul>
+<ul><li><a href="https://github.com/solutions/industry/government" target="_blank" rel="noopener noreferrer">Government</a></li></ul>
+<ul><li><a href="https://github.com/solutions/industry" target="_blank" rel="noopener noreferrer">View all industries</a></li></ul>
+<p><a href="https://github.com/solutions" target="_blank" rel="noopener noreferrer">View all solutions</a></p>
+<p>-</p>
+<ul><li>EXPLORE BY TOPIC</li></ul>
+<ul><li><a href="https://github.com/resources/articles?topic=ai" target="_blank" rel="noopener noreferrer">AI</a></li></ul>
+<ul><li><a href="https://github.com/resources/articles?topic=software-development" target="_blank" rel="noopener noreferrer">Software Development</a></li></ul>
+<ul><li><a href="https://github.com/resources/articles?topic=devops" target="_blank" rel="noopener noreferrer">DevOps</a></li></ul>
+<ul><li><a href="https://github.com/resources/articles?topic=security" target="_blank" rel="noopener noreferrer">Security</a></li></ul>
+<ul><li><a href="https://github.com/resources/articles" target="_blank" rel="noopener noreferrer">View all topics</a></li></ul>
+<ul><li>EXPLORE BY TYPE</li></ul>
+<ul><li><a href="https://github.com/customer-stories" target="_blank" rel="noopener noreferrer">Customer stories</a></li></ul>
+<ul><li><a href="https://github.com/resources/events" target="_blank" rel="noopener noreferrer">Events &amp; webinars</a></li></ul>
+<ul><li><a href="https://github.com/resources/whitepapers" target="_blank" rel="noopener noreferrer">Ebooks &amp; reports</a></li></ul>
+<ul><li><a href="https://github.com/solutions/executive-insights" target="_blank" rel="noopener noreferrer">Business insights</a></li></ul>
+<ul><li><a href="https://skills.github.com" target="_blank" rel="noopener noreferrer">GitHub Skills</a></li></ul>
+<ul><li>SUPPORT &amp; SERVICES</li></ul>
+<ul><li><a href="https://docs.github.com" target="_blank" rel="noopener noreferrer">Documentation</a></li></ul>
+<ul><li><a href="https://support.github.com" target="_blank" rel="noopener noreferrer">Customer support</a></li></ul>
+<ul><li><a href="https://github.com/orgs/community/discussions" target="_blank" rel="noopener noreferrer">Community forum</a></li></ul>
+<ul><li><a href="https://github.com/trust-center" target="_blank" rel="noopener noreferrer">Trust center</a></li></ul>
+<ul><li><a href="https://github.com/partners" target="_blank" rel="noopener noreferrer">Partners</a></li></ul>
+<p><a href="https://github.com/resources" target="_blank" rel="noopener noreferrer">View all resources</a></p>
+<p>-</p>
+<ul><li>COMMUNITY</li></ul>
+<ul><li><a href="https://github.com/open-source/sponsors" target="_blank" rel="noopener noreferrer">GitHub SponsorsFund open source developers</a></li></ul>
+<ul><li>PROGRAMS</li></ul>
+<ul><li><a href="https://securitylab.github.com" target="_blank" rel="noopener noreferrer">Security Lab</a></li></ul>
+<ul><li><a href="https://maintainers.github.com" target="_blank" rel="noopener noreferrer">Maintainer Community</a></li></ul>
+<ul><li><a href="https://stars.github.com" target="_blank" rel="noopener noreferrer">GitHub Stars</a></li></ul>
+<ul><li><a href="https://archiveprogram.github.com" target="_blank" rel="noopener noreferrer">Archive Program</a></li></ul>
+<ul><li>REPOSITORIES</li></ul>
+<ul><li><a href="https://github.com/topics" target="_blank" rel="noopener noreferrer">Topics</a></li></ul>
+<ul><li><a href="https://github.com/trending" target="_blank" rel="noopener noreferrer">Trending</a></li></ul>
+<ul><li><a href="https://github.com/collections" target="_blank" rel="noopener noreferrer">Collections</a></li></ul>
+<p>-</p>
+<ul><li>ENTERPRISE SOLUTIONS</li></ul>
+<ul><li><a href="https://github.com/enterprise" target="_blank" rel="noopener noreferrer">Enterprise platformAI-powered developer platform</a></li></ul>
+<ul><li>AVAILABLE ADD-ONS</li></ul>
+<ul><li><a href="https://github.com/security/advanced-security" target="_blank" rel="noopener noreferrer">GitHub Advanced SecurityEnterprise-grade security features</a></li></ul>
+<ul><li><a href="https://github.com/features/copilot/copilot-business" target="_blank" rel="noopener noreferrer">Copilot for BusinessEnterprise-grade AI features</a></li></ul>
+<ul><li><a href="https://github.com/enterprise/premium-support" target="_blank" rel="noopener noreferrer">Premium SupportEnterprise-grade 24/7 support</a></li></ul>
+<ul><li><a href="https://github.com/pricing" target="_blank" rel="noopener noreferrer">Pricing</a></li></ul>
+<p>Sign in</p>
+<p>Sign upAppearance settings</p>
+<p>You signed in with another tab or window. Reload to refresh your session. You signed out in another tab or window. Reload to refresh your session. You switched accounts on another tab or window. Reload to refresh your session.</p>
+<p>Dismiss alert</p>
+<p>{{ message }}</p>
+<p>snarktank</p>
+<p>/ ** ralph **</p>
+<p>Public</p>
+<p>- Notifications You must be signed in to change notification settings</p>
+<p>- Fork</p>
+<h3 id="1k">1k</h3>
+<p>-</p>
+<p>Star 21.8k</p>
+<p>-</p>
+<p>Code</p>
+<p>-</p>
+<p>Issues 34</p>
+<p>-</p>
+<p>Pull requests 41</p>
+<p>-</p>
+<p>Actions</p>
+<p>-</p>
+<p>Projects</p>
+<p>-</p>
+<p>Security and quality 0</p>
+<p>-</p>
+<p>Insights</p>
+<p>Additional navigation options</p>
+<p>-</p>
+<p>Code</p>
+<p>-</p>
+<p>Issues</p>
+<p>-</p>
+<p>Pull requests</p>
+<p>-</p>
+<p>Actions</p>
+<p>-</p>
+<p>Projects</p>
+<p>-</p>
+<p>Security and quality</p>
+<p>-</p>
+<p>Insights</p>
+<p>BranchesTags</p>
+<p>Open more actions menu</p>
+<h3 id="Latest-commit">Latest commit</h3>
+<h3 id="History">History</h3>
+<p>20 Commits</p>
+<p>20 Commits</p>
+<h3 id="Folders-and-files">Folders and files</h3>
+<p>NameNameLast commit message</p>
+<p>Last commit date</p>
+<p>.claude-plugin</p>
+<p>.claude-plugin</p>
+<p>.github/workflows</p>
+<p>.github/workflows</p>
+<p>flowchart</p>
+<p>flowchart</p>
+<p>skills</p>
+<p>skills</p>
+<p>.gitignore</p>
+<p>.gitignore</p>
+<p>AGENTS.md</p>
+<p>AGENTS.md</p>
+<p>CLAUDE.md</p>
+<p>CLAUDE.md</p>
+<p>LICENSE</p>
+<p>LICENSE</p>
+<p>README.md</p>
+<p>README.md</p>
+<p>prd.json.example</p>
+<p>prd.json.example</p>
+<p>prompt.md</p>
+<p>prompt.md</p>
+<p>ralph-flowchart.png</p>
+<p>ralph-flowchart.png</p>
+<p>ralph.sh</p>
+<p>ralph.sh</p>
+<p>ralph.webp</p>
+<p>ralph.webp</p>
+<h3 id="Repository-files-navigation">Repository files navigation</h3>
+<p>-</p>
+<ul><li>README</li></ul>
+<ul><li>MIT license</li></ul>
+<h3 id="Ralph">Ralph</h3>
+<p><img alt="Ralph" src="/assets/img/img-001-b84ae62e-838654475c2a.webp" loading="lazy"></p>
+<p>Ralph is an autonomous AI agent loop that runs AI coding tools (<a href="https://ampcode.com" target="_blank" rel="noopener noreferrer">Amp</a> or <a href="https://docs.anthropic.com/en/docs/claude-code" target="_blank" rel="noopener noreferrer">Claude Code</a>) repeatedly until all PRD items are complete. Each iteration is a fresh instance with clean context. Memory persists via git history, <code>progress.txt</code>, and <code>prd.json</code>.</p>
+<p>Based on <a href="https://ghuntley.com/ralph/" target="_blank" rel="noopener noreferrer">Geoffrey Huntley's Ralph pattern</a>.</p>
+<p><a href="https://x.com/ryancarson/status/2008548371712135632" target="_blank" rel="noopener noreferrer">Read my in-depth article on how I use Ralph</a></p>
+<h3 id="Prerequisites">Prerequisites</h3>
+<ul><li>One of the following AI coding tools installed and authenticated:</li></ul>
+<ul><li><a href="https://ampcode.com" target="_blank" rel="noopener noreferrer">Amp CLI</a> (default)</li></ul>
+<ul><li><a href="https://docs.anthropic.com/en/docs/claude-code" target="_blank" rel="noopener noreferrer">Claude Code</a> (<code>npm install -g @anthropic-ai/claude-code</code>)</li></ul>
+<ul><li><code>jq</code> installed (<code>brew install jq</code> on macOS)</li></ul>
+<ul><li>A git repository for your project</li></ul>
+<h3 id="Setup">Setup</h3>
+<h3 id="Option-1-Copy-to-your-project">Option 1: Copy to your project</h3>
+<p>Copy the ralph files into your project:</p>
+<pre><code># From your project root
+mkdir -p scripts/ralph
+cp /path/to/ralph/ralph.sh scripts/ralph/
+
+# Copy the prompt template for your AI tool of choice:
+cp /path/to/ralph/prompt.md scripts/ralph/prompt.md    # For Amp
+# OR
+cp /path/to/ralph/CLAUDE.md scripts/ralph/CLAUDE.md    # For Claude Code
+
+chmod +x scripts/ralph/ralph.sh</code></pre>
+<h3 id="Option-2-Install-skills-globally-Amp">Option 2: Install skills globally (Amp)</h3>
+<p>Copy the skills to your Amp or Claude config for use across all projects:</p>
+<p>For AMP</p>
+<pre><code>cp -r skills/prd ~/.config/amp/skills/
+cp -r skills/ralph ~/.config/amp/skills/</code></pre>
+<p>For Claude Code (manual)</p>
+<pre><code>cp -r skills/prd ~/.claude/skills/
+cp -r skills/ralph ~/.claude/skills/</code></pre>
+<h3 id="Option-3-Use-as-Claude-Code-Marketplace">Option 3: Use as Claude Code Marketplace</h3>
+<p>Add the Ralph marketplace to Claude Code:</p>
+<pre><code>/plugin marketplace add snarktank/ralph</code></pre>
+<p>Then install the skills:</p>
+<pre><code>/plugin install ralph-skills@ralph-marketplace</code></pre>
+<p>Available skills after installation:</p>
+<ul><li><code>/prd</code> - Generate Product Requirements Documents</li></ul>
+<ul><li><code>/ralph</code> - Convert PRDs to prd.json format</li></ul>
+<p>Skills are automatically invoked when you ask Claude to:</p>
+<ul><li>"create a prd", "write prd for", "plan this feature"</li></ul>
+<ul><li>"convert this prd", "turn into ralph format", "create prd.json"</li></ul>
+<h3 id="Configure-Amp-auto-handoff-recommended">Configure Amp auto-handoff (recommended)</h3>
+<p>Add to <code>~/.config/amp/settings.json</code>:</p>
+<pre><code>{
+  "amp.experimental.autoHandoff": { "context": 90 }
+}</code></pre>
+<p>This enables automatic handoff when context fills up, allowing Ralph to handle large stories that exceed a single context window.</p>
+<h3 id="Workflow">Workflow</h3>
+<h3 id="1-Create-a-PRD">1. Create a PRD</h3>
+<p>Use the PRD skill to generate a detailed requirements document:</p>
+<pre><code>Load the prd skill and create a PRD for [your feature description]
+</code></pre>
+<p>Answer the clarifying questions. The skill saves output to <code>tasks/prd-[feature-name].md</code>.</p>
+<h3 id="2-Convert-PRD-to-Ralph-format">2. Convert PRD to Ralph format</h3>
+<p>Use the Ralph skill to convert the markdown PRD to JSON:</p>
+<pre><code>Load the ralph skill and convert tasks/prd-[feature-name].md to prd.json
+</code></pre>
+<p>This creates <code>prd.json</code> with user stories structured for autonomous execution.</p>
+<h3 id="3-Run-Ralph">3. Run Ralph</h3>
+<pre><code># Using Amp (default)
+./scripts/ralph/ralph.sh [max_iterations]
+
+# Using Claude Code
+./scripts/ralph/ralph.sh --tool claude [max_iterations]</code></pre>
+<p>Default is 10 iterations. Use <code>--tool amp</code> or <code>--tool claude</code> to select your AI coding tool.</p>
+<p>Ralph will:</p>
+<h3 id="Create-a-feature-branch-from-PRD-branchName">Create a feature branch (from PRD <code>branchName</code>)</h3>
+<h3 id="Pick-the-highest-priority-story-where-passes-false">Pick the highest priority story where <code>passes: false</code></h3>
+<h3 id="Implement-that-single-story">Implement that single story</h3>
+<h3 id="Run-quality-checks-typecheck-tests">Run quality checks (typecheck, tests)</h3>
+<h3 id="Commit-if-checks-pass">Commit if checks pass</h3>
+<h3 id="Update-prd-json-to-mark-story-as-passes-true">Update <code>prd.json</code> to mark story as <code>passes: true</code></h3>
+<h3 id="Append-learnings-to-progress-txt">Append learnings to <code>progress.txt</code></h3>
+<h3 id="Repeat-until-all-stories-pass-or-max-iterations-reached">Repeat until all stories pass or max iterations reached</h3>
+<h3 id="Key-Files">Key Files</h3>
+<p>File Purpose</p>
+<p><code>ralph.sh</code> The bash loop that spawns fresh AI instances (supports <code>--tool amp</code> or <code>--tool claude</code>)</p>
+<p><code>prompt.md</code> Prompt template for Amp</p>
+<p><code>CLAUDE.md</code> Prompt template for Claude Code</p>
+<p><code>prd.json</code> User stories with <code>passes</code> status (the task list)</p>
+<p><code>prd.json.example</code> Example PRD format for reference</p>
+<p><code>progress.txt</code> Append-only learnings for future iterations</p>
+<p><code>skills/prd/</code> Skill for generating PRDs (works with Amp and Claude Code)</p>
+<p><code>skills/ralph/</code> Skill for converting PRDs to JSON (works with Amp and Claude Code)</p>
+<p><code>.claude-plugin/</code> Plugin manifest for Claude Code marketplace discovery</p>
+<p><code>flowchart/</code> Interactive visualization of how Ralph works</p>
+<h3 id="Flowchart">Flowchart</h3>
+<p>[</p>
+<p><img alt="Ralph Flowchart" src="/assets/img/img-002-088332e7-1136b38b7647.png" loading="lazy"></p>
+<p>](https://snarktank.github.io/ralph/)</p>
+<p><strong><a href="https://snarktank.github.io/ralph/" target="_blank" rel="noopener noreferrer">View Interactive Flowchart</a></strong> - Click through to see each step with animations.</p>
+<p>The <code>flowchart/</code> directory contains the source code. To run locally:</p>
+<pre><code>cd flowchart
+npm install
+npm run dev</code></pre>
+<h3 id="Critical-Concepts">Critical Concepts</h3>
+<h3 id="Each-Iteration-Fresh-Context">Each Iteration = Fresh Context</h3>
+<p>Each iteration spawns a <strong>new AI instance</strong> (Amp or Claude Code) with clean context. The only memory between iterations is:</p>
+<ul><li>Git history (commits from previous iterations)</li></ul>
+<ul><li><code>progress.txt</code> (learnings and context)</li></ul>
+<ul><li><code>prd.json</code> (which stories are done)</li></ul>
+<h3 id="Small-Tasks">Small Tasks</h3>
+<p>Each PRD item should be small enough to complete in one context window. If a task is too big, the LLM runs out of context before finishing and produces poor code.</p>
+<p>Right-sized stories:</p>
+<ul><li>Add a database column and migration</li></ul>
+<ul><li>Add a UI component to an existing page</li></ul>
+<ul><li>Update a server action with new logic</li></ul>
+<ul><li>Add a filter dropdown to a list</li></ul>
+<p>Too big (split these):</p>
+<ul><li>"Build the entire dashboard"</li></ul>
+<ul><li>"Add authentication"</li></ul>
+<ul><li>"Refactor the API"</li></ul>
+<h3 id="AGENTS-md-Updates-Are-Critical">AGENTS.md Updates Are Critical</h3>
+<p>After each iteration, Ralph updates the relevant <code>AGENTS.md</code> files with learnings. This is key because AI coding tools automatically read these files, so future iterations (and future human developers) benefit from discovered patterns, gotchas, and conventions.</p>
+<p>Examples of what to add to AGENTS.md:</p>
+<ul><li>Patterns discovered ("this codebase uses X for Y")</li></ul>
+<ul><li>Gotchas ("do not forget to update Z when changing W")</li></ul>
+<ul><li>Useful context ("the settings panel is in component X")</li></ul>
+<h3 id="Feedback-Loops">Feedback Loops</h3>
+<p>Ralph only works if there are feedback loops:</p>
+<ul><li>Typecheck catches type errors</li></ul>
+<ul><li>Tests verify behavior</li></ul>
+<ul><li>CI must stay green (broken code compounds across iterations)</li></ul>
+<h3 id="Browser-Verification-for-UI-Stories">Browser Verification for UI Stories</h3>
+<p>Frontend stories must include "Verify in browser using dev-browser skill" in acceptance criteria. Ralph will use the dev-browser skill to navigate to the page, interact with the UI, and confirm changes work.</p>
+<h3 id="Stop-Condition">Stop Condition</h3>
+<p>When all stories have <code>passes: true</code>, Ralph outputs <code>&amp;lt;promise&amp;gt;COMPLETE&amp;lt;/promise&amp;gt;</code> and the loop exits.</p>
+<h3 id="Debugging">Debugging</h3>
+<p>Check current state:</p>
+<pre><code># See which stories are done
+cat prd.json | jq '.userStories[] | {id, title, passes}'
+
+# See learnings from previous iterations
+cat progress.txt
+
+# Check git history
+git log --oneline -10</code></pre>
+<h3 id="Customizing-the-Prompt">Customizing the Prompt</h3>
+<p>After copying <code>prompt.md</code> (for Amp) or <code>CLAUDE.md</code> (for Claude Code) to your project, customize it for your project:</p>
+<ul><li>Add project-specific quality check commands</li></ul>
+<ul><li>Include codebase conventions</li></ul>
+<ul><li>Add common gotchas for your stack</li></ul>
+<h3 id="Archiving">Archiving</h3>
+<p>Ralph automatically archives previous runs when you start a new feature (different <code>branchName</code>). Archives are saved to <code>archive/YYYY-MM-DD-feature-name/</code>.</p>
+<h3 id="References">References</h3>
+<ul><li><a href="https://ghuntley.com/ralph/" target="_blank" rel="noopener noreferrer">Geoffrey Huntley's Ralph article</a></li></ul>
+<ul><li><a href="https://ampcode.com/manual" target="_blank" rel="noopener noreferrer">Amp documentation</a></li></ul>
+<ul><li><a href="https://docs.anthropic.com/en/docs/claude-code" target="_blank" rel="noopener noreferrer">Claude Code documentation</a></li></ul>
+<h3 id="About">About</h3>
+<p>Ralph is an autonomous AI agent loop that runs repeatedly until all PRD items are complete.</p>
+<p><a href="https://x.com/ryancarson/status/2008548371712135632" target="_blank" rel="noopener noreferrer">x.com/ryancarson/status/2008548371712135632</a></p>
+<h3 id="Resources">Resources</h3>
+<p>Readme</p>
+<p>MIT license</p>
+<p>Activity</p>
+<h3 id="Stars">Stars</h3>
+<p><strong>21.8k</strong> stars</p>
+<h3 id="Watchers">Watchers</h3>
+<p><strong>117</strong> watching</p>
+<h3 id="Forks">Forks</h3>
+<p><strong>2.1k</strong> forks</p>
+<p>Report repository</p>
+<h3 id="Releases">Releases</h3>
+<h3 id="Packages">Packages</h3>
+<h3 id="Contributors">Contributors</h3>
+<h3 id="Languages">Languages</h3>
+<h3 id="Footer">Footer</h3>
+<p>[</p>
+<p>](https://github.com)</p>
+<p>© 2026 GitHub,&nbsp;Inc.</p>
+<h3 id="Footer-navigation">Footer navigation</h3>
+<p>- <a href="https://docs.github.com/site-policy/github-terms/github-terms-of-service" target="_blank" rel="noopener noreferrer">Terms</a></p>
+<p>- <a href="https://docs.github.com/site-policy/privacy-policies/github-privacy-statement" target="_blank" rel="noopener noreferrer">Privacy</a></p>
+<p>- <a href="https://github.com/security" target="_blank" rel="noopener noreferrer">Security</a></p>
+<p>- <a href="https://www.githubstatus.com/" target="_blank" rel="noopener noreferrer">Status</a></p>
+<p>- <a href="https://github.community/" target="_blank" rel="noopener noreferrer">Community</a></p>
+<p>- <a href="https://docs.github.com/" target="_blank" rel="noopener noreferrer">Docs</a></p>
+<p>- <a href="https://support.github.com?tags=dotcom-footer" target="_blank" rel="noopener noreferrer">Contact</a></p>
+<p>-</p>
+<p>-</p>
+<p>You can’t perform that action at this time.</p>
+<p>归属：[[02-输入/按主题/AI与效率/_index|AI与效率]]</p>d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","article",null,{"className":"section doc-page","children":[["$","$Lf",null,{"className":"back-link","href":"/ext/","children":"← 返回外部沉淀"}],["$","h1",null,{"children":"Ralph / Claude Code loop / OpenCode：三种自动化 Agent 循环机制对比"}],["$","div",null,{"className":"doc-meta","dangerouslySetInnerHTML":{"__html":"2026-04-23 · <span class=\"badge\">网页</span> · <a class=\"src-link\" href=\"https://github.com/snarktank/ralph\" target=\"_blank\" rel=\"noopener\">原文来源 ↗</a> · <span class=\"m-src\">AI与效率/20260423-Ralph对比ClaudeCode与OpenCode自动化Agent循环机制.md</span>"}}],["$","div",null,{"className":"source-row","children":["$","a",null,{"href":"https://github.com/snarktank/ralph","target":"_blank","rel":"noopener noreferrer","children":"打开原文 ↗"}]}],["$","div",null,{"className":"doc-layout","children":[["$","div",null,{"className":"doc-body","dangerouslySetInnerHTML":{"__html":"$10"}}],"$L11"]}]]}],["$L12"],"$L13"]}],"p":"$@14","v":null,"s":"$7"}}]]
+b:[["children",{"s":{"n":"slug","t":"d","k":"e322","s":[]},"h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@c","v":"$a","s":"$7"},"c":"$Qd"}]]
+8:[["children",{"s":"ext","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@9","v":"$a","s":"$7"},"c":"$Qb"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0n0p-5f2u1w9o.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/2drkx-1gtb5l1.js","async":true}]],["$","html",null,{"lang":"zh-CN","suppressHydrationWarning":true,"children":["$","body",null,{"children":["$","$L3",null,{"children":["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]}]}]]}],"p":"$@6","v":null,"s":"$7"},"c":"$Q8"},"h":{"r":["$","$1","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Ralph / Claude Code loop / OpenCode：三种自动化 Agent 循环机制对比"}],["$","meta","1",{"name":"description","content":"技术、AI 与业务安全风控的个人知识系统"}],["$","link","2",{"rel":"icon","href":"/icon.svg?icon.0o8jd48gl9avy.svg","sizes":"any","type":"image/svg+xml"}],["$","$L1a","3",{}]]}]}],null]}],null]}],"p":"$@1b","v":null,"s":"$7"}},"u":"$@1c","b":"7vTCdB382AWHHgLQTW9TK"}
+1d:I[17906,["$2","$e"],"DocToc"]
+1e:I[97367,["$2"],"OutletBoundary"]
+11:["$","$L1d",null,{"entries":[{"text":"摘要速览","href":"#摘要速览","level":2},{"text":"核心内容","href":"#核心内容","level":2},{"text":"四者对比","href":"#四者对比","level":3},{"text":"三个关键差异","href":"#三个关键差异","level":3},{"text":"类比","href":"#类比","level":3},{"text":"Ralph 的核心设计原则","href":"#Ralph-的核心设计原则","level":3},{"text":"可执行启发","href":"#可执行启发","level":2},{"text":"我的想法","href":"#我的想法","level":2},{"text":"为什么有用","href":"#为什么有用","level":2},{"text":"本地工具对应","href":"#本地工具对应","level":2},{"text":"原文沉淀","href":"#原文沉淀","level":2},{"text":"目录","href":"#目录","level":3},{"text":"Navigation Menu","href":"#Navigation-Menu","level":3},{"text":"1k","href":"#1k","level":3},{"text":"Latest commit","href":"#Latest-commit","level":3},{"text":"History","href":"#History","level":3},{"text":"Folders and files","href":"#Folders-and-files","level":3},{"text":"Repository files navigation","href":"#Repository-files-navigation","level":3},{"text":"Ralph","href":"#Ralph","level":3},{"text":"Prerequisites","href":"#Prerequisites","level":3},{"text":"Setup","href":"#Setup","level":3},{"text":"Option 1: Copy to your project","href":"#Option-1-Copy-to-your-project","level":3},{"text":"Option 2: Install skills globally (Amp)","href":"#Option-2-Install-skills-globally-Amp","level":3},{"text":"Option 3: Use as Claude Code Marketplace","href":"#Option-3-Use-as-Claude-Code-Marketplace","level":3},{"text":"Configure Amp auto-handoff (recommended)","href":"#Configure-Amp-auto-handoff-recommended","level":3},{"text":"Workflow","href":"#Workflow","level":3},{"text":"1. Create a PRD","href":"#1-Create-a-PRD","level":3},{"text":"2. Convert PRD to Ralph format","href":"#2-Convert-PRD-to-Ralph-format","level":3},{"text":"3. Run Ralph","href":"#3-Run-Ralph","level":3},{"text":"Create a feature branch (from PRD branchName)","href":"#Create-a-feature-branch-from-PRD-branchName","level":3},{"text":"Pick the highest priority story where passes: false","href":"#Pick-the-highest-priority-story-where-passes-false","level":3},{"text":"Implement that single story","href":"#Implement-that-single-story","level":3},{"text":"Run quality checks (typecheck, tests)","href":"#Run-quality-checks-typecheck-tests","level":3},{"text":"Commit if checks pass","href":"#Commit-if-checks-pass","level":3},{"text":"Update prd.json to mark story as passes: true","href":"#Update-prd-json-to-mark-story-as-passes-true","level":3},{"text":"Append learnings to progress.txt","href":"#Append-learnings-to-progress-txt","level":3},{"text":"Repeat until all stories pass or max iterations reached","href":"#Repeat-until-all-stories-pass-or-max-iterations-reached","level":3},{"text":"Key Files","href":"#Key-Files","level":3},{"text":"Flowchart","href":"#Flowchart","level":3},{"text":"Critical Concepts","href":"#Critical-Concepts","level":3},{"text":"Each Iteration = Fresh Context","href":"#Each-Iteration-Fresh-Context","level":3},{"text":"Small Tasks","href":"#Small-Tasks","level":3},{"text":"AGENTS.md Updates Are Critical","href":"#AGENTS-md-Updates-Are-Critical","level":3},{"text":"Feedback Loops","href":"#Feedback-Loops","level":3},{"text":"Browser Verification for UI Stories","href":"#Browser-Verification-for-UI-Stories","level":3},{"text":"Stop Condition","href":"#Stop-Condition","level":3},{"text":"Debugging","href":"#Debugging","level":3},{"text":"Customizing the Prompt","href":"#Customizing-the-Prompt","level":3},{"text":"Archiving","href":"#Archiving","level":3},{"text":"References","href":"#References","level":3},{"text":"About","href":"#About","level":3},{"text":"Resources","href":"#Resources","level":3},{"text":"Stars","href":"#Stars","level":3},{"text":"Watchers","href":"#Watchers","level":3},{"text":"Forks","href":"#Forks","level":3},{"text":"Releases","href":"#Releases","level":3},{"text":"Packages","href":"#Packages","level":3},{"text":"Contributors","href":"#Contributors","level":3},{"text":"Languages","href":"#Languages","level":3},{"text":"Footer","href":"#Footer","level":3},{"text":"Footer navigation","href":"#Footer-navigation","level":3}]}]
+12:["$","script","script-0",{"src":"/_next/static/chunks/0f4oqamsd9j6d.js","async":true}]
+13:["$","$L1e",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@1f"}]}]
+7:300
+1f:null
+1c:true
+7:C
+c:"$undefined"
+9:"$undefined"
+6:"$undefined"
+1b:"$undefined"
+14:"$undefined"

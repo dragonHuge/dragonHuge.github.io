@@ -1,0 +1,165 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/2drkx-1gtb5l1.js"
+3:I[22894,["$2"],"SiteShell"]
+4:I[39756,["$2"],"default"]
+5:I[37457,["$2"],"default"]
+e:"/_next/static/chunks/0f4oqamsd9j6d.js"
+f:I[22016,["$2","$e"],""]
+15:"ViewportBoundary"
+16:I[97367,["$2"],"$15"]
+17:"MetadataBoundary"
+18:I[97367,["$2"],"$17"]
+19:"$Sreact.suspense"
+1a:I[27201,["$2"],"IconMark"]
+:HL["/_next/static/chunks/0n0p-5f2u1w9o.css","style"]
+7:X
+a:X
+a:C
+10:T244a,<blockquote><p>本文是工程<strong>规则</strong>（团队约定 + 踩坑结论），不是入门教程： 适合「已经知道要做什么，只想知道怎么做才不出事」的场景。</p></blockquote>
+<h2 id="1-适用范围">1. 适用范围</h2>
+<p>风控服务用 Jedis 4.x 直连 Redis（<strong>不</strong>走 spring-data-redis，<strong>不</strong>走 Lettuce）。覆盖：在线服务读写、Flink 窗口算子批写、离线 Spark 直写回灌。</p>
+<hr>
+<h2 id="2-版本-依赖">2. 版本 / 依赖</h2>
+<table><thead><tr><th>坐标</th><th>版本</th><th>备注</th></tr></thead><tbody><tr><td><code>redis.clients:jedis</code></td><td>4.4.6</td><td>4.x 主线，新项目对齐</td></tr><tr><td><code>com.github.fppt:jedis-mock</code></td><td>1.1.4</td><td>仅 test scope，BVT 进程内 Redis</td></tr></tbody></table>
+<p><strong>关键 API</strong>：</p>
+<ul><li><code>JedisPooled</code>（连接池单例）— 替代旧的 <code>JedisCluster</code> / <code>Jedis</code> 模式</li><li><code>Pipeline</code> — 批写</li><li><code>Pipeline.syncAndReturnAll()</code> — 拿回每条命令的返回值，做 partial error 检测</li></ul>
+<hr>
+<h2 id="3-标准骨架">3. 标准骨架</h2>
+<h3 id="3-1-单例工厂">3.1 单例工厂</h3>
+<pre><code>public final class ${jedisFactoryClass} {
+    private static volatile JedisPooled INSTANCE;
+
+    public static JedisPooled createJedisPooled(String host, int port, String password) {
+        // 走 JedisPooled 而不是 new JedisCluster；
+        // 连接池参数走 Duration API（jedis 4.x 风格）
+        ConnectionPoolConfig poolCfg = new ConnectionPoolConfig();
+        poolCfg.setMaxTotal(${redisMaxTotal});
+        poolCfg.setMaxIdle(${redisMaxIdle});
+        poolCfg.setMinIdle(${redisMinIdle});
+        // ... timeout / blockWhenExhausted / testOnBorrow
+
+        if (password == null || password.isEmpty()) {
+            return new JedisPooled(poolCfg, host, port);
+        }
+        return new JedisPooled(poolCfg, host, port, ${connectTimeoutMs}, password);
+    }
+}</code></pre>
+<h3 id="3-2-Pipeline-批写-高吞吐场景">3.2 Pipeline 批写（高吞吐场景）</h3>
+<pre><code>try (Pipeline p = jedis.pipelined()) {
+    for (WriteOp op : ops) {
+        if (op instanceof WriteOp.Hset) {
+            p.hset(redisKey, op.field(), op.value());
+        } else if (op instanceof WriteOp.Hdel) {
+            p.hdel(redisKey, op.field());
+        } else if (op instanceof WriteOp.Del) {
+            p.del(redisKey);
+        }
+    }
+    List&lt;Object&gt; results = p.syncAndReturnAll();
+    throwIfPipelineHasPartialErrors(results);
+}</code></pre>
+<p><strong>铁律</strong>：</p>
+<ul><li>用 <code>try-with-resources</code> 包 <code>Pipeline</code></li><li>用 <code>syncAndReturnAll()</code> 拿返回值检查 partial error，而不是无脑 <code>sync()</code></li><li>单批操作数控制在 100~500 之间，过大批量 Redis 响应慢</li></ul>
+<h3 id="3-3-重试-固定-backoff-整批重试">3.3 重试（固定 backoff，整批重试）</h3>
+<pre><code>private boolean flushOpsWithRetry(List&lt;WriteOp&gt; ops, String key) {
+    JedisException last = null;
+    for (int attempt = 1; attempt &lt;= ${maxRedisRetries}; attempt++) {
+        try {
+            flushOps(ops, key);
+            return true;
+        } catch (JedisException e) {
+            last = e;
+            PerfCounter.setMeterCount("${metricPrefix}.redis.pipeline.retry", 1);
+            if (attempt &lt; ${maxRedisRetries}) {
+                if (!sleepBeforeRetry()) return false;  // 中断信号
+            }
+        }
+    }
+    PerfCounter.setMeterCount("${metricPrefix}.redis.pipeline.exhausted", 1);
+    log.error("Pipeline flush exhausted, key={}, ops={}, err={}",
+        key, ops.size(), last != null ? last.getMessage() : "unknown");
+    return false;
+}
+
+private static boolean sleepBeforeRetry() {
+    try {
+        Thread.sleep(${redisRetryBackoffMs});  // 典型 10ms
+        return true;
+    } catch (InterruptedException ex) {
+        Thread.currentThread().interrupt();
+        return false;
+    }
+}</code></pre>
+<p>实测：<code>${maxRedisRetries}=3</code> + <code>${redisRetryBackoffMs}=10ms</code> 在网络抖动场景下整批重试成功率 &gt; 99%。</p>
+<h3 id="3-4-fail-open-读场景">3.4 fail-open（读场景）</h3>
+<pre><code>try {
+    DeviceValue v = repo.hget(key, field);
+    return toResp(v);
+} catch (${ExceptionType} e) {
+    if (e.getCode() == 50301) {
+        log.warn("query fail-open, key={}", key);
+        PerfCounter.setMeterCount("${metricPrefix}.service.query.fail_open", 1);
+        return defaultResp();  // 返回默认未命中
+    }
+    throw e;
+}</code></pre>
+<p><strong>铁律</strong>：</p>
+<ul><li>fail-open 只用在"<strong>读 + 业务允许默认值</strong>"场景（如查不到信任度返回未信任）</li><li><strong>写操作</strong>：不能 fail-open，必须抛错让上层重试或人工介入</li><li><strong>强一致读</strong>：不能 fail-open</li></ul>
+<h3 id="3-5-partial-error-检测">3.5 partial error 检测</h3>
+<pre><code>static void throwIfPipelineHasPartialErrors(List&lt;Object&gt; results) {
+    int errors = 0;
+    for (Object r : results) {
+        if (r instanceof JedisDataException) {
+            errors++;
+        }
+    }
+    if (errors &gt; 0) {
+        PerfCounter.setMeterCount("${metricPrefix}.redis.pipeline.partial_error", errors);
+        throw new JedisException("Pipeline partial errors: " + errors);
+    }
+}</code></pre>
+<p>partial error 通常是单条命令服务端报错（如 OOM），与整批连接级失败（JedisConnectionException）区分。</p>
+<hr>
+<h2 id="4-配置项">4. 配置项</h2>
+<table><thead><tr><th>key</th><th>默认</th><th>说明</th></tr></thead><tbody><tr><td><code>redis.${configPrefix}.host</code></td><td>由 maven profile 注入</td><td><code>host:port</code> 明文形式</td></tr><tr><td><code>redis.${configPrefix}.password</code></td><td>AES 加密</td><td>由 AESUtils 解密，绝不明文</td></tr><tr><td><code>redis.${configPrefix}.key.prefix</code></td><td>由使用方提供</td><td>业务 key 前缀，如 <code>${redisKeyPrefix}</code></td></tr><tr><td><code>${redisMaxTotal}</code></td><td>由 实测 32-64</td><td>连接池最大连接数</td></tr></tbody></table>
+<hr>
+<h2 id="5-监控与日志">5. 监控与日志</h2>
+<p>必备 PerfCounter 指标：</p>
+<table><thead><tr><th>指标</th><th>类型</th><th>说明</th></tr></thead><tbody><tr><td><code>${metricPrefix}.redis.{op}.all</code></td><td>timer</td><td>单次 op 耗时（HMGET / pipeline.flush）</td></tr><tr><td><code>${metricPrefix}.redis.{op}.failed</code></td><td>meter</td><td>单次 op 失败数</td></tr><tr><td><code>${metricPrefix}.redis.pipeline.retry</code></td><td>meter</td><td>重试次数</td></tr><tr><td><code>${metricPrefix}.redis.pipeline.exhausted</code></td><td>meter</td><td>重试耗尽</td></tr><tr><td><code>${metricPrefix}.redis.pipeline.partial_error</code></td><td>meter</td><td>单条命令错误</td></tr><tr><td><code>${metricPrefix}.service.{method}.fail_open</code></td><td>meter</td><td>fail-open 触发</td></tr></tbody></table>
+<hr>
+<h2 id="6-常见踩坑">6. 常见踩坑</h2>
+<h3 id="6-1-写操作-fail-open">6.1 🔴 写操作 fail-open</h3>
+<p>后果：脏数据 / 业务一致性破坏。 正确：写只重试 + 抛错，绝不 fail-open。</p>
+<h3 id="6-2-pipeline-内单条命令报错导致整批失败">6.2 🔴 pipeline 内单条命令报错导致整批失败</h3>
+<p>现象：服务端 OOM，部分 hset 成功部分失败，业务以为整批失败重试，导致重复写。 正确：用 <code>syncAndReturnAll()</code> + 显式 partial error 检测（§3.5）。</p>
+<h3 id="6-3-connection-pool-配置不当">6.3 🟠 connection pool 配置不当</h3>
+<ul><li>maxTotal 太小：高峰期阻塞</li><li>maxIdle 远小于 maxTotal：频繁创建销毁连接</li><li>没设 <code>testOnBorrow</code>：拿到死连接报错才发现</li></ul>
+<p>正确：参考 实测值，maxTotal 32-64，maxIdle 同 maxTotal，开 <code>testOnBorrow</code>。</p>
+<h3 id="6-4-海外-region-没-Redis">6.4 🟠 海外 region 没 Redis</h3>
+<p>某些 region 部署时 Redis Bean 可能为 null（如纯查询服务 + 海外只读模式）。 正确：调用方加 <code>if (jedis != null)</code> 守卫，或在 BeanConfiguration 用条件 Bean。</p>
+<h3 id="6-5-用-Jedis-单实例-非-JedisPooled">6.5 🟢 用 <code>Jedis</code> 单实例（非 JedisPooled）</h3>
+<p>后果：高并发抢锁，吞吐降一个量级。 正确：永远用 <code>JedisPooled</code>。</p>
+<h3 id="6-6-大-key-没监控">6.6 🟢 大 key 没监控</h3>
+<p>后果：单个 hash &gt; 10k field 时 hgetall 卡线程池。 正确：业务侧设计阶段就考虑分桶 / 阈值 + HLEN 提前预警。</p>
+<hr>
+<h2 id="7-边界">7. 边界</h2>
+<ul><li><strong>AES 解密</strong>：见 <a href="/springboot.md">springboot.md</a> §3.2 + maven filtering 占位符</li><li><strong>多 region 走 maven profile</strong>：<a href="/springboot.md">springboot.md</a> §6.5</li><li><strong>Flink 窗口算子内的 Redis 用法</strong>：<a href="/flink.md">flink.md</a> §3.4</li></ul>
+<hr>
+<blockquote><p>引用约束见 <a href="/CONSTRAINTS.md">../CONSTRAINTS.md</a>。</p></blockquote>d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","article",null,{"className":"section doc-page","children":[["$","$Lf",null,{"className":"back-link","href":"/writing/","children":"← 返回知识体系"}],["$","div",null,{"className":"eyebrow","children":"经验沉淀"}],["$","h1",null,{"children":"Redis 使用规则"}],["$","div",null,{"className":"doc-meta","dangerouslySetInnerHTML":{"__html":"2026-07-09<em class=\"fs-tag\" style=\"display:inline-block;font-size:10.5px;line-height:1;padding:3px 7px;border-radius:99px;background:rgba(51,112,255,.10);color:#3370ff;margin-left:6px;vertical-align:1px;font-style:normal\">\"本地沉淀 · 风控工程知识库\"</em>"}}],["$","div",null,{"className":"doc-layout","children":[["$","div",null,{"className":"doc-body","dangerouslySetInnerHTML":{"__html":"$10"}}],"$L11"]}]]}],["$L12"],"$L13"]}],"p":"$@14","v":null,"s":"$7"}}]]
+b:[["children",{"s":{"n":"id","t":"d","k":"tech-rb-redis","s":[]},"h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@c","v":"$a","s":"$7"},"c":"$Qd"}]]
+8:[["children",{"s":"writing","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@9","v":"$a","s":"$7"},"c":"$Qb"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0n0p-5f2u1w9o.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/2drkx-1gtb5l1.js","async":true}]],["$","html",null,{"lang":"zh-CN","suppressHydrationWarning":true,"children":["$","body",null,{"children":["$","$L3",null,{"children":["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]}]}]]}],"p":"$@6","v":null,"s":"$7"},"c":"$Q8"},"h":{"r":["$","$1","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Redis 使用规则"}],["$","meta","1",{"name":"description","content":"技术、AI 与业务安全风控的个人知识系统"}],["$","link","2",{"rel":"icon","href":"/icon.svg?icon.0o8jd48gl9avy.svg","sizes":"any","type":"image/svg+xml"}],["$","$L1a","3",{}]]}]}],null]}],null]}],"p":"$@1b","v":null,"s":"$7"}},"u":"$@1c","b":"7vTCdB382AWHHgLQTW9TK"}
+1d:I[17906,["$2","$e"],"DocToc"]
+1e:I[97367,["$2"],"OutletBoundary"]
+11:["$","$L1d",null,{"entries":[{"text":"1. 适用范围","href":"#1-适用范围","level":2},{"text":"2. 版本 / 依赖","href":"#2-版本-依赖","level":2},{"text":"3. 标准骨架","href":"#3-标准骨架","level":2},{"text":"3.1 单例工厂","href":"#3-1-单例工厂","level":3},{"text":"3.2 Pipeline 批写（高吞吐场景）","href":"#3-2-Pipeline-批写-高吞吐场景","level":3},{"text":"3.3 重试（固定 backoff，整批重试）","href":"#3-3-重试-固定-backoff-整批重试","level":3},{"text":"3.4 fail-open（读场景）","href":"#3-4-fail-open-读场景","level":3},{"text":"3.5 partial error 检测","href":"#3-5-partial-error-检测","level":3},{"text":"4. 配置项","href":"#4-配置项","level":2},{"text":"5. 监控与日志","href":"#5-监控与日志","level":2},{"text":"6. 常见踩坑","href":"#6-常见踩坑","level":2},{"text":"6.1 🔴 写操作 fail-open","href":"#6-1-写操作-fail-open","level":3},{"text":"6.2 🔴 pipeline 内单条命令报错导致整批失败","href":"#6-2-pipeline-内单条命令报错导致整批失败","level":3},{"text":"6.3 🟠 connection pool 配置不当","href":"#6-3-connection-pool-配置不当","level":3},{"text":"6.4 🟠 海外 region 没 Redis","href":"#6-4-海外-region-没-Redis","level":3},{"text":"6.5 🟢 用 Jedis 单实例（非 JedisPooled）","href":"#6-5-用-Jedis-单实例-非-JedisPooled","level":3},{"text":"6.6 🟢 大 key 没监控","href":"#6-6-大-key-没监控","level":3},{"text":"7. 边界","href":"#7-边界","level":2}]}]
+12:["$","script","script-0",{"src":"/_next/static/chunks/0f4oqamsd9j6d.js","async":true}]
+13:["$","$L1e",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@1f"}]}]
+7:300
+1f:null
+1c:true
+7:C
+c:"$undefined"
+9:"$undefined"
+6:"$undefined"
+1b:"$undefined"
+14:"$undefined"

@@ -1,0 +1,171 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="preload" as="image" href="/logo.svg"/><link rel="stylesheet" href="/_next/static/chunks/0n0p-5f2u1w9o.css" data-precedence="next"/><link rel="preload" as="script" fetchPriority="low" href="/_next/static/chunks/3b2e2hlmp0878.js"/><script src="/_next/static/chunks/2mq-pu4_mzyzw.js" async=""></script><script src="/_next/static/chunks/2pvfr20mvpz0a.js" async=""></script><script src="/_next/static/chunks/1znt5ab8997rg.js" async=""></script><script src="/_next/static/chunks/turbopack-2lihmh2pdnr2x.js" async=""></script><script src="/_next/static/chunks/2drkx-1gtb5l1.js" async=""></script><script src="/_next/static/chunks/0f4oqamsd9j6d.js" async=""></script><title>创建型设计模式</title><meta name="description" content="技术、AI 与业务安全风控的个人知识系统"/><link rel="icon" href="/icon.svg?icon.0o8jd48gl9avy.svg" sizes="any" type="image/svg+xml"/><script src="/_next/static/chunks/0cz1d0mv5g_q7.js" noModule=""></script></head><body><div hidden=""><!--$--><!--/$--></div><div class="site-shell"><header class="topbar"><button class="icon-btn mobile-only" aria-label="打开目录">☰</button><a class="brand" href="/"><span class="brand-mark"><img src="/logo.svg" alt="DragonHuge"/></span><span><b>DragonHuge</b><small>知识花园</small></span></a><button class="search-trigger"><span>搜索知识、问答、文章...</span><kbd>⌘ K</kbd></button><button class="icon-btn" aria-label="切换主题">☼</button><a class="app-link" href="/app/">App 版</a></header><aside class="sidebar "><div class="sidebar-head"><span>导航</span><button class="icon-btn mobile-only">×</button></div><nav><a class="" href="/"><span>⌂</span>首页</a><a class="active" href="/writing/"><span>✦</span>知识体系</a><a class="" href="/qa/"><span>Q</span>问答沉淀</a><a class="" href="/ext/"><span>◇</span>外部沉淀</a><a class="" href="/deals/"><span>◆</span>羊毛</a><a class="" href="/requirements/"><span>↗</span>需求追踪</a></nav><div class="sidebar-note"><b>Personal Knowledge OS</b><p>把长期需求、技术文章、问答与外部输入，沉淀成可检索、可续跑的知识系统。</p></div></aside><main class="main"><article class="section doc-page"><a class="back-link" href="/writing/">← 返回知识体系</a><div class="eyebrow">技术</div><h1>创建型设计模式</h1><div class="doc-meta">2024-05-18 · <a class="src-link" href="https://flowus.cn/0e5a80b2-3b73-4af6-a227-23ac99bfc8c3" target="_blank" rel="noopener">飞书原文 ↗</a></div><div class="doc-layout"><div class="doc-body"><p><img loading="lazy" decoding="async" alt="image.png" src="/assets/img/flowus-de2c8148ca5aab1a.png" width="729" height="185"></p>
+<h2 id="1-工厂模式">1.工厂模式</h2>
+<p>其在父类中提供一个创建对象的方法， 允许子类决定实例化对象的类型。</p>
+<h2 id="2-抽象工厂模式">2.抽象工厂模式</h2>
+<h2 id="3-单例模式">3.单例模式</h2>
+<h3 id="1-简介">1.简介</h3>
+<p>这种模式涉及到一个单一的类，<strong>该类负责创建自己的对象，同时确保只有单个对象被创建</strong>。这个类提供了一种访问其唯一的对象的方式，可以直接访问，不需要实例化该类的对象。</p>
+<p>单例模式是一种创建型设计模式，它<strong>确保一个类只有一个实例，并提供了一个全局访问点来访问该实例</strong>。</p>
+<p><strong>注意：</strong></p>
+<ul><li>1、单例类只能有一个实例。—— <strong>将构造函数用private修饰</strong></li></ul>
+<ul><li>2、单例类<strong>必须自己创建自己的唯一实例</strong>。</li></ul>
+<ul><li>3、单例类<strong>必须给所有其他对象提供这一实例</strong>。—— <strong>static关键字</strong></li></ul>
+<h3 id="2-优缺点-使用场景">2.优缺点 &amp; 使用场景</h3>
+<ol><li><strong>优点：</strong></li></ol>
+<ol><li>在内存里只有一个实例，<strong>减少了内存的开销</strong>，尤其是频繁的创建和销毁实例（比如管理学院首页页面缓存）。</li></ol>
+<ol><li>避免对资源的多重占用（比如写文件操作）。</li></ol>
+<ol><li><strong>缺点：</strong></li></ol>
+<p><strong>没有接口，不能继承</strong>，与单一职责原则冲突，一个类应该只关心内部逻辑，而不关心外面怎么样来实例化。</p>
+<ol><li><strong>使用场景：</strong></li></ol>
+<ul><li>1、要求生产唯一序列号。</li></ul>
+<ul><li>2、WEB 中的计数器，不用每次刷新都在数据库里加一次，用单例先缓存起来。</li></ul>
+<ul><li>3、创建的一个对象需要消耗的资源过多，比如 I/O 与数据库的连接等。</li></ul>
+<p><strong>注意事项：</strong>getInstance() 方法中需要使用<strong>同步锁 synchronized</strong> (Singleton.class) <strong>防止多线程同时进入造成 instance 被多次实例化。</strong></p>
+<p><strong>简单实现：</strong></p>
+<p>1.创建一个 Singleton 类。</p>
+<pre><code>public class SingleObject {
+ 
+   //创建 SingleObject 的一个对象
+   private static SingleObject instance = new SingleObject();
+ 
+   //让构造函数为 private，这样该类就不会被实例化
+   private SingleObject(){}
+ 
+   //获取唯一可用的对象
+   public static SingleObject getInstance(){
+      return instance;
+   }
+ 
+   public void showMessage(){
+      System.out.println("Hello World!");
+   }
+}</code></pre>
+<p>2.获取单例对象：</p>
+<pre><code>public class SingletonPatternDemo {
+   public static void main(String[] args) {
+ 
+          //不合法的构造函数
+      //编译时错误：构造函数 SingleObject() 是不可见的
+      //SingleObject object = new SingleObject();
+ 
+          //获取唯一可用的对象
+      SingleObject object = SingleObject.getInstance();
+ 
+         //显示消息
+      object.showMessage();
+   }
+}</code></pre>
+<h3 id="3-单例模式的6种写法">3.单例模式的6种写法：</h3>
+<h5 id="1-饿汉模式">1.饿汉模式</h5>
+<p>在<strong>类加载时就完成了初始化</strong>，所以<strong>类加载较慢</strong>，但获取对象的速度快。</p>
+<p>这种方式<strong>基于类加载机制避免了多线程的同步问题</strong>，但是也不能确定有其他的方式（或者其他的静态方法）导致类装载，这时候初始化instance显然没有达到懒加载的效果。</p>
+<pre><code>public class Singleton {  
+     private static Singleton instance = new Singleton(); // 直接静态创建  
+     private Singleton (){
+     }
+     public static Singleton getInstance() {  
+     return instance;  
+     }  
+ }  </code></pre>
+<h5 id="2-懒汉模式-线程不安全">2.懒汉模式(线程不安全)</h5>
+<p>申明了一个静态对象，在<strong>用户第一次调用时初始化</strong>，虽然节约了资源，但第一次加载时需要实例化，反映稍慢一些，而且在多线程不能正常工作。</p>
+<pre><code>public class Singleton {  
+      private static Singleton instance;  
+      private Singleton (){
+      }   
+      public static Singleton getInstance() {  
+      if (instance == null) {  // 首次加载才会初始化
+          instance = new Singleton();  
+      }  
+      return instance;  
+      }  
+ }  </code></pre>
+<h5 id="3-懒汉模式-线程安全">3.懒汉模式(线程安全)</h5>
+<p>使用<strong>synchronized关键字修饰getInstance()。</strong></p>
+<p><strong>每次调用getInstance方法时都需要进行同步</strong>，造成不必要的同步开销，而且大部分时候我们是用不到同步的，所以不建议用这种模式。</p>
+<pre><code>public class Singleton {  
+      private static Singleton instance;  
+      private Singleton (){
+      }
+      //  synchronized关键字修饰，达到同步目的
+      public static synchronized Singleton getInstance() {   
+      if (instance == null) {  
+          instance = new Singleton();  
+      }  
+      return instance;  
+      }  
+ }  </code></pre>
+<h5 id="4-双重校验锁实现对象单例-线程安全"><strong>4.双重校验锁实现对象单例（线程安全）</strong>：</h5>
+<p><strong>volatile关键字修饰单例</strong>，<strong>确保多线程环境下对其的修改能够立即被其他线程可见。</strong></p>
+<pre><code>public class Singleton {
+    private volatile static Singleton uniqueInstance;
+    private Singleton() {
+    }
+
+    public  static Singleton getUniqueInstance() {
+       //先判断对象是否已经实例过，没有实例化过才进入加锁代码
+        if (uniqueInstance == null) { // 第一次校验，排除不必要的同步
+            //类对象加锁
+            synchronized (Singleton.class) {
+                if (uniqueInstance == null) {
+                    uniqueInstance = new Singleton();
+                }
+            }
+        }
+        return uniqueInstance;
+    }
+}</code></pre>
+<p>这种写法<strong>在getSingleton方法中对singleton进行了两次判空：</strong></p>
+<ul><li>第一次是<strong>为了不必要的同步</strong>。</li></ul>
+<p>这是指，<strong>单例已经创建</strong>，此时大量的线程来访问的话，就可以直接将这些线程拒绝掉。</p>
+<ul><li>第二次是<strong>在singleton等于null的情况下才创建实例</strong>。</li></ul>
+<p>这是指，<strong>在单例未创建时，此时涌进大量线程</strong>，但此时只能有一个进行new操作，因此在使用同步锁排除掉并发问题后，再进行一次判空。</p>
+<p><code>uniqueInstance</code> 采用 <code>volatile</code> 关键字修饰也是很有必要的， <code>uniqueInstance = new Singleton();</code> 这段代码其实是分为三步执行：</p>
+<ol><li>为 <code>uniqueInstance</code> 分配内存空间</li></ol>
+<ol><li>初始化 <code>uniqueInstance</code></li></ol>
+<ol><li>将 <code>uniqueInstance</code> 指向分配的内存地址</li></ol>
+<p>但是由于 JVM 具有指令重排的特性，执行顺序有可能变成 <strong>1-&gt;3-&gt;2</strong>。指令重排在单线程环境下不会出现问题，但是在多线程环境下<strong>会导致一个线程获得还没有初始化的实例</strong>。例如，线程 T1 执行了 1 和 3，此时 T2 调用 <code>getUniqueInstance</code>() 后发现 <code>uniqueInstance</code> 不为空，因此返回 <code>uniqueInstance</code>，但此时 <code>uniqueInstance</code> 还未被初始化。</p>
+<ol><li><strong>详细分析：</strong></li></ol>
+<ol><li><code>synchronized (Singleton.class) { ... }</code>：这是一个同步块，使用 <code>Singleton.class</code> 对象作为锁。这意味着<strong>只有一个线程能够同时进入这个同步块</strong>。</li></ol>
+<ol><li><code>if (uniqueInstance == null) { ... }</code>：在同步块中，首先检查 <code>uniqueInstance</code> 是否为 <code>null</code>。这是<strong>第一次检查</strong>，用于避免不必要的同步开销。如果 <code>uniqueInstance</code> 不为 <code>null</code>，说明已经有其他线程创建了 <code>Singleton</code> 实例，这时就不需要再进入同步块。</li></ol>
+<ol><li><code>uniqueInstance = new Singleton();</code>：如果 <code>uniqueInstance</code> 为 <code>null</code>，说明当前线程是第一个尝试创建 <code>Singleton</code> 实例的线程。在同步块内部，创建新的 <code>Singleton</code> 实例，并将其赋值给 <code>uniqueInstance</code> 变量。由于这个操作是原子性的，因此其他线程无法看到未完全初始化的实例。</li></ol>
+<p>通过使用双重检查锁定，可以避免在大多数情况下对同步块进行加锁，从而提高了性能。只有在 <code>uniqueInstance</code> 为 <code>null</code> 且需要创建实例时，才会进入同步块，确保了线程安全性。</p>
+<ol><li><strong>如果不使用volatile，会出现什么情况？</strong></li></ol>
+<p>在没有 <code>volatile</code> 的情况下，一个线程可能在写入 <code>uniqueInstance</code> 的值后，<strong>其他线程无法立即看到修改后的值</strong>，<strong>从而可能导致其他线程在进行第二次检查时仍然认为 <code>uniqueInstance</code> 为 <code>null</code></strong>，从而<strong>导致多个实例被创建</strong>。</p>
+<hr>
+<hr>
+<h5 id="5-静态内部类单例模式-推荐">5.静态内部类单例模式(推荐)</h5>
+<p>此时<strong>将该实例定义在静态内部类中</strong>。</p>
+<ol><li><strong>第一次加载Singleton类时并不会初始化sInstance</strong>，实现<strong>延迟加载</strong></li></ol>
+<ol><li>只有<strong>第一次调用getInstance方法时虚拟机类加载SingletonHolder 并初始化sInstance 。</strong></li></ol>
+<p>只有在第一次调用getInstance()方法时才会初始化单例实例，节省了内存空间。</p>
+<p>这样不仅能确保<strong>线程安全</strong>也能<strong>保证Singleton类的唯一性</strong>，所以推荐使用静态内部类单例模式。</p>
+<p>静态内部类在类加载时会被初始化，由<strong>JVM来保证线程安全性</strong>，因此无需额外的同步措施。</p>
+<pre><code>public class Singleton { 
+    private Singleton(){
+    }
+      public static Singleton getInstance(){ // 获取单例的方法
+        return SingletonHolder.sInstance;  
+    }  
+    private static class SingletonHolder {  // 静态内部类
+        private static final Singleton sInstance = new Singleton();  
+    }  
+} 
+</code></pre>
+<blockquote><p>💡 <strong>Q1：为什么只有在第一次调用时才会加载，不是使用static修饰了吗？</strong></p></blockquote>
+<p>静态内部类中的静态成员变量只有在类第一次被加载时才会初始化，<strong>并且只会被加载一次</strong>。这是因为静态内部类的静态成员变量在类加载时就会被初始化，而<strong>类加载是由类加载器（ClassLoader）负责的</strong>，保证了线程安全。</p>
+<p>而且<strong>静态内部类的加载是在外部类被加载的时候才会进行</strong>，所以<strong>实现了延迟加载</strong>的效果，只有在需要时才会初始化静态内部类，进而初始化单例对象。</p>
+<h5 id="6-枚举类实现单例模式">6.枚举类实现单例模式</h5>
+<p>是的，<strong>单例模式可以使用枚举类实现</strong>。</p>
+<p>在Java中，<strong>枚举类的每个枚举常量都是单例</strong>的，因此使用枚举类实现单例模式是一种简单且线程安全的方式。</p>
+<p>以下是使用枚举类实现单例模式的示例：</p>
+<pre><code>public enum Singleton {
+    INSTANCE; // 定义单例对象
+    
+    // 示例方法
+    public void doSomething() {
+        System.out.println("Singleton method called");
+    }
+}</code></pre>
+<h2 id="4-创造者模式">4.创造者模式</h2>
+<h2 id="5-原型模式">5.原型模式</h2></div><button class="toc-fab" aria-label="打开本文目录">☰ 目录</button><aside class="doc-toc "><div class="toc-head"><span class="toc-title">本篇目录</span><button class="toc-close" aria-label="关闭目录">×</button></div><nav><a href="#1-工厂模式" class="level-2 ">1.工厂模式</a><a href="#2-抽象工厂模式" class="level-2 ">2.抽象工厂模式</a><a href="#3-单例模式" class="level-2 ">3.单例模式</a><a href="#1-简介" class="level-3 ">1.简介</a><a href="#2-优缺点-使用场景" class="level-3 ">2.优缺点 &amp; 使用场景</a><a href="#3-单例模式的6种写法" class="level-3 ">3.单例模式的6种写法：</a><a href="#4-创造者模式" class="level-2 ">4.创造者模式</a><a href="#5-原型模式" class="level-2 ">5.原型模式</a></nav></aside></div></article><!--$--><!--/$--></main></div><script id="_R_">(globalThis["TURBOPACK"] || (globalThis["TURBOPACK"] = [])).push({"otherChunks":["static/chunks/3b2e2hlmp0878.js","static/chunks/2mq-pu4_mzyzw.js","static/chunks/2pvfr20mvpz0a.js","static/chunks/1znt5ab8997rg.js"],"runtimeModuleIds":[94553]});</script><script src="/_next/static/chunks/3b2e2hlmp0878.js" async=""></script><script>(self.__next_f=self.__next_f||[]).push([0])</script><script>self.__next_f.push([1,"1:\"$Sreact.fragment\"\n2:\"/_next/static/chunks/2drkx-1gtb5l1.js\"\n3:I[22894,[\"$2\"],\"SiteShell\"]\n4:I[39756,[\"$2\"],\"default\"]\n5:I[37457,[\"$2\"],\"default\"]\nb:I[97367,[\"$2\"],\"OutletBoundary\"]\nc:\"$Sreact.suspense\"\ne:\"ViewportBoundary\"\nf:I[97367,[\"$2\"],\"$e\"]\n11:\"MetadataBoundary\"\n12:I[97367,[\"$2\"],\"$11\"]\n14:I[68027,[\"$2\"],\"default\",1]\n:HL[\"/_next/static/chunks/0n0p-5f2u1w9o.css\",\"style\"]\n7:X\n9:[[\"children\",{\"s\":\"__PAGE__\",\"h\":512,\"d\":{\"r\":[\"$\",\"$1\",\"c\",{\"children\":[\"$La\",[[\"$\",\"script\",\"script-0\",{\"src\":\"/_next/static/chunks/0f4oqamsd9j6d.js\",\"async\":true,\"nonce\":\"$undefined\"}]],[\"$\",\"$Lb\",null,{\"children\":[\"$\",\"$c\",null,{\"name\":\"Next.MetadataOutlet\",\"children\":\"$@d\"}]}]]}],\"p\":false,\"v\":null}}]]\n8:[[\"children\",{\"s\":{\"n\":\"id\",\"t\":\"d\",\"k\":\"tech-0e5a80b2\",\"s\":[]},\"h\":512,\"d\":{\"r\":[\"$\",\"$1\",\"c\",{\"children\":[null,[\"$\",\"$L4\",null,{\"parallelRouterKey\":\"children\",\"error\":\"$undefined\",\"errorStyles\":\"$undefined\",\"errorScripts\":\"$undefined\",\"template\":[\"$\",\"$L5\",null,{}],\"templateStyles\":\"$undefined\",\"templateScripts\":\"$undefined\",\"notFound\":\"$undefined\",\"forbidden\":\"$undefined\",\"unauthorized\":\"$undefined\"}]]}],\"p\":false,\"v\":\"$7\"},\"c\":\"$Q9\"}]]\n6:[[\"children\",{\"s\":\"writing\",\"h\":512,\"d\":{\"r\":[\"$\",\"$1\",\"c\",{\"children\":[null,[\"$\",\"$L4\",null,{\"parallelRouterKey\":\"children\",\"error\":\"$undefined\",\"errorStyles\":\"$undefined\",\"errorScripts\":\"$undefined\",\"template\":[\"$\",\"$L5\",null,{}],\"templateStyles\":\"$undefined\",\"templateScripts\":\"$undefined\",\"notFound\":\"$undefined\",\"forbidden\":\"$undefined\",\"unauthorized\":\"$undefined\"}]]}],\"p\":false,\"v\":\"$7\"},\"c\":\"$Q8\"}]]\n"])</script><script>self.__next_f.push([1,"0:{\"P\":null,\"c\":[\"\",\"writing\",\"tech-0e5a80b2\",\"\"],\"q\":\"\",\"i\":false,\"t\":{\"t\":{\"s\":\"\",\"h\":528,\"d\":{\"r\":[\"$\",\"$1\",\"c\",{\"children\":[[[\"$\",\"link\",\"0\",{\"rel\":\"stylesheet\",\"href\":\"/_next/static/chunks/0n0p-5f2u1w9o.css\",\"precedence\":\"next\",\"crossOrigin\":\"$undefined\",\"nonce\":\"$undefined\"}],[\"$\",\"script\",\"script-0\",{\"src\":\"/_next/static/chunks/2drkx-1gtb5l1.js\",\"async\":true,\"nonce\":\"$undefined\"}]],[\"$\",\"html\",null,{\"lang\":\"zh-CN\",\"suppressHydrationWarning\":true,\"children\":[\"$\",\"body\",null,{\"children\":[\"$\",\"$L3\",null,{\"children\":[\"$\",\"$L4\",null,{\"parallelRouterKey\":\"children\",\"error\":\"$undefined\",\"errorStyles\":\"$undefined\",\"errorScripts\":\"$undefined\",\"template\":[\"$\",\"$L5\",null,{}],\"templateStyles\":\"$undefined\",\"templateScripts\":\"$undefined\",\"notFound\":[[[\"$\",\"title\",null,{\"children\":\"404: This page could not be found.\"}],[\"$\",\"div\",null,{\"style\":{\"fontFamily\":\"system-ui,\\\"Segoe UI\\\",Roboto,Helvetica,Arial,sans-serif,\\\"Apple Color Emoji\\\",\\\"Segoe UI Emoji\\\"\",\"height\":\"100vh\",\"textAlign\":\"center\",\"display\":\"flex\",\"flexDirection\":\"column\",\"alignItems\":\"center\",\"justifyContent\":\"center\"},\"children\":[\"$\",\"div\",null,{\"children\":[[\"$\",\"style\",null,{\"dangerouslySetInnerHTML\":{\"__html\":\"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}\"}}],[\"$\",\"h1\",null,{\"className\":\"next-error-h1\",\"style\":{\"display\":\"inline-block\",\"margin\":\"0 20px 0 0\",\"padding\":\"0 23px 0 0\",\"fontSize\":24,\"fontWeight\":500,\"verticalAlign\":\"top\",\"lineHeight\":\"49px\"},\"children\":404}],[\"$\",\"div\",null,{\"style\":{\"display\":\"inline-block\"},\"children\":[\"$\",\"h2\",null,{\"style\":{\"fontSize\":14,\"fontWeight\":400,\"lineHeight\":\"49px\",\"margin\":0},\"children\":\"This page could not be found.\"}]}]]}]}]],[]],\"forbidden\":\"$undefined\",\"unauthorized\":\"$undefined\"}]}]}]}]]}],\"p\":false,\"v\":null},\"c\":\"$Q6\"},\"h\":{\"r\":[\"$\",\"$1\",\"h\",{\"children\":[null,[\"$\",\"$Lf\",null,{\"children\":\"$L10\"}],[\"$\",\"$L12\",null,{\"children\":[[\"$\",\"div\",null,{\"hidden\":true,\"children\":[\"$\",\"$c\",null,{\"name\":\"Next.Metadata\",\"children\":\"$L13\"}]}],null]}],null]}],\"p\":false,\"v\":null}},\"m\":\"$undefined\",\"G\":[\"$14\",[[\"$\",\"link\",\"0\",{\"rel\":\"stylesheet\",\"href\":\"/_next/static/chunks/0n0p-5f2u1w9o.css\",\"precedence\":\"next\",\"crossOrigin\":\"$undefined\",\"nonce\":\"$undefined\"}]]],\"S\":true,\"r\":\"$undefined\",\"s\":\"$undefined\",\"a\":\"$undefined\",\"p\":\"$undefined\",\"d\":\"$undefined\",\"b\":\"7vTCdB382AWHHgLQTW9TK\"}\n"])</script><script>self.__next_f.push([1,"15:\"/_next/static/chunks/0f4oqamsd9j6d.js\"\n16:I[22016,[\"$2\",\"$15\"],\"\"]\n7:C\n17:T2ffb,"])</script><script>self.__next_f.push([1,"\u003cp\u003e\u003cimg loading=\"lazy\" decoding=\"async\" alt=\"image.png\" src=\"/assets/img/flowus-de2c8148ca5aab1a.png\" width=\"729\" height=\"185\"\u003e\u003c/p\u003e\n\u003ch2 id=\"1-工厂模式\"\u003e1.工厂模式\u003c/h2\u003e\n\u003cp\u003e其在父类中提供一个创建对象的方法， 允许子类决定实例化对象的类型。\u003c/p\u003e\n\u003ch2 id=\"2-抽象工厂模式\"\u003e2.抽象工厂模式\u003c/h2\u003e\n\u003ch2 id=\"3-单例模式\"\u003e3.单例模式\u003c/h2\u003e\n\u003ch3 id=\"1-简介\"\u003e1.简介\u003c/h3\u003e\n\u003cp\u003e这种模式涉及到一个单一的类，\u003cstrong\u003e该类负责创建自己的对象，同时确保只有单个对象被创建\u003c/strong\u003e。这个类提供了一种访问其唯一的对象的方式，可以直接访问，不需要实例化该类的对象。\u003c/p\u003e\n\u003cp\u003e单例模式是一种创建型设计模式，它\u003cstrong\u003e确保一个类只有一个实例，并提供了一个全局访问点来访问该实例\u003c/strong\u003e。\u003c/p\u003e\n\u003cp\u003e\u003cstrong\u003e注意：\u003c/strong\u003e\u003c/p\u003e\n\u003cul\u003e\u003cli\u003e1、单例类只能有一个实例。—— \u003cstrong\u003e将构造函数用private修饰\u003c/strong\u003e\u003c/li\u003e\u003c/ul\u003e\n\u003cul\u003e\u003cli\u003e2、单例类\u003cstrong\u003e必须自己创建自己的唯一实例\u003c/strong\u003e。\u003c/li\u003e\u003c/ul\u003e\n\u003cul\u003e\u003cli\u003e3、单例类\u003cstrong\u003e必须给所有其他对象提供这一实例\u003c/strong\u003e。—— \u003cstrong\u003estatic关键字\u003c/strong\u003e\u003c/li\u003e\u003c/ul\u003e\n\u003ch3 id=\"2-优缺点-使用场景\"\u003e2.优缺点 \u0026amp; 使用场景\u003c/h3\u003e\n\u003col\u003e\u003cli\u003e\u003cstrong\u003e优点：\u003c/strong\u003e\u003c/li\u003e\u003c/ol\u003e\n\u003col\u003e\u003cli\u003e在内存里只有一个实例，\u003cstrong\u003e减少了内存的开销\u003c/strong\u003e，尤其是频繁的创建和销毁实例（比如管理学院首页页面缓存）。\u003c/li\u003e\u003c/ol\u003e\n\u003col\u003e\u003cli\u003e避免对资源的多重占用（比如写文件操作）。\u003c/li\u003e\u003c/ol\u003e\n\u003col\u003e\u003cli\u003e\u003cstrong\u003e缺点：\u003c/strong\u003e\u003c/li\u003e\u003c/ol\u003e\n\u003cp\u003e\u003cstrong\u003e没有接口，不能继承\u003c/strong\u003e，与单一职责原则冲突，一个类应该只关心内部逻辑，而不关心外面怎么样来实例化。\u003c/p\u003e\n\u003col\u003e\u003cli\u003e\u003cstrong\u003e使用场景：\u003c/strong\u003e\u003c/li\u003e\u003c/ol\u003e\n\u003cul\u003e\u003cli\u003e1、要求生产唯一序列号。\u003c/li\u003e\u003c/ul\u003e\n\u003cul\u003e\u003cli\u003e2、WEB 中的计数器，不用每次刷新都在数据库里加一次，用单例先缓存起来。\u003c/li\u003e\u003c/ul\u003e\n\u003cul\u003e\u003cli\u003e3、创建的一个对象需要消耗的资源过多，比如 I/O 与数据库的连接等。\u003c/li\u003e\u003c/ul\u003e\n\u003cp\u003e\u003cstrong\u003e注意事项：\u003c/strong\u003egetInstance() 方法中需要使用\u003cstrong\u003e同步锁 synchronized\u003c/strong\u003e (Singleton.class) \u003cstrong\u003e防止多线程同时进入造成 instance 被多次实例化。\u003c/strong\u003e\u003c/p\u003e\n\u003cp\u003e\u003cstrong\u003e简单实现：\u003c/strong\u003e\u003c/p\u003e\n\u003cp\u003e1.创建一个 Singleton 类。\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003epublic class SingleObject {\n \n   //创建 SingleObject 的一个对象\n   private static SingleObject instance = new SingleObject();\n \n   //让构造函数为 private，这样该类就不会被实例化\n   private SingleObject(){}\n \n   //获取唯一可用的对象\n   public static SingleObject getInstance(){\n      return instance;\n   }\n \n   public void showMessage(){\n      System.out.println(\"Hello World!\");\n   }\n}\u003c/code\u003e\u003c/pre\u003e\n\u003cp\u003e2.获取单例对象：\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003epublic class SingletonPatternDemo {\n   public static void main(String[] args) {\n \n          //不合法的构造函数\n      //编译时错误：构造函数 SingleObject() 是不可见的\n      //SingleObject object = new SingleObject();\n \n          //获取唯一可用的对象\n      SingleObject object = SingleObject.getInstance();\n \n         //显示消息\n      object.showMessage();\n   }\n}\u003c/code\u003e\u003c/pre\u003e\n\u003ch3 id=\"3-单例模式的6种写法\"\u003e3.单例模式的6种写法：\u003c/h3\u003e\n\u003ch5 id=\"1-饿汉模式\"\u003e1.饿汉模式\u003c/h5\u003e\n\u003cp\u003e在\u003cstrong\u003e类加载时就完成了初始化\u003c/strong\u003e，所以\u003cstrong\u003e类加载较慢\u003c/strong\u003e，但获取对象的速度快。\u003c/p\u003e\n\u003cp\u003e这种方式\u003cstrong\u003e基于类加载机制避免了多线程的同步问题\u003c/strong\u003e，但是也不能确定有其他的方式（或者其他的静态方法）导致类装载，这时候初始化instance显然没有达到懒加载的效果。\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003epublic class Singleton {  \n     private static Singleton instance = new Singleton(); // 直接静态创建  \n     private Singleton (){\n     }\n     public static Singleton getInstance() {  \n     return instance;  \n     }  \n }  \u003c/code\u003e\u003c/pre\u003e\n\u003ch5 id=\"2-懒汉模式-线程不安全\"\u003e2.懒汉模式(线程不安全)\u003c/h5\u003e\n\u003cp\u003e申明了一个静态对象，在\u003cstrong\u003e用户第一次调用时初始化\u003c/strong\u003e，虽然节约了资源，但第一次加载时需要实例化，反映稍慢一些，而且在多线程不能正常工作。\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003epublic class Singleton {  \n      private static Singleton instance;  \n      private Singleton (){\n      }   \n      public static Singleton getInstance() {  \n      if (instance == null) {  // 首次加载才会初始化\n          instance = new Singleton();  \n      }  \n      return instance;  \n      }  \n }  \u003c/code\u003e\u003c/pre\u003e\n\u003ch5 id=\"3-懒汉模式-线程安全\"\u003e3.懒汉模式(线程安全)\u003c/h5\u003e\n\u003cp\u003e使用\u003cstrong\u003esynchronized关键字修饰getInstance()。\u003c/strong\u003e\u003c/p\u003e\n\u003cp\u003e\u003cstrong\u003e每次调用getInstance方法时都需要进行同步\u003c/strong\u003e，造成不必要的同步开销，而且大部分时候我们是用不到同步的，所以不建议用这种模式。\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003epublic class Singleton {  \n      private static Singleton instance;  \n      private Singleton (){\n      }\n      //  synchronized关键字修饰，达到同步目的\n      public static synchronized Singleton getInstance() {   \n      if (instance == null) {  \n          instance = new Singleton();  \n      }  \n      return instance;  \n      }  \n }  \u003c/code\u003e\u003c/pre\u003e\n\u003ch5 id=\"4-双重校验锁实现对象单例-线程安全\"\u003e\u003cstrong\u003e4.双重校验锁实现对象单例（线程安全）\u003c/strong\u003e：\u003c/h5\u003e\n\u003cp\u003e\u003cstrong\u003evolatile关键字修饰单例\u003c/strong\u003e，\u003cstrong\u003e确保多线程环境下对其的修改能够立即被其他线程可见。\u003c/strong\u003e\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003epublic class Singleton {\n    private volatile static Singleton uniqueInstance;\n    private Singleton() {\n    }\n\n    public  static Singleton getUniqueInstance() {\n       //先判断对象是否已经实例过，没有实例化过才进入加锁代码\n        if (uniqueInstance == null) { // 第一次校验，排除不必要的同步\n            //类对象加锁\n            synchronized (Singleton.class) {\n                if (uniqueInstance == null) {\n                    uniqueInstance = new Singleton();\n                }\n            }\n        }\n        return uniqueInstance;\n    }\n}\u003c/code\u003e\u003c/pre\u003e\n\u003cp\u003e这种写法\u003cstrong\u003e在getSingleton方法中对singleton进行了两次判空：\u003c/strong\u003e\u003c/p\u003e\n\u003cul\u003e\u003cli\u003e第一次是\u003cstrong\u003e为了不必要的同步\u003c/strong\u003e。\u003c/li\u003e\u003c/ul\u003e\n\u003cp\u003e这是指，\u003cstrong\u003e单例已经创建\u003c/strong\u003e，此时大量的线程来访问的话，就可以直接将这些线程拒绝掉。\u003c/p\u003e\n\u003cul\u003e\u003cli\u003e第二次是\u003cstrong\u003e在singleton等于null的情况下才创建实例\u003c/strong\u003e。\u003c/li\u003e\u003c/ul\u003e\n\u003cp\u003e这是指，\u003cstrong\u003e在单例未创建时，此时涌进大量线程\u003c/strong\u003e，但此时只能有一个进行new操作，因此在使用同步锁排除掉并发问题后，再进行一次判空。\u003c/p\u003e\n\u003cp\u003e\u003ccode\u003euniqueInstance\u003c/code\u003e 采用 \u003ccode\u003evolatile\u003c/code\u003e 关键字修饰也是很有必要的， \u003ccode\u003euniqueInstance = new Singleton();\u003c/code\u003e 这段代码其实是分为三步执行：\u003c/p\u003e\n\u003col\u003e\u003cli\u003e为 \u003ccode\u003euniqueInstance\u003c/code\u003e 分配内存空间\u003c/li\u003e\u003c/ol\u003e\n\u003col\u003e\u003cli\u003e初始化 \u003ccode\u003euniqueInstance\u003c/code\u003e\u003c/li\u003e\u003c/ol\u003e\n\u003col\u003e\u003cli\u003e将 \u003ccode\u003euniqueInstance\u003c/code\u003e 指向分配的内存地址\u003c/li\u003e\u003c/ol\u003e\n\u003cp\u003e但是由于 JVM 具有指令重排的特性，执行顺序有可能变成 \u003cstrong\u003e1-\u0026gt;3-\u0026gt;2\u003c/strong\u003e。指令重排在单线程环境下不会出现问题，但是在多线程环境下\u003cstrong\u003e会导致一个线程获得还没有初始化的实例\u003c/strong\u003e。例如，线程 T1 执行了 1 和 3，此时 T2 调用 \u003ccode\u003egetUniqueInstance\u003c/code\u003e() 后发现 \u003ccode\u003euniqueInstance\u003c/code\u003e 不为空，因此返回 \u003ccode\u003euniqueInstance\u003c/code\u003e，但此时 \u003ccode\u003euniqueInstance\u003c/code\u003e 还未被初始化。\u003c/p\u003e\n\u003col\u003e\u003cli\u003e\u003cstrong\u003e详细分析：\u003c/strong\u003e\u003c/li\u003e\u003c/ol\u003e\n\u003col\u003e\u003cli\u003e\u003ccode\u003esynchronized (Singleton.class) { ... }\u003c/code\u003e：这是一个同步块，使用 \u003ccode\u003eSingleton.class\u003c/code\u003e 对象作为锁。这意味着\u003cstrong\u003e只有一个线程能够同时进入这个同步块\u003c/strong\u003e。\u003c/li\u003e\u003c/ol\u003e\n\u003col\u003e\u003cli\u003e\u003ccode\u003eif (uniqueInstance == null) { ... }\u003c/code\u003e：在同步块中，首先检查 \u003ccode\u003euniqueInstance\u003c/code\u003e 是否为 \u003ccode\u003enull\u003c/code\u003e。这是\u003cstrong\u003e第一次检查\u003c/strong\u003e，用于避免不必要的同步开销。如果 \u003ccode\u003euniqueInstance\u003c/code\u003e 不为 \u003ccode\u003enull\u003c/code\u003e，说明已经有其他线程创建了 \u003ccode\u003eSingleton\u003c/code\u003e 实例，这时就不需要再进入同步块。\u003c/li\u003e\u003c/ol\u003e\n\u003col\u003e\u003cli\u003e\u003ccode\u003euniqueInstance = new Singleton();\u003c/code\u003e：如果 \u003ccode\u003euniqueInstance\u003c/code\u003e 为 \u003ccode\u003enull\u003c/code\u003e，说明当前线程是第一个尝试创建 \u003ccode\u003eSingleton\u003c/code\u003e 实例的线程。在同步块内部，创建新的 \u003ccode\u003eSingleton\u003c/code\u003e 实例，并将其赋值给 \u003ccode\u003euniqueInstance\u003c/code\u003e 变量。由于这个操作是原子性的，因此其他线程无法看到未完全初始化的实例。\u003c/li\u003e\u003c/ol\u003e\n\u003cp\u003e通过使用双重检查锁定，可以避免在大多数情况下对同步块进行加锁，从而提高了性能。只有在 \u003ccode\u003euniqueInstance\u003c/code\u003e 为 \u003ccode\u003enull\u003c/code\u003e 且需要创建实例时，才会进入同步块，确保了线程安全性。\u003c/p\u003e\n\u003col\u003e\u003cli\u003e\u003cstrong\u003e如果不使用volatile，会出现什么情况？\u003c/strong\u003e\u003c/li\u003e\u003c/ol\u003e\n\u003cp\u003e在没有 \u003ccode\u003evolatile\u003c/code\u003e 的情况下，一个线程可能在写入 \u003ccode\u003euniqueInstance\u003c/code\u003e 的值后，\u003cstrong\u003e其他线程无法立即看到修改后的值\u003c/strong\u003e，\u003cstrong\u003e从而可能导致其他线程在进行第二次检查时仍然认为 \u003ccode\u003euniqueInstance\u003c/code\u003e 为 \u003ccode\u003enull\u003c/code\u003e\u003c/strong\u003e，从而\u003cstrong\u003e导致多个实例被创建\u003c/strong\u003e。\u003c/p\u003e\n\u003chr\u003e\n\u003chr\u003e\n\u003ch5 id=\"5-静态内部类单例模式-推荐\"\u003e5.静态内部类单例模式(推荐)\u003c/h5\u003e\n\u003cp\u003e此时\u003cstrong\u003e将该实例定义在静态内部类中\u003c/strong\u003e。\u003c/p\u003e\n\u003col\u003e\u003cli\u003e\u003cstrong\u003e第一次加载Singleton类时并不会初始化sInstance\u003c/strong\u003e，实现\u003cstrong\u003e延迟加载\u003c/strong\u003e\u003c/li\u003e\u003c/ol\u003e\n\u003col\u003e\u003cli\u003e只有\u003cstrong\u003e第一次调用getInstance方法时虚拟机类加载SingletonHolder 并初始化sInstance 。\u003c/strong\u003e\u003c/li\u003e\u003c/ol\u003e\n\u003cp\u003e只有在第一次调用getInstance()方法时才会初始化单例实例，节省了内存空间。\u003c/p\u003e\n\u003cp\u003e这样不仅能确保\u003cstrong\u003e线程安全\u003c/strong\u003e也能\u003cstrong\u003e保证Singleton类的唯一性\u003c/strong\u003e，所以推荐使用静态内部类单例模式。\u003c/p\u003e\n\u003cp\u003e静态内部类在类加载时会被初始化，由\u003cstrong\u003eJVM来保证线程安全性\u003c/strong\u003e，因此无需额外的同步措施。\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003epublic class Singleton { \n    private Singleton(){\n    }\n      public static Singleton getInstance(){ // 获取单例的方法\n        return SingletonHolder.sInstance;  \n    }  \n    private static class SingletonHolder {  // 静态内部类\n        private static final Singleton sInstance = new Singleton();  \n    }  \n} \n\u003c/code\u003e\u003c/pre\u003e\n\u003cblockquote\u003e\u003cp\u003e💡 \u003cstrong\u003eQ1：为什么只有在第一次调用时才会加载，不是使用static修饰了吗？\u003c/strong\u003e\u003c/p\u003e\u003c/blockquote\u003e\n\u003cp\u003e静态内部类中的静态成员变量只有在类第一次被加载时才会初始化，\u003cstrong\u003e并且只会被加载一次\u003c/strong\u003e。这是因为静态内部类的静态成员变量在类加载时就会被初始化，而\u003cstrong\u003e类加载是由类加载器（ClassLoader）负责的\u003c/strong\u003e，保证了线程安全。\u003c/p\u003e\n\u003cp\u003e而且\u003cstrong\u003e静态内部类的加载是在外部类被加载的时候才会进行\u003c/strong\u003e，所以\u003cstrong\u003e实现了延迟加载\u003c/strong\u003e的效果，只有在需要时才会初始化静态内部类，进而初始化单例对象。\u003c/p\u003e\n\u003ch5 id=\"6-枚举类实现单例模式\"\u003e6.枚举类实现单例模式\u003c/h5\u003e\n\u003cp\u003e是的，\u003cstrong\u003e单例模式可以使用枚举类实现\u003c/strong\u003e。\u003c/p\u003e\n\u003cp\u003e在Java中，\u003cstrong\u003e枚举类的每个枚举常量都是单例\u003c/strong\u003e的，因此使用枚举类实现单例模式是一种简单且线程安全的方式。\u003c/p\u003e\n\u003cp\u003e以下是使用枚举类实现单例模式的示例：\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003epublic enum Singleton {\n    INSTANCE; // 定义单例对象\n    \n    // 示例方法\n    public void doSomething() {\n        System.out.println(\"Singleton method called\");\n    }\n}\u003c/code\u003e\u003c/pre\u003e\n\u003ch2 id=\"4-创造者模式\"\u003e4.创造者模式\u003c/h2\u003e\n\u003ch2 id=\"5-原型模式\"\u003e5.原型模式\u003c/h2\u003e"])</script><script>self.__next_f.push([1,"a:[\"$\",\"article\",null,{\"className\":\"section doc-page\",\"children\":[[\"$\",\"$L16\",null,{\"className\":\"back-link\",\"href\":\"/writing/\",\"children\":\"← 返回知识体系\"}],[\"$\",\"div\",null,{\"className\":\"eyebrow\",\"children\":\"技术\"}],[\"$\",\"h1\",null,{\"children\":\"创建型设计模式\"}],[\"$\",\"div\",null,{\"className\":\"doc-meta\",\"dangerouslySetInnerHTML\":{\"__html\":\"2024-05-18 · \u003ca class=\\\"src-link\\\" href=\\\"https://flowus.cn/0e5a80b2-3b73-4af6-a227-23ac99bfc8c3\\\" target=\\\"_blank\\\" rel=\\\"noopener\\\"\u003e飞书原文 ↗\u003c/a\u003e\"}}],[\"$\",\"div\",null,{\"className\":\"doc-layout\",\"children\":[[\"$\",\"div\",null,{\"className\":\"doc-body\",\"dangerouslySetInnerHTML\":{\"__html\":\"$17\"}}],\"$L18\"]}]]}]\n"])</script><script>self.__next_f.push([1,"19:I[17906,[\"$2\",\"$15\"],\"DocToc\"]\n18:[\"$\",\"$L19\",null,{\"entries\":[{\"text\":\"1.工厂模式\",\"href\":\"#1-工厂模式\",\"level\":2},{\"text\":\"2.抽象工厂模式\",\"href\":\"#2-抽象工厂模式\",\"level\":2},{\"text\":\"3.单例模式\",\"href\":\"#3-单例模式\",\"level\":2},{\"text\":\"1.简介\",\"href\":\"#1-简介\",\"level\":3},{\"text\":\"2.优缺点 \u0026 使用场景\",\"href\":\"#2-优缺点-使用场景\",\"level\":3},{\"text\":\"3.单例模式的6种写法：\",\"href\":\"#3-单例模式的6种写法\",\"level\":3},{\"text\":\"4.创造者模式\",\"href\":\"#4-创造者模式\",\"level\":2},{\"text\":\"5.原型模式\",\"href\":\"#5-原型模式\",\"level\":2}]}]\n"])</script><script>self.__next_f.push([1,"10:[[\"$\",\"meta\",\"0\",{\"charSet\":\"utf-8\"}],[\"$\",\"meta\",\"1\",{\"name\":\"viewport\",\"content\":\"width=device-width, initial-scale=1\"}]]\n"])</script><script>self.__next_f.push([1,"1a:I[27201,[\"$2\"],\"IconMark\"]\nd:null\n13:[[\"$\",\"title\",\"0\",{\"children\":\"创建型设计模式\"}],[\"$\",\"meta\",\"1\",{\"name\":\"description\",\"content\":\"技术、AI 与业务安全风控的个人知识系统\"}],[\"$\",\"link\",\"2\",{\"rel\":\"icon\",\"href\":\"/icon.svg?icon.0o8jd48gl9avy.svg\",\"sizes\":\"any\",\"type\":\"image/svg+xml\"}],[\"$\",\"$L1a\",\"3\",{}]]\n"])</script></body></html>

@@ -1,0 +1,188 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="preload" as="image" href="/logo.svg"/><link rel="stylesheet" href="/_next/static/chunks/0n0p-5f2u1w9o.css" data-precedence="next"/><link rel="preload" as="script" fetchPriority="low" href="/_next/static/chunks/3b2e2hlmp0878.js"/><script src="/_next/static/chunks/2mq-pu4_mzyzw.js" async=""></script><script src="/_next/static/chunks/2pvfr20mvpz0a.js" async=""></script><script src="/_next/static/chunks/1znt5ab8997rg.js" async=""></script><script src="/_next/static/chunks/turbopack-2lihmh2pdnr2x.js" async=""></script><script src="/_next/static/chunks/2drkx-1gtb5l1.js" async=""></script><script src="/_next/static/chunks/0f4oqamsd9j6d.js" async=""></script><title>把多语种Laya微调成中文决策模型，代码评估全开源</title><meta name="description" content="技术、AI 与业务安全风控的个人知识系统"/><link rel="icon" href="/icon.svg?icon.0o8jd48gl9avy.svg" sizes="any" type="image/svg+xml"/><script src="/_next/static/chunks/0cz1d0mv5g_q7.js" noModule=""></script></head><body><div hidden=""><!--$--><!--/$--></div><div class="site-shell"><header class="topbar"><button class="icon-btn mobile-only" aria-label="打开目录">☰</button><a class="brand" href="/"><span class="brand-mark"><img src="/logo.svg" alt="DragonHuge"/></span><span><b>DragonHuge</b><small>知识花园</small></span></a><button class="search-trigger"><span>搜索知识、问答、文章...</span><kbd>⌘ K</kbd></button><button class="icon-btn" aria-label="切换主题">☼</button><a class="app-link" href="/app/">App 版</a></header><aside class="sidebar "><div class="sidebar-head"><span>导航</span><button class="icon-btn mobile-only">×</button></div><nav><a class="" href="/"><span>⌂</span>首页</a><a class="" href="/writing/"><span>✦</span>知识体系</a><a class="" href="/qa/"><span>Q</span>问答沉淀</a><a class="active" href="/ext/"><span>◇</span>外部沉淀</a><a class="" href="/deals/"><span>◆</span>羊毛</a><a class="" href="/requirements/"><span>↗</span>需求追踪</a></nav><div class="sidebar-note"><b>Personal Knowledge OS</b><p>把长期需求、技术文章、问答与外部输入，沉淀成可检索、可续跑的知识系统。</p></div></aside><main class="main"><article class="section doc-page"><a class="back-link" href="/ext/">← 返回外部沉淀</a><h1>把多语种Laya微调成中文决策模型，代码评估全开源</h1><div class="doc-meta">2026-09-26 · <span class="badge">微信公众号</span> · <a class="src-link" href="https://mp.weixin.qq.com/s/Bw8XQJdM-469NGbCuuh9zw" target="_blank" rel="noopener">原文来源 ↗</a> · <span class="m-src">AI与效率/20260926-把多语种Laya微调成中文决策模型代码评估全开源.md</span></div><div class="source-row"><a href="https://mp.weixin.qq.com/s/Bw8XQJdM-469NGbCuuh9zw" target="_blank" rel="noopener noreferrer">打开原文 ↗</a></div><div class="doc-layout"><div class="doc-body"><blockquote><p>来源：微信公众号·ChallengeHub 归档日期：2026-09-26 抓取状态：成功 原文字符：6483｜配图：0 张</p></blockquote>
+<h2 id="摘要速览">摘要速览</h2>
+<ul><li>基于多语种 Laya 底座做 typed-decisions 中文微调实验并全部开源（github.com/yanqiangmiffy/chinese-laya）：公开数据集中文化 → A800 训练 → 独立测试集评估，2000 题中文测试集目标类别一致率从 34.05% 提到 76.25%（+42.20pp），10 轮优于 4 轮 1.30pp，第 7 轮为最佳权重。</li></ul>
+<h2 id="核心内容">核心内容</h2>
+<p>（待补充）</p>
+<h2 id="可执行启发">可执行启发</h2>
+<p>（待补充）</p>
+<h2 id="我的想法">我的想法</h2>
+<p>（待补充）</p>
+<hr>
+<h2 id="原文沉淀">原文沉淀</h2>
+<h3 id="目录">目录</h3>
+<ul><li><a href="#轮实验选出的最佳权重">轮实验选出的最佳权重</a></li><li><a href="#实验设置">/ &nbsp;实验设置</a></li><li><a href="#测试结果">/ &nbsp;测试结果</a></li><li><a href="#2374">2374</a></li><li><a href="#5">5%</a></li><li><a href="#3">3%</a></li><li><a href="#6">6%</a></li><li><a href="#4">4%</a></li><li><a href="#为什么最终选第-7-轮">/ &nbsp;为什么最终选第 7 轮</a></li><li><a href="#复现配置">/ &nbsp;复现配置</a></li><li><a href="#交互-demo">/ &nbsp;交互 Demo</a></li><li><a href="#个场景--每类-3-条参考样例共-27-条">个场景 &nbsp;/ &nbsp;每类 3 条参考样例，共 27 条</a></li><li><a href="#结果边界与下一步">/ &nbsp;结果边界与下一步</a></li></ul>
+<blockquote><p>来源：https://mp.weixin.qq.com/s/Bw8XQJdM-469NGbCuuh9zw 平台：weixin｜作者：ChallengeHub</p></blockquote>
+<p>LAYA FIELD NOTES &nbsp; / &nbsp; 中文微调评估</p>
+<p>一次基于多语种 Laya 的 typed-decisions 微调实验：从公开数据集的中文化，到 A800 训练，再到独立测试集评估。</p>
+<p>原始 → 4 → 10 轮 &nbsp;· &nbsp;2026.09</p>
+<p>76.25%</p>
+<p>测试集目标类别一致率</p>
+<p>+42.20pp</p>
+<p>较原始 multilingual 底座</p>
+<p>第 7 轮</p>
+<h3 id="轮实验选出的最佳权重">轮实验选出的最佳权重</h3>
+<p>先说结论：同一份 2,000 题中文测试集上，原始 multilingual 底座的目标类别一致率为&nbsp;34.05%，微调后最佳检查点为&nbsp;76.25%，提高&nbsp;42.20 个百分点；10 轮训练计划比 4 轮高 1.30 个百分点。这里衡量的是模型与数据集目标类别的一致程度，不是现实业务正确率。</p>
+<blockquote><p>https://github.com/yanqiangmiffy/chinese-laya</p></blockquote>
+<h3 id="实验设置">/ &nbsp;实验设置</h3>
+<p>不是从零造模型，而是把判断能力适配到中文语境</p>
+<p>底座使用 Laya multilingual 检查点。数据来自 LocalLLaMA/typed-decisions：由 Ternary-Bonsai-2-27B 将状态文本、任务描述、问题说明和标准描述翻译为中文，同时保留 JSON 字段名、ID、枚举值、问题类型、评分顺序以及原始目标标签和概率分布。数据按案例划分为 train / valid / calib / test；训练脚本在开训前检查各分区的 ID、group_id 和状态不交叉。</p>
+<p>这更准确地说是“基于中文化基准的专项适配”，不是一个经过真实中文业务数据验证的通用中文决策模型。</p>
+<p>数据规模 &nbsp;/ &nbsp;1,600 个案例 · 8,000 个问题</p>
+<p>数据分区</p>
+<p>案例数</p>
+<p>问题数</p>
+<p>用途</p>
+<p>训练集</p>
+<p>960</p>
+<p>4,800</p>
+<p>更新模型参数</p>
+<p>验证集</p>
+<p>120</p>
+<p>600</p>
+<p>选择最佳轮次</p>
+<p>校准集</p>
+<p>120</p>
+<p>600</p>
+<p>拟合温度参数</p>
+<p>测试集</p>
+<p>400</p>
+<p>2,000</p>
+<p>最终对照评估</p>
+<p>四类工作流均衡分布：Agent 轨迹可观测性、客户服务、发票处理、安全事件。训练集中每类 240 个案例；验证集和校准集每类各 30 个；测试集每类各 100 个。</p>
+<p>图 1｜本次训练脚本的目标函数与评估顺序。模型先学习数据集提供的软目标分布，再通过多次采样与组内相对优势加入策略优化；按验证集 Soft-target NLL 选出检查点后，才在独立校准集上拟合温度。图中是本项目实现的 RLCD 风格流程示意，并非 TypeSafe 官方实现或官方 benchmark；Act/Escalate&nbsp;头没有对应监督，本次被冻结。</p>
+<h3 id="测试结果">/ &nbsp;测试结果</h3>
+<p>微调前后：34.05% → 76.25%</p>
+<p>三种检查点都在同一份 2,000 题测试集上评估。准确率按预测最高概率类别是否匹配数据集目标分布的最高概率类别计算。</p>
+<p>同一测试集 &nbsp;/ &nbsp;400 个案例 · 2,000 个问题</p>
+<p>原始 multilingual</p>
+<p>34.05%</p>
+<p>681 / 2,000</p>
+<p>微调 4 轮</p>
+<p>74.95%</p>
+<p>1,499 / 2,000</p>
+<p>微调 10 轮 · E7</p>
+<p>76.25%</p>
+<p>1,525 / 2,000</p>
+<p>与原始底座相比，4 轮多匹配 818 题（+40.90 pp），10 轮最佳检查点多匹配 844 题（+42.20 pp）；10 轮比 4 轮多匹配 26 题（+1.30 pp）。原始模型默认温度为 1.0；在独立校准集上拟合温度得到 5.0（搜索上限），但温度缩放不改变类别排序。原始模型和本地 4 轮检查点用同一环境复测，4 轮结果与训练报告一致；10 轮结果取服务器评估记录。</p>
+<p>下表汇总原始 multilingual、4 轮和 10 轮最佳检查点在同一测试集上的结果。概率指标使用 600 题校准集分别拟合温度后计算；准确率按目标类别一致度计算，温度缩放不会改变预测类别。NLL、平方误差和 score MAE 越低越好。</p>
+<p>测试指标</p>
+<p>原始模型</p>
+<p>微调 4 轮</p>
+<p>微调 10 轮 · E7</p>
+<p>目标类别一致率</p>
+<p>34.05%</p>
+<p>74.95%</p>
+<p>76.25%</p>
+<p>Soft-target NLL ↓</p>
+<h3 id="2374">2374</h3>
+<p>0.8838</p>
+<p>0.8706</p>
+<p>平方误差（Brier）↓</p>
+<p>0.26162</p>
+<p>0.06355</p>
+<p>0.05702</p>
+<p>ECE（按目标类别）</p>
+<p>0.0764</p>
+<p>0.1592</p>
+<p>0.1502</p>
+<p>score 期望值 MAE ↓</p>
+<p>0.7172</p>
+<p>0.2662</p>
+<p>0.2358</p>
+<p>怎样读这张表？原始模型、4 轮、10 轮的概率指标均使用独立校准集拟合温度；原始模型拟合到搜索上限 T=5.0。原始模型未校准（T=1）的 NLL/Brier/ECE/score MAE 分别为 1.8873 / 0.48002 / 0.3290 / 0.8026。相对校准后的原始模型，10 轮最佳权重的 NLL、平方误差和 score MAE 分别降低 29.6%、78.2%、67.1%；ECE 则从 0.0764 升至 0.1502。ECE 按目标分布的最高概率类别分 15 桶计算，基线温度又触及搜索上限，所以不能只看 ECE，也不能说每个指标都提升。测试有 2,000 题但仅 400 个案例，题目并非完全独立；当前只有单次训练，也未做多随机种子或显著性检验。</p>
+<p>图 2｜为什么概率需要校准。若一批相似邮件都被赋予约 0.80 的钓鱼概率，长期来看其中应约有 80% 确为钓鱼，才称得上校准良好。示意图中的 0.80、100 封邮件和阈值均为教学假设，不是本次测试集统计，也不是模型上线策略；真实阈值必须由业务成本和人工核验数据决定。</p>
+<p>误差类指标的相对降幅 &nbsp;（4 轮 → 10 轮；刻度 0%–12%）</p>
+<p>Soft-target NLL</p>
+<h3 id="5">5%</h3>
+<p>平方误差</p>
+<h3 id="3">3%</h3>
+<p>ECE</p>
+<h3 id="6">6%</h3>
+<p>score MAE</p>
+<h3 id="4">4%</h3>
+<p>0% 6% 12%</p>
+<h3 id="为什么最终选第-7-轮">/ &nbsp;为什么最终选第 7 轮</h3>
+<p>训练损失继续降，不代表验证表现继续变好</p>
+<p>10 轮计划中的每一轮都在 600 个验证问题上计算 Soft-target NLL。选择规则是 NLL 越低越好；最低点在第 7 轮，为&nbsp;0.8515。训练结束前，脚本重新加载这个最佳检查点，再用独立校准集拟合温度，最后才计算测试指标。</p>
+<p>验证集 Soft-target NLL &nbsp;/ &nbsp;数值越低越好，圆点位置按 0.84–0.98 刻度</p>
+<p>E1</p>
+<p>●</p>
+<p>0.9626</p>
+<p>E2</p>
+<p>●</p>
+<p>0.9135</p>
+<p>E3</p>
+<p>●</p>
+<p>0.8840</p>
+<p>E4</p>
+<p>●</p>
+<p>0.8603</p>
+<p>E5</p>
+<p>●</p>
+<p>0.8664</p>
+<p>E6</p>
+<p>●</p>
+<p>0.8726</p>
+<p>E7</p>
+<p>●</p>
+<p>0.8515</p>
+<p>E8</p>
+<p>●</p>
+<p>0.8573</p>
+<p>E9</p>
+<p>●</p>
+<p>0.8595</p>
+<p>E10</p>
+<p>●</p>
+<p>0.8563</p>
+<p>0.84 &nbsp;最佳 0.98</p>
+<p>训练平均损失从第 1 轮的 0.830 降到第 9 轮的 0.491，但第 10 轮回升到 0.528。与此同时，验证 NLL 在第 7 轮达到最低后没有再创新低。这是停止训练并保留最佳轮次的理由；它提示后段有轻微过拟合风险，但不能仅凭曲线断定模型已严重过拟合。</p>
+<h3 id="复现配置">/ &nbsp;复现配置</h3>
+<p>模型、数据与训练设置</p>
+<p>项目</p>
+<p>设置</p>
+<p>原始检查点 models/laya/multilingual ；未经本项目微调，默认温度为 1.0</p>
+<p>微调检查点</p>
+<p>4 轮：runs/laya-typed-decisions-zh；10 轮计划的最佳权重：runs/laya-typed-decisions-zh-v2（第 7 轮）</p>
+<p>模型结构</p>
+<p>Laya multilingual，mmBERT-base encoder + 2 层 typed-decision head</p>
+<p>中文化数据</p>
+<p>LocalLLaMA/typed-decisions；由 Ternary-Bonsai-2-27B 翻译文本字段，保留结构与原始目标分布</p>
+<p>训练硬件</p>
+<p>NVIDIA A100 40GB</p>
+<p>训练轮数</p>
+<h3 id="轮与-10-轮计划各自从同一底座启动-随机种子-42-10-轮计划按验证-NLL-选出第-7-轮">轮与 10 轮计划各自从同一底座启动；随机种子 42；10 轮计划按验证 NLL 选出第 7 轮</h3>
+<p>批次</p>
+<p>micro-batch 2 × 梯度累积 8</p>
+<p>输入预算</p>
+<p>max_len 1024，head_max_len 256</p>
+<p>初始学习率</p>
+<p>encoder 2.5e-5，decision head 1e-4；优化器 AdamW，余弦学习率调度</p>
+<p>训练策略</p>
+<p>微调 encoder 与决策头；soft-target CE + RLCD 风格奖励（log / spherical，score 另含序数 RPS）；按验证 NLL 选权重并单独拟合温度</p>
+<p>复测与环境</p>
+<p>原始模型和本地 4 轮检查点在 RTX 3090 上复测，4 轮准确率与训练报告一致；10 轮数据来自服务器评估记录（A800 80GB）。详细基线数值与运行版本保存在&nbsp;reports/laya-multilingual-baseline.json。</p>
+<p>说明：4 轮与 10 轮是分别从同一底座启动的实验，不是把 4 轮权重接着训练 6 轮。轮数会改变 cosine 学习率与探索噪声的衰减日程，因此这是“两个训练配置”的比较，不是单变量的严格因果实验。缺少&nbsp;Act/Escalate&nbsp;监督，所以该决策头被冻结，结果不能用于评估自动执行/升级能力。</p>
+<h3 id="交互-Demo">/ &nbsp;交互 Demo</h3>
+<p>把离线分数，变成 9 个可以亲手试的场景</p>
+<p>为了检验模型不只会跑 benchmark，我还做了「中文 Laya 场景验证台」：React 页面提交中文状态和 typed questions，FastAPI 在本机加载 checkpoint 并调用 Laya；模型判断事件、风险、路由或下一步动作，页面展示结构化答案和概率分布。推理在本机完成，不经过外部模型服务，也不会真的派单、付款、发消息或操作游戏。</p>
+<p>图 3｜本地 Demo 的一次交互画面。截图展示个人事务 Agent 场景：左侧输入状态与权限上下文，右侧并列呈现路由选择、紧急程度评分和是否需要确认三类输出及各自概率。它用于说明 Demo 如何呈现模型结果，不是 2,000 题测试集的汇总。截图当时加载的是&nbsp;laya-typed-decisions-zh，运行设备标记为 RTX 3090；若要展示 10 轮计划的最佳权重，需将 Demo 的&nbsp;MODEL_PATH&nbsp;指向&nbsp;runs/laya-typed-decisions-zh-v2（第 7 轮检查点）。</p>
+<h3 id="个场景-每类-3-条参考样例-共-27-条">个场景 &nbsp;/ &nbsp;每类 3 条参考样例，共 27 条</h3>
+<p>生活与服务</p>
+<p>小区生活 · 今天吃什么 · 中文客服分流</p>
+<p>Agent 与安全</p>
+<p>个人事务 Agent · 电脑操作 Agent · Agent 安全审查</p>
+<p>知识与互动</p>
+<p>RAG 证据过滤 · NPC 小镇 · 游戏战术选择</p>
+<p>每个场景都可以逐条运行、跑完本场景，或一键运行全部 27 条样例。结果区展示模型选项、各选项概率、answer_confidence&nbsp;和&nbsp;confidence&nbsp;字段，并对照前端保存的参考标签；同时显示单次延迟、批次一致率和原始 JSON。不同问题类型的置信度字段语义不同，界面保留字段名供核对。自定义输入也能推理，但不会混入参考标签一致率。</p>
+<p>模型版本要对上：Demo 后端通过&nbsp;MODEL_PATH&nbsp;指定本地检查点。项目当前默认仍指向较早的&nbsp;runs/laya-typed-decisions-zh；要演示本文的 10 轮实验，请启动后端时将它设为&nbsp;runs/laya-typed-decisions-zh-v2。这个目录里的最佳权重来自第 7 轮。</p>
+<p>Demo 的 27 条样例适合现场观察模型如何选择、如何分配概率，不等同于上面的 2,000 题测试集，也不足以证明真实业务效果。参考标签只用于前端对照，不会发给模型；界面里的阈值只提示“建议复核”，不触发任何外部动作。</p>
+<h3 id="结果边界与下一步">/ &nbsp;结果边界与下一步</h3>
+<p>这是一个扎实的起点，不是上线通行证</p>
+<p>目标一致不等于业务正确。 本报告的指标衡量模型与数据集目标分布的吻合度；这些目标并非独立的人类业务复核，也不能直接说明退款、风控或分流决策的真实收益。 中文输入来自机器翻译。 文本字段由 Ternary-Bonsai-2-27B 中文化，结构字段和目标标签保留。发布或接入前应抽检术语、否定句、金额和安全事件表述。 这是迭代测试，不是全新盲测。 4 轮和 10 轮结果都查看了同一测试集。后续不要继续用这 2,000 个问题挑参数；应另建一批人工审核的原生中文业务集。 校准仍有空间。 温度拟合后 ECE 为 0.1502。暂时不要仅凭模型置信度设自动执行阈值；先做按工作流、问题类型和置信区间的分层评估。 已补测原始底座，但标签一致不等于现实正确。 原始 multilingual 为 34.05%，10 轮最佳检查点为 76.25%；这说明微调显著提高了对这份中文化数据集目标类别的匹配度，不代表同幅度的真实业务收益。 暂时没有分组测试分数。 现有日志只给整体指标，不能确认提升是否均匀覆盖四类工作流和 choice / score / noul 三种问题类型。</p>
+<p>下一步建议</p>
+<p>先保留 10 轮实验里由第 7 轮选出的检查点；准备每类 75 个、共 300 个经人工审核的原生中文案例；在同一套案例上并列测零样本底座与微调模型，再报告总体、四类工作流、三种问题类型和高置信错误。</p>
+<p>结论</p>
+<p>在这份机器翻译的中文基准上，原始 multilingual 的目标类别一致率为 34.05%，微调后最佳检查点达到 76.25%，提高 42.20 个百分点；4 轮到 10 轮计划只再增加 1.30 个百分点。提升说明模型更贴合这份中文化数据的目标分布，但不能等同于真实中文业务准确率。下一步应使用人工审核的原生中文案例和多个随机种子检验迁移效果。</p>
+<p>参考与复现说明 评估报告结构参考 Laya 上游项目的 benchmark 写法，重点呈现数据、测试指标与结果限制。本实验为个人训练记录，非 Laya 官方 benchmark；因底座、中文化方式、切分与训练过程不同，不直接与上游公布分数横向排名。 Laya 项目主页 &nbsp;· &nbsp;上游 BENCHMARKS &nbsp;· &nbsp;typed-decisions 数据集 训练日期：2026-09-24 &nbsp;· &nbsp;测试问题数：2,000 &nbsp;· &nbsp;比较版本：原始 multilingual、4 轮、10 轮（最佳检查点为第 7 轮）</p>
+<p>归属：[[02-输入/按主题/AI与效率/_index|AI与效率]]</p></div><button class="toc-fab" aria-label="打开本文目录">☰ 目录</button><aside class="doc-toc "><div class="toc-head"><span class="toc-title">本篇目录</span><button class="toc-close" aria-label="关闭目录">×</button></div><nav><a href="#摘要速览" class="level-2 ">摘要速览</a><a href="#核心内容" class="level-2 ">核心内容</a><a href="#可执行启发" class="level-2 ">可执行启发</a><a href="#我的想法" class="level-2 ">我的想法</a><a href="#原文沉淀" class="level-2 ">原文沉淀</a><a href="#目录" class="level-3 ">目录</a><a href="#轮实验选出的最佳权重" class="level-3 ">轮实验选出的最佳权重</a><a href="#实验设置" class="level-3 ">/ 实验设置</a><a href="#测试结果" class="level-3 ">/ 测试结果</a><a href="#2374" class="level-3 ">2374</a><a href="#5" class="level-3 ">5%</a><a href="#3" class="level-3 ">3%</a><a href="#6" class="level-3 ">6%</a><a href="#4" class="level-3 ">4%</a><a href="#为什么最终选第-7-轮" class="level-3 ">/ 为什么最终选第 7 轮</a><a href="#复现配置" class="level-3 ">/ 复现配置</a><a href="#轮与-10-轮计划各自从同一底座启动-随机种子-42-10-轮计划按验证-NLL-选出第-7-轮" class="level-3 ">轮与 10 轮计划各自从同一底座启动；随机种子 42；10 轮计划按验证 NLL 选出第 7 轮</a><a href="#交互-Demo" class="level-3 ">/ 交互 Demo</a><a href="#个场景-每类-3-条参考样例-共-27-条" class="level-3 ">个场景 / 每类 3 条参考样例，共 27 条</a><a href="#结果边界与下一步" class="level-3 ">/ 结果边界与下一步</a></nav></aside></div></article><!--$--><!--/$--></main></div><script id="_R_">(globalThis["TURBOPACK"] || (globalThis["TURBOPACK"] = [])).push({"otherChunks":["static/chunks/3b2e2hlmp0878.js","static/chunks/2mq-pu4_mzyzw.js","static/chunks/2pvfr20mvpz0a.js","static/chunks/1znt5ab8997rg.js"],"runtimeModuleIds":[94553]});</script><script src="/_next/static/chunks/3b2e2hlmp0878.js" async=""></script><script>(self.__next_f=self.__next_f||[]).push([0])</script><script>self.__next_f.push([1,"1:\"$Sreact.fragment\"\n2:\"/_next/static/chunks/2drkx-1gtb5l1.js\"\n3:I[22894,[\"$2\"],\"SiteShell\"]\n4:I[39756,[\"$2\"],\"default\"]\n5:I[37457,[\"$2\"],\"default\"]\nb:I[97367,[\"$2\"],\"OutletBoundary\"]\nc:\"$Sreact.suspense\"\ne:\"ViewportBoundary\"\nf:I[97367,[\"$2\"],\"$e\"]\n11:\"MetadataBoundary\"\n12:I[97367,[\"$2\"],\"$11\"]\n14:I[68027,[\"$2\"],\"default\",1]\n:HL[\"/_next/static/chunks/0n0p-5f2u1w9o.css\",\"style\"]\n7:X\n9:[[\"children\",{\"s\":\"__PAGE__\",\"h\":512,\"d\":{\"r\":[\"$\",\"$1\",\"c\",{\"children\":[\"$La\",[[\"$\",\"script\",\"script-0\",{\"src\":\"/_next/static/chunks/0f4oqamsd9j6d.js\",\"async\":true,\"nonce\":\"$undefined\"}]],[\"$\",\"$Lb\",null,{\"children\":[\"$\",\"$c\",null,{\"name\":\"Next.MetadataOutlet\",\"children\":\"$@d\"}]}]]}],\"p\":false,\"v\":null}}]]\n8:[[\"children\",{\"s\":{\"n\":\"slug\",\"t\":\"d\",\"k\":\"e240\",\"s\":[]},\"h\":512,\"d\":{\"r\":[\"$\",\"$1\",\"c\",{\"children\":[null,[\"$\",\"$L4\",null,{\"parallelRouterKey\":\"children\",\"error\":\"$undefined\",\"errorStyles\":\"$undefined\",\"errorScripts\":\"$undefined\",\"template\":[\"$\",\"$L5\",null,{}],\"templateStyles\":\"$undefined\",\"templateScripts\":\"$undefined\",\"notFound\":\"$undefined\",\"forbidden\":\"$undefined\",\"unauthorized\":\"$undefined\"}]]}],\"p\":false,\"v\":\"$7\"},\"c\":\"$Q9\"}]]\n6:[[\"children\",{\"s\":\"ext\",\"h\":512,\"d\":{\"r\":[\"$\",\"$1\",\"c\",{\"children\":[null,[\"$\",\"$L4\",null,{\"parallelRouterKey\":\"children\",\"error\":\"$undefined\",\"errorStyles\":\"$undefined\",\"errorScripts\":\"$undefined\",\"template\":[\"$\",\"$L5\",null,{}],\"templateStyles\":\"$undefined\",\"templateScripts\":\"$undefined\",\"notFound\":\"$undefined\",\"forbidden\":\"$undefined\",\"unauthorized\":\"$undefined\"}]]}],\"p\":false,\"v\":\"$7\"},\"c\":\"$Q8\"}]]\n"])</script><script>self.__next_f.push([1,"0:{\"P\":null,\"c\":[\"\",\"ext\",\"e240\",\"\"],\"q\":\"\",\"i\":false,\"t\":{\"t\":{\"s\":\"\",\"h\":528,\"d\":{\"r\":[\"$\",\"$1\",\"c\",{\"children\":[[[\"$\",\"link\",\"0\",{\"rel\":\"stylesheet\",\"href\":\"/_next/static/chunks/0n0p-5f2u1w9o.css\",\"precedence\":\"next\",\"crossOrigin\":\"$undefined\",\"nonce\":\"$undefined\"}],[\"$\",\"script\",\"script-0\",{\"src\":\"/_next/static/chunks/2drkx-1gtb5l1.js\",\"async\":true,\"nonce\":\"$undefined\"}]],[\"$\",\"html\",null,{\"lang\":\"zh-CN\",\"suppressHydrationWarning\":true,\"children\":[\"$\",\"body\",null,{\"children\":[\"$\",\"$L3\",null,{\"children\":[\"$\",\"$L4\",null,{\"parallelRouterKey\":\"children\",\"error\":\"$undefined\",\"errorStyles\":\"$undefined\",\"errorScripts\":\"$undefined\",\"template\":[\"$\",\"$L5\",null,{}],\"templateStyles\":\"$undefined\",\"templateScripts\":\"$undefined\",\"notFound\":[[[\"$\",\"title\",null,{\"children\":\"404: This page could not be found.\"}],[\"$\",\"div\",null,{\"style\":{\"fontFamily\":\"system-ui,\\\"Segoe UI\\\",Roboto,Helvetica,Arial,sans-serif,\\\"Apple Color Emoji\\\",\\\"Segoe UI Emoji\\\"\",\"height\":\"100vh\",\"textAlign\":\"center\",\"display\":\"flex\",\"flexDirection\":\"column\",\"alignItems\":\"center\",\"justifyContent\":\"center\"},\"children\":[\"$\",\"div\",null,{\"children\":[[\"$\",\"style\",null,{\"dangerouslySetInnerHTML\":{\"__html\":\"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}\"}}],[\"$\",\"h1\",null,{\"className\":\"next-error-h1\",\"style\":{\"display\":\"inline-block\",\"margin\":\"0 20px 0 0\",\"padding\":\"0 23px 0 0\",\"fontSize\":24,\"fontWeight\":500,\"verticalAlign\":\"top\",\"lineHeight\":\"49px\"},\"children\":404}],[\"$\",\"div\",null,{\"style\":{\"display\":\"inline-block\"},\"children\":[\"$\",\"h2\",null,{\"style\":{\"fontSize\":14,\"fontWeight\":400,\"lineHeight\":\"49px\",\"margin\":0},\"children\":\"This page could not be found.\"}]}]]}]}]],[]],\"forbidden\":\"$undefined\",\"unauthorized\":\"$undefined\"}]}]}]}]]}],\"p\":false,\"v\":null},\"c\":\"$Q6\"},\"h\":{\"r\":[\"$\",\"$1\",\"h\",{\"children\":[null,[\"$\",\"$Lf\",null,{\"children\":\"$L10\"}],[\"$\",\"$L12\",null,{\"children\":[[\"$\",\"div\",null,{\"hidden\":true,\"children\":[\"$\",\"$c\",null,{\"name\":\"Next.Metadata\",\"children\":\"$L13\"}]}],null]}],null]}],\"p\":false,\"v\":null}},\"m\":\"$undefined\",\"G\":[\"$14\",[[\"$\",\"link\",\"0\",{\"rel\":\"stylesheet\",\"href\":\"/_next/static/chunks/0n0p-5f2u1w9o.css\",\"precedence\":\"next\",\"crossOrigin\":\"$undefined\",\"nonce\":\"$undefined\"}]]],\"S\":true,\"r\":\"$undefined\",\"s\":\"$undefined\",\"a\":\"$undefined\",\"p\":\"$undefined\",\"d\":\"$undefined\",\"b\":\"7vTCdB382AWHHgLQTW9TK\"}\n"])</script><script>self.__next_f.push([1,"15:\"/_next/static/chunks/0f4oqamsd9j6d.js\"\n16:I[22016,[\"$2\",\"$15\"],\"\"]\n7:C\n17:T3e2c,"])</script><script>self.__next_f.push([1,"\u003cblockquote\u003e\u003cp\u003e来源：微信公众号·ChallengeHub 归档日期：2026-09-26 抓取状态：成功 原文字符：6483｜配图：0 张\u003c/p\u003e\u003c/blockquote\u003e\n\u003ch2 id=\"摘要速览\"\u003e摘要速览\u003c/h2\u003e\n\u003cul\u003e\u003cli\u003e基于多语种 Laya 底座做 typed-decisions 中文微调实验并全部开源（github.com/yanqiangmiffy/chinese-laya）：公开数据集中文化 → A800 训练 → 独立测试集评估，2000 题中文测试集目标类别一致率从 34.05% 提到 76.25%（+42.20pp），10 轮优于 4 轮 1.30pp，第 7 轮为最佳权重。\u003c/li\u003e\u003c/ul\u003e\n\u003ch2 id=\"核心内容\"\u003e核心内容\u003c/h2\u003e\n\u003cp\u003e（待补充）\u003c/p\u003e\n\u003ch2 id=\"可执行启发\"\u003e可执行启发\u003c/h2\u003e\n\u003cp\u003e（待补充）\u003c/p\u003e\n\u003ch2 id=\"我的想法\"\u003e我的想法\u003c/h2\u003e\n\u003cp\u003e（待补充）\u003c/p\u003e\n\u003chr\u003e\n\u003ch2 id=\"原文沉淀\"\u003e原文沉淀\u003c/h2\u003e\n\u003ch3 id=\"目录\"\u003e目录\u003c/h3\u003e\n\u003cul\u003e\u003cli\u003e\u003ca href=\"#轮实验选出的最佳权重\"\u003e轮实验选出的最佳权重\u003c/a\u003e\u003c/li\u003e\u003cli\u003e\u003ca href=\"#实验设置\"\u003e/ \u0026nbsp;实验设置\u003c/a\u003e\u003c/li\u003e\u003cli\u003e\u003ca href=\"#测试结果\"\u003e/ \u0026nbsp;测试结果\u003c/a\u003e\u003c/li\u003e\u003cli\u003e\u003ca href=\"#2374\"\u003e2374\u003c/a\u003e\u003c/li\u003e\u003cli\u003e\u003ca href=\"#5\"\u003e5%\u003c/a\u003e\u003c/li\u003e\u003cli\u003e\u003ca href=\"#3\"\u003e3%\u003c/a\u003e\u003c/li\u003e\u003cli\u003e\u003ca href=\"#6\"\u003e6%\u003c/a\u003e\u003c/li\u003e\u003cli\u003e\u003ca href=\"#4\"\u003e4%\u003c/a\u003e\u003c/li\u003e\u003cli\u003e\u003ca href=\"#为什么最终选第-7-轮\"\u003e/ \u0026nbsp;为什么最终选第 7 轮\u003c/a\u003e\u003c/li\u003e\u003cli\u003e\u003ca href=\"#复现配置\"\u003e/ \u0026nbsp;复现配置\u003c/a\u003e\u003c/li\u003e\u003cli\u003e\u003ca href=\"#交互-demo\"\u003e/ \u0026nbsp;交互 Demo\u003c/a\u003e\u003c/li\u003e\u003cli\u003e\u003ca href=\"#个场景--每类-3-条参考样例共-27-条\"\u003e个场景 \u0026nbsp;/ \u0026nbsp;每类 3 条参考样例，共 27 条\u003c/a\u003e\u003c/li\u003e\u003cli\u003e\u003ca href=\"#结果边界与下一步\"\u003e/ \u0026nbsp;结果边界与下一步\u003c/a\u003e\u003c/li\u003e\u003c/ul\u003e\n\u003cblockquote\u003e\u003cp\u003e来源：https://mp.weixin.qq.com/s/Bw8XQJdM-469NGbCuuh9zw 平台：weixin｜作者：ChallengeHub\u003c/p\u003e\u003c/blockquote\u003e\n\u003cp\u003eLAYA FIELD NOTES \u0026nbsp; / \u0026nbsp; 中文微调评估\u003c/p\u003e\n\u003cp\u003e一次基于多语种 Laya 的 typed-decisions 微调实验：从公开数据集的中文化，到 A800 训练，再到独立测试集评估。\u003c/p\u003e\n\u003cp\u003e原始 → 4 → 10 轮 \u0026nbsp;· \u0026nbsp;2026.09\u003c/p\u003e\n\u003cp\u003e76.25%\u003c/p\u003e\n\u003cp\u003e测试集目标类别一致率\u003c/p\u003e\n\u003cp\u003e+42.20pp\u003c/p\u003e\n\u003cp\u003e较原始 multilingual 底座\u003c/p\u003e\n\u003cp\u003e第 7 轮\u003c/p\u003e\n\u003ch3 id=\"轮实验选出的最佳权重\"\u003e轮实验选出的最佳权重\u003c/h3\u003e\n\u003cp\u003e先说结论：同一份 2,000 题中文测试集上，原始 multilingual 底座的目标类别一致率为\u0026nbsp;34.05%，微调后最佳检查点为\u0026nbsp;76.25%，提高\u0026nbsp;42.20 个百分点；10 轮训练计划比 4 轮高 1.30 个百分点。这里衡量的是模型与数据集目标类别的一致程度，不是现实业务正确率。\u003c/p\u003e\n\u003cblockquote\u003e\u003cp\u003ehttps://github.com/yanqiangmiffy/chinese-laya\u003c/p\u003e\u003c/blockquote\u003e\n\u003ch3 id=\"实验设置\"\u003e/ \u0026nbsp;实验设置\u003c/h3\u003e\n\u003cp\u003e不是从零造模型，而是把判断能力适配到中文语境\u003c/p\u003e\n\u003cp\u003e底座使用 Laya multilingual 检查点。数据来自 LocalLLaMA/typed-decisions：由 Ternary-Bonsai-2-27B 将状态文本、任务描述、问题说明和标准描述翻译为中文，同时保留 JSON 字段名、ID、枚举值、问题类型、评分顺序以及原始目标标签和概率分布。数据按案例划分为 train / valid / calib / test；训练脚本在开训前检查各分区的 ID、group_id 和状态不交叉。\u003c/p\u003e\n\u003cp\u003e这更准确地说是“基于中文化基准的专项适配”，不是一个经过真实中文业务数据验证的通用中文决策模型。\u003c/p\u003e\n\u003cp\u003e数据规模 \u0026nbsp;/ \u0026nbsp;1,600 个案例 · 8,000 个问题\u003c/p\u003e\n\u003cp\u003e数据分区\u003c/p\u003e\n\u003cp\u003e案例数\u003c/p\u003e\n\u003cp\u003e问题数\u003c/p\u003e\n\u003cp\u003e用途\u003c/p\u003e\n\u003cp\u003e训练集\u003c/p\u003e\n\u003cp\u003e960\u003c/p\u003e\n\u003cp\u003e4,800\u003c/p\u003e\n\u003cp\u003e更新模型参数\u003c/p\u003e\n\u003cp\u003e验证集\u003c/p\u003e\n\u003cp\u003e120\u003c/p\u003e\n\u003cp\u003e600\u003c/p\u003e\n\u003cp\u003e选择最佳轮次\u003c/p\u003e\n\u003cp\u003e校准集\u003c/p\u003e\n\u003cp\u003e120\u003c/p\u003e\n\u003cp\u003e600\u003c/p\u003e\n\u003cp\u003e拟合温度参数\u003c/p\u003e\n\u003cp\u003e测试集\u003c/p\u003e\n\u003cp\u003e400\u003c/p\u003e\n\u003cp\u003e2,000\u003c/p\u003e\n\u003cp\u003e最终对照评估\u003c/p\u003e\n\u003cp\u003e四类工作流均衡分布：Agent 轨迹可观测性、客户服务、发票处理、安全事件。训练集中每类 240 个案例；验证集和校准集每类各 30 个；测试集每类各 100 个。\u003c/p\u003e\n\u003cp\u003e图 1｜本次训练脚本的目标函数与评估顺序。模型先学习数据集提供的软目标分布，再通过多次采样与组内相对优势加入策略优化；按验证集 Soft-target NLL 选出检查点后，才在独立校准集上拟合温度。图中是本项目实现的 RLCD 风格流程示意，并非 TypeSafe 官方实现或官方 benchmark；Act/Escalate\u0026nbsp;头没有对应监督，本次被冻结。\u003c/p\u003e\n\u003ch3 id=\"测试结果\"\u003e/ \u0026nbsp;测试结果\u003c/h3\u003e\n\u003cp\u003e微调前后：34.05% → 76.25%\u003c/p\u003e\n\u003cp\u003e三种检查点都在同一份 2,000 题测试集上评估。准确率按预测最高概率类别是否匹配数据集目标分布的最高概率类别计算。\u003c/p\u003e\n\u003cp\u003e同一测试集 \u0026nbsp;/ \u0026nbsp;400 个案例 · 2,000 个问题\u003c/p\u003e\n\u003cp\u003e原始 multilingual\u003c/p\u003e\n\u003cp\u003e34.05%\u003c/p\u003e\n\u003cp\u003e681 / 2,000\u003c/p\u003e\n\u003cp\u003e微调 4 轮\u003c/p\u003e\n\u003cp\u003e74.95%\u003c/p\u003e\n\u003cp\u003e1,499 / 2,000\u003c/p\u003e\n\u003cp\u003e微调 10 轮 · E7\u003c/p\u003e\n\u003cp\u003e76.25%\u003c/p\u003e\n\u003cp\u003e1,525 / 2,000\u003c/p\u003e\n\u003cp\u003e与原始底座相比，4 轮多匹配 818 题（+40.90 pp），10 轮最佳检查点多匹配 844 题（+42.20 pp）；10 轮比 4 轮多匹配 26 题（+1.30 pp）。原始模型默认温度为 1.0；在独立校准集上拟合温度得到 5.0（搜索上限），但温度缩放不改变类别排序。原始模型和本地 4 轮检查点用同一环境复测，4 轮结果与训练报告一致；10 轮结果取服务器评估记录。\u003c/p\u003e\n\u003cp\u003e下表汇总原始 multilingual、4 轮和 10 轮最佳检查点在同一测试集上的结果。概率指标使用 600 题校准集分别拟合温度后计算；准确率按目标类别一致度计算，温度缩放不会改变预测类别。NLL、平方误差和 score MAE 越低越好。\u003c/p\u003e\n\u003cp\u003e测试指标\u003c/p\u003e\n\u003cp\u003e原始模型\u003c/p\u003e\n\u003cp\u003e微调 4 轮\u003c/p\u003e\n\u003cp\u003e微调 10 轮 · E7\u003c/p\u003e\n\u003cp\u003e目标类别一致率\u003c/p\u003e\n\u003cp\u003e34.05%\u003c/p\u003e\n\u003cp\u003e74.95%\u003c/p\u003e\n\u003cp\u003e76.25%\u003c/p\u003e\n\u003cp\u003eSoft-target NLL ↓\u003c/p\u003e\n\u003ch3 id=\"2374\"\u003e2374\u003c/h3\u003e\n\u003cp\u003e0.8838\u003c/p\u003e\n\u003cp\u003e0.8706\u003c/p\u003e\n\u003cp\u003e平方误差（Brier）↓\u003c/p\u003e\n\u003cp\u003e0.26162\u003c/p\u003e\n\u003cp\u003e0.06355\u003c/p\u003e\n\u003cp\u003e0.05702\u003c/p\u003e\n\u003cp\u003eECE（按目标类别）\u003c/p\u003e\n\u003cp\u003e0.0764\u003c/p\u003e\n\u003cp\u003e0.1592\u003c/p\u003e\n\u003cp\u003e0.1502\u003c/p\u003e\n\u003cp\u003escore 期望值 MAE ↓\u003c/p\u003e\n\u003cp\u003e0.7172\u003c/p\u003e\n\u003cp\u003e0.2662\u003c/p\u003e\n\u003cp\u003e0.2358\u003c/p\u003e\n\u003cp\u003e怎样读这张表？原始模型、4 轮、10 轮的概率指标均使用独立校准集拟合温度；原始模型拟合到搜索上限 T=5.0。原始模型未校准（T=1）的 NLL/Brier/ECE/score MAE 分别为 1.8873 / 0.48002 / 0.3290 / 0.8026。相对校准后的原始模型，10 轮最佳权重的 NLL、平方误差和 score MAE 分别降低 29.6%、78.2%、67.1%；ECE 则从 0.0764 升至 0.1502。ECE 按目标分布的最高概率类别分 15 桶计算，基线温度又触及搜索上限，所以不能只看 ECE，也不能说每个指标都提升。测试有 2,000 题但仅 400 个案例，题目并非完全独立；当前只有单次训练，也未做多随机种子或显著性检验。\u003c/p\u003e\n\u003cp\u003e图 2｜为什么概率需要校准。若一批相似邮件都被赋予约 0.80 的钓鱼概率，长期来看其中应约有 80% 确为钓鱼，才称得上校准良好。示意图中的 0.80、100 封邮件和阈值均为教学假设，不是本次测试集统计，也不是模型上线策略；真实阈值必须由业务成本和人工核验数据决定。\u003c/p\u003e\n\u003cp\u003e误差类指标的相对降幅 \u0026nbsp;（4 轮 → 10 轮；刻度 0%–12%）\u003c/p\u003e\n\u003cp\u003eSoft-target NLL\u003c/p\u003e\n\u003ch3 id=\"5\"\u003e5%\u003c/h3\u003e\n\u003cp\u003e平方误差\u003c/p\u003e\n\u003ch3 id=\"3\"\u003e3%\u003c/h3\u003e\n\u003cp\u003eECE\u003c/p\u003e\n\u003ch3 id=\"6\"\u003e6%\u003c/h3\u003e\n\u003cp\u003escore MAE\u003c/p\u003e\n\u003ch3 id=\"4\"\u003e4%\u003c/h3\u003e\n\u003cp\u003e0% 6% 12%\u003c/p\u003e\n\u003ch3 id=\"为什么最终选第-7-轮\"\u003e/ \u0026nbsp;为什么最终选第 7 轮\u003c/h3\u003e\n\u003cp\u003e训练损失继续降，不代表验证表现继续变好\u003c/p\u003e\n\u003cp\u003e10 轮计划中的每一轮都在 600 个验证问题上计算 Soft-target NLL。选择规则是 NLL 越低越好；最低点在第 7 轮，为\u0026nbsp;0.8515。训练结束前，脚本重新加载这个最佳检查点，再用独立校准集拟合温度，最后才计算测试指标。\u003c/p\u003e\n\u003cp\u003e验证集 Soft-target NLL \u0026nbsp;/ \u0026nbsp;数值越低越好，圆点位置按 0.84–0.98 刻度\u003c/p\u003e\n\u003cp\u003eE1\u003c/p\u003e\n\u003cp\u003e●\u003c/p\u003e\n\u003cp\u003e0.9626\u003c/p\u003e\n\u003cp\u003eE2\u003c/p\u003e\n\u003cp\u003e●\u003c/p\u003e\n\u003cp\u003e0.9135\u003c/p\u003e\n\u003cp\u003eE3\u003c/p\u003e\n\u003cp\u003e●\u003c/p\u003e\n\u003cp\u003e0.8840\u003c/p\u003e\n\u003cp\u003eE4\u003c/p\u003e\n\u003cp\u003e●\u003c/p\u003e\n\u003cp\u003e0.8603\u003c/p\u003e\n\u003cp\u003eE5\u003c/p\u003e\n\u003cp\u003e●\u003c/p\u003e\n\u003cp\u003e0.8664\u003c/p\u003e\n\u003cp\u003eE6\u003c/p\u003e\n\u003cp\u003e●\u003c/p\u003e\n\u003cp\u003e0.8726\u003c/p\u003e\n\u003cp\u003eE7\u003c/p\u003e\n\u003cp\u003e●\u003c/p\u003e\n\u003cp\u003e0.8515\u003c/p\u003e\n\u003cp\u003eE8\u003c/p\u003e\n\u003cp\u003e●\u003c/p\u003e\n\u003cp\u003e0.8573\u003c/p\u003e\n\u003cp\u003eE9\u003c/p\u003e\n\u003cp\u003e●\u003c/p\u003e\n\u003cp\u003e0.8595\u003c/p\u003e\n\u003cp\u003eE10\u003c/p\u003e\n\u003cp\u003e●\u003c/p\u003e\n\u003cp\u003e0.8563\u003c/p\u003e\n\u003cp\u003e0.84 \u0026nbsp;最佳 0.98\u003c/p\u003e\n\u003cp\u003e训练平均损失从第 1 轮的 0.830 降到第 9 轮的 0.491，但第 10 轮回升到 0.528。与此同时，验证 NLL 在第 7 轮达到最低后没有再创新低。这是停止训练并保留最佳轮次的理由；它提示后段有轻微过拟合风险，但不能仅凭曲线断定模型已严重过拟合。\u003c/p\u003e\n\u003ch3 id=\"复现配置\"\u003e/ \u0026nbsp;复现配置\u003c/h3\u003e\n\u003cp\u003e模型、数据与训练设置\u003c/p\u003e\n\u003cp\u003e项目\u003c/p\u003e\n\u003cp\u003e设置\u003c/p\u003e\n\u003cp\u003e原始检查点 models/laya/multilingual ；未经本项目微调，默认温度为 1.0\u003c/p\u003e\n\u003cp\u003e微调检查点\u003c/p\u003e\n\u003cp\u003e4 轮：runs/laya-typed-decisions-zh；10 轮计划的最佳权重：runs/laya-typed-decisions-zh-v2（第 7 轮）\u003c/p\u003e\n\u003cp\u003e模型结构\u003c/p\u003e\n\u003cp\u003eLaya multilingual，mmBERT-base encoder + 2 层 typed-decision head\u003c/p\u003e\n\u003cp\u003e中文化数据\u003c/p\u003e\n\u003cp\u003eLocalLLaMA/typed-decisions；由 Ternary-Bonsai-2-27B 翻译文本字段，保留结构与原始目标分布\u003c/p\u003e\n\u003cp\u003e训练硬件\u003c/p\u003e\n\u003cp\u003eNVIDIA A100 40GB\u003c/p\u003e\n\u003cp\u003e训练轮数\u003c/p\u003e\n\u003ch3 id=\"轮与-10-轮计划各自从同一底座启动-随机种子-42-10-轮计划按验证-NLL-选出第-7-轮\"\u003e轮与 10 轮计划各自从同一底座启动；随机种子 42；10 轮计划按验证 NLL 选出第 7 轮\u003c/h3\u003e\n\u003cp\u003e批次\u003c/p\u003e\n\u003cp\u003emicro-batch 2 × 梯度累积 8\u003c/p\u003e\n\u003cp\u003e输入预算\u003c/p\u003e\n\u003cp\u003emax_len 1024，head_max_len 256\u003c/p\u003e\n\u003cp\u003e初始学习率\u003c/p\u003e\n\u003cp\u003eencoder 2.5e-5，decision head 1e-4；优化器 AdamW，余弦学习率调度\u003c/p\u003e\n\u003cp\u003e训练策略\u003c/p\u003e\n\u003cp\u003e微调 encoder 与决策头；soft-target CE + RLCD 风格奖励（log / spherical，score 另含序数 RPS）；按验证 NLL 选权重并单独拟合温度\u003c/p\u003e\n\u003cp\u003e复测与环境\u003c/p\u003e\n\u003cp\u003e原始模型和本地 4 轮检查点在 RTX 3090 上复测，4 轮准确率与训练报告一致；10 轮数据来自服务器评估记录（A800 80GB）。详细基线数值与运行版本保存在\u0026nbsp;reports/laya-multilingual-baseline.json。\u003c/p\u003e\n\u003cp\u003e说明：4 轮与 10 轮是分别从同一底座启动的实验，不是把 4 轮权重接着训练 6 轮。轮数会改变 cosine 学习率与探索噪声的衰减日程，因此这是“两个训练配置”的比较，不是单变量的严格因果实验。缺少\u0026nbsp;Act/Escalate\u0026nbsp;监督，所以该决策头被冻结，结果不能用于评估自动执行/升级能力。\u003c/p\u003e\n\u003ch3 id=\"交互-Demo\"\u003e/ \u0026nbsp;交互 Demo\u003c/h3\u003e\n\u003cp\u003e把离线分数，变成 9 个可以亲手试的场景\u003c/p\u003e\n\u003cp\u003e为了检验模型不只会跑 benchmark，我还做了「中文 Laya 场景验证台」：React 页面提交中文状态和 typed questions，FastAPI 在本机加载 checkpoint 并调用 Laya；模型判断事件、风险、路由或下一步动作，页面展示结构化答案和概率分布。推理在本机完成，不经过外部模型服务，也不会真的派单、付款、发消息或操作游戏。\u003c/p\u003e\n\u003cp\u003e图 3｜本地 Demo 的一次交互画面。截图展示个人事务 Agent 场景：左侧输入状态与权限上下文，右侧并列呈现路由选择、紧急程度评分和是否需要确认三类输出及各自概率。它用于说明 Demo 如何呈现模型结果，不是 2,000 题测试集的汇总。截图当时加载的是\u0026nbsp;laya-typed-decisions-zh，运行设备标记为 RTX 3090；若要展示 10 轮计划的最佳权重，需将 Demo 的\u0026nbsp;MODEL_PATH\u0026nbsp;指向\u0026nbsp;runs/laya-typed-decisions-zh-v2（第 7 轮检查点）。\u003c/p\u003e\n\u003ch3 id=\"个场景-每类-3-条参考样例-共-27-条\"\u003e个场景 \u0026nbsp;/ \u0026nbsp;每类 3 条参考样例，共 27 条\u003c/h3\u003e\n\u003cp\u003e生活与服务\u003c/p\u003e\n\u003cp\u003e小区生活 · 今天吃什么 · 中文客服分流\u003c/p\u003e\n\u003cp\u003eAgent 与安全\u003c/p\u003e\n\u003cp\u003e个人事务 Agent · 电脑操作 Agent · Agent 安全审查\u003c/p\u003e\n\u003cp\u003e知识与互动\u003c/p\u003e\n\u003cp\u003eRAG 证据过滤 · NPC 小镇 · 游戏战术选择\u003c/p\u003e\n\u003cp\u003e每个场景都可以逐条运行、跑完本场景，或一键运行全部 27 条样例。结果区展示模型选项、各选项概率、answer_confidence\u0026nbsp;和\u0026nbsp;confidence\u0026nbsp;字段，并对照前端保存的参考标签；同时显示单次延迟、批次一致率和原始 JSON。不同问题类型的置信度字段语义不同，界面保留字段名供核对。自定义输入也能推理，但不会混入参考标签一致率。\u003c/p\u003e\n\u003cp\u003e模型版本要对上：Demo 后端通过\u0026nbsp;MODEL_PATH\u0026nbsp;指定本地检查点。项目当前默认仍指向较早的\u0026nbsp;runs/laya-typed-decisions-zh；要演示本文的 10 轮实验，请启动后端时将它设为\u0026nbsp;runs/laya-typed-decisions-zh-v2。这个目录里的最佳权重来自第 7 轮。\u003c/p\u003e\n\u003cp\u003eDemo 的 27 条样例适合现场观察模型如何选择、如何分配概率，不等同于上面的 2,000 题测试集，也不足以证明真实业务效果。参考标签只用于前端对照，不会发给模型；界面里的阈值只提示“建议复核”，不触发任何外部动作。\u003c/p\u003e\n\u003ch3 id=\"结果边界与下一步\"\u003e/ \u0026nbsp;结果边界与下一步\u003c/h3\u003e\n\u003cp\u003e这是一个扎实的起点，不是上线通行证\u003c/p\u003e\n\u003cp\u003e目标一致不等于业务正确。 本报告的指标衡量模型与数据集目标分布的吻合度；这些目标并非独立的人类业务复核，也不能直接说明退款、风控或分流决策的真实收益。 中文输入来自机器翻译。 文本字段由 Ternary-Bonsai-2-27B 中文化，结构字段和目标标签保留。发布或接入前应抽检术语、否定句、金额和安全事件表述。 这是迭代测试，不是全新盲测。 4 轮和 10 轮结果都查看了同一测试集。后续不要继续用这 2,000 个问题挑参数；应另建一批人工审核的原生中文业务集。 校准仍有空间。 温度拟合后 ECE 为 0.1502。暂时不要仅凭模型置信度设自动执行阈值；先做按工作流、问题类型和置信区间的分层评估。 已补测原始底座，但标签一致不等于现实正确。 原始 multilingual 为 34.05%，10 轮最佳检查点为 76.25%；这说明微调显著提高了对这份中文化数据集目标类别的匹配度，不代表同幅度的真实业务收益。 暂时没有分组测试分数。 现有日志只给整体指标，不能确认提升是否均匀覆盖四类工作流和 choice / score / noul 三种问题类型。\u003c/p\u003e\n\u003cp\u003e下一步建议\u003c/p\u003e\n\u003cp\u003e先保留 10 轮实验里由第 7 轮选出的检查点；准备每类 75 个、共 300 个经人工审核的原生中文案例；在同一套案例上并列测零样本底座与微调模型，再报告总体、四类工作流、三种问题类型和高置信错误。\u003c/p\u003e\n\u003cp\u003e结论\u003c/p\u003e\n\u003cp\u003e在这份机器翻译的中文基准上，原始 multilingual 的目标类别一致率为 34.05%，微调后最佳检查点达到 76.25%，提高 42.20 个百分点；4 轮到 10 轮计划只再增加 1.30 个百分点。提升说明模型更贴合这份中文化数据的目标分布，但不能等同于真实中文业务准确率。下一步应使用人工审核的原生中文案例和多个随机种子检验迁移效果。\u003c/p\u003e\n\u003cp\u003e参考与复现说明 评估报告结构参考 Laya 上游项目的 benchmark 写法，重点呈现数据、测试指标与结果限制。本实验为个人训练记录，非 Laya 官方 benchmark；因底座、中文化方式、切分与训练过程不同，不直接与上游公布分数横向排名。 Laya 项目主页 \u0026nbsp;· \u0026nbsp;上游 BENCHMARKS \u0026nbsp;· \u0026nbsp;typed-decisions 数据集 训练日期：2026-09-24 \u0026nbsp;· \u0026nbsp;测试问题数：2,000 \u0026nbsp;· \u0026nbsp;比较版本：原始 multilingual、4 轮、10 轮（最佳检查点为第 7 轮）\u003c/p\u003e\n\u003cp\u003e归属：[[02-输入/按主题/AI与效率/_index|AI与效率]]\u003c/p\u003e"])</script><script>self.__next_f.push([1,"a:[\"$\",\"article\",null,{\"className\":\"section doc-page\",\"children\":[[\"$\",\"$L16\",null,{\"className\":\"back-link\",\"href\":\"/ext/\",\"children\":\"← 返回外部沉淀\"}],[\"$\",\"h1\",null,{\"children\":\"把多语种Laya微调成中文决策模型，代码评估全开源\"}],[\"$\",\"div\",null,{\"className\":\"doc-meta\",\"dangerouslySetInnerHTML\":{\"__html\":\"2026-09-26 · \u003cspan class=\\\"badge\\\"\u003e微信公众号\u003c/span\u003e · \u003ca class=\\\"src-link\\\" href=\\\"https://mp.weixin.qq.com/s/Bw8XQJdM-469NGbCuuh9zw\\\" target=\\\"_blank\\\" rel=\\\"noopener\\\"\u003e原文来源 ↗\u003c/a\u003e · \u003cspan class=\\\"m-src\\\"\u003eAI与效率/20260926-把多语种Laya微调成中文决策模型代码评估全开源.md\u003c/span\u003e\"}}],[\"$\",\"div\",null,{\"className\":\"source-row\",\"children\":[\"$\",\"a\",null,{\"href\":\"https://mp.weixin.qq.com/s/Bw8XQJdM-469NGbCuuh9zw\",\"target\":\"_blank\",\"rel\":\"noopener noreferrer\",\"children\":\"打开原文 ↗\"}]}],[\"$\",\"div\",null,{\"className\":\"doc-layout\",\"children\":[[\"$\",\"div\",null,{\"className\":\"doc-body\",\"dangerouslySetInnerHTML\":{\"__html\":\"$17\"}}],\"$L18\"]}]]}]\n"])</script><script>self.__next_f.push([1,"19:I[17906,[\"$2\",\"$15\"],\"DocToc\"]\n18:[\"$\",\"$L19\",null,{\"entries\":[{\"text\":\"摘要速览\",\"href\":\"#摘要速览\",\"level\":2},{\"text\":\"核心内容\",\"href\":\"#核心内容\",\"level\":2},{\"text\":\"可执行启发\",\"href\":\"#可执行启发\",\"level\":2},{\"text\":\"我的想法\",\"href\":\"#我的想法\",\"level\":2},{\"text\":\"原文沉淀\",\"href\":\"#原文沉淀\",\"level\":2},{\"text\":\"目录\",\"href\":\"#目录\",\"level\":3},{\"text\":\"轮实验选出的最佳权重\",\"href\":\"#轮实验选出的最佳权重\",\"level\":3},{\"text\":\"/ 实验设置\",\"href\":\"#实验设置\",\"level\":3},{\"text\":\"/ 测试结果\",\"href\":\"#测试结果\",\"level\":3},{\"text\":\"2374\",\"href\":\"#2374\",\"level\":3},{\"text\":\"5%\",\"href\":\"#5\",\"level\":3},{\"text\":\"3%\",\"href\":\"#3\",\"level\":3},{\"text\":\"6%\",\"href\":\"#6\",\"level\":3},{\"text\":\"4%\",\"href\":\"#4\",\"level\":3},{\"text\":\"/ 为什么最终选第 7 轮\",\"href\":\"#为什么最终选第-7-轮\",\"level\":3},{\"text\":\"/ 复现配置\",\"href\":\"#复现配置\",\"level\":3},{\"text\":\"轮与 10 轮计划各自从同一底座启动；随机种子 42；10 轮计划按验证 NLL 选出第 7 轮\",\"href\":\"#轮与-10-轮计划各自从同一底座启动-随机种子-42-10-轮计划按验证-NLL-选出第-7-轮\",\"level\":3},{\"text\":\"/ 交互 Demo\",\"href\":\"#交互-Demo\",\"level\":3},{\"text\":\"个场景 / 每类 3 条参考样例，共 27 条\",\"href\":\"#个场景-每类-3-条参考样例-共-27-条\",\"level\":3},{\"text\":\"/ 结果边界与下一步\",\"href\":\"#结果边界与下一步\",\"level\":3}]}]\n"])</script><script>self.__next_f.push([1,"10:[[\"$\",\"meta\",\"0\",{\"charSet\":\"utf-8\"}],[\"$\",\"meta\",\"1\",{\"name\":\"viewport\",\"content\":\"width=device-width, initial-scale=1\"}]]\n"])</script><script>self.__next_f.push([1,"1a:I[27201,[\"$2\"],\"IconMark\"]\nd:null\n13:[[\"$\",\"title\",\"0\",{\"children\":\"把多语种Laya微调成中文决策模型，代码评估全开源\"}],[\"$\",\"meta\",\"1\",{\"name\":\"description\",\"content\":\"技术、AI 与业务安全风控的个人知识系统\"}],[\"$\",\"link\",\"2\",{\"rel\":\"icon\",\"href\":\"/icon.svg?icon.0o8jd48gl9avy.svg\",\"sizes\":\"any\",\"type\":\"image/svg+xml\"}],[\"$\",\"$L1a\",\"3\",{}]]\n"])</script></body></html>

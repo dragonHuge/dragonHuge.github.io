@@ -1,0 +1,431 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/2drkx-1gtb5l1.js"
+3:I[22894,["$2"],"SiteShell"]
+4:I[39756,["$2"],"default"]
+5:I[37457,["$2"],"default"]
+e:"/_next/static/chunks/0f4oqamsd9j6d.js"
+f:I[22016,["$2","$e"],""]
+15:"ViewportBoundary"
+16:I[97367,["$2"],"$15"]
+17:"MetadataBoundary"
+18:I[97367,["$2"],"$17"]
+19:"$Sreact.suspense"
+1a:I[27201,["$2"],"IconMark"]
+:HL["/_next/static/chunks/0n0p-5f2u1w9o.css","style"]
+7:X
+a:X
+a:C
+10:Ta0cc,<blockquote><p>来源：微信公众号 归档日期：2026-09-21 抓取状态：成功 原文字符：16964｜配图：12 张</p></blockquote>
+<h2 id="摘要速览">摘要速览</h2>
+<ul><li>Jev 工程实践长文：Agent 里很多模型调用不是为了生成答案，而是为了替代码做一次判断；文章讲如何把这类“判断题”从大模型调用中拆出来，改为结构化决策。</li></ul>
+<h2 id="核心内容">核心内容</h2>
+<ul><li>原文已完整抓取，按章节分层；细节以「原文沉淀」为准。</li><li>配图 12 张已本地化到 <code>_assets/20260921-一万字Jev工程实践长文把Agent的判断题从大模型里拆出来/</code>。</li></ul>
+<h2 id="可执行启发">可执行启发</h2>
+<ul><li>按原文目录定位相关章节精读。</li><li>引用数据/步骤时打开对应小节，避免只看摘要。</li></ul>
+<h2 id="我的想法">我的想法</h2>
+<p>（待补充）</p>
+<hr>
+<h2 id="原文沉淀">原文沉淀</h2>
+<h3 id="目录">目录</h3>
+<ul><li><a href="#一jev-是什么把生成问题改成判断问题">一、Jev 是什么：把生成问题改成判断问题</a></li><li><a href="#二为什么-agent-需要一个快判断层">二、为什么 Agent 需要一个快判断层</a></li><li><a href="#第一层生成成本和判断需求不匹配">第一层：生成成本和判断需求不匹配</a></li><li><a href="#第二层摘要会破坏可复核性">第二层：摘要会破坏可复核性</a></li><li><a href="#第三层置信度没有进入代码分支">第三层：置信度没有进入代码分支</a></li><li><a href="#三fast-jev-compaction不做摘要只做保留决策">三、fast-jev-compaction：不做摘要，只做保留决策</a></li><li><a href="#四demo-实现拆解从历史消息到压缩决策">四、Demo 实现拆解：从历史消息到压缩决策</a></li><li><a href="#41-工具调用配对先把tool_use和tool_result绑定">4.1 工具调用配对：先把&nbsp;tool_use&nbsp;和&nbsp;tool_result&nbsp;绑定</a></li><li><a href="#42-state-构造只给-jev-判断所需信息">4.2 state 构造：只给 Jev 判断所需信息</a></li><li><a href="#43-fitstate预算不够时逐级降级">4.3 fitState：预算不够时逐级降级</a></li><li><a href="#44-两个-noul拆出三种压缩动作">4.4 两个 Noul：拆出三种压缩动作</a></li><li><a href="#这个工具调用本身是否还重要">这个工具调用本身是否还重要？</a></li><li><a href="#这个工具结果全文是否还需要保留">这个工具结果全文是否还需要保留？</a></li><li><a href="#45-分批请求与失败回退">4.5 分批请求与失败回退</a></li><li><a href="#五demo-跑出来了什么">五、Demo 跑出来了什么</a></li><li><a href="#六怎么选型jevstructured-output-和传统分类器">六、怎么选型：Jev、Structured Output 和传统分类器</a></li><li><a href="#七从项目-demo-到工程模式">七、从项目 Demo 到工程模式</a></li><li><a href="#八结语">八、结语</a></li></ul>
+<p><img alt="图片" src="/assets/img/img-001-d910c04f-7310d7e9a90b.gif" loading="lazy"></p>
+<p>作者：daryl，高级前端开发</p>
+<blockquote><p>丨 导语 从 TypeSafe AI 的 System One Model，到 <code>fast-jev-compaction</code> 的上下文剪枝，再到一个可运行的本地尝试</p></blockquote>
+<p>最近 Jev 很火。它的传播路径很典型：先是 TypeSafe AI 发布一个听起来有点反常识的新模型，再是 Hacker News、知乎、Reddit 开始争论，接着 GitHub 上很快出现一批 Demo。有人拿它玩 Doom，有人拿它跑 Mario，也有人拿它接进浏览器自动化、代码审查、Agent 路由和上下文压缩里。</p>
+<p>我一开始对它也有点怀疑。一个“不生成文本”的模型，能有多大空间？现在 GPT、Claude 已经能做 structured output，也能走 tool calling，为什么还要单独搞一个 Jev？</p>
+<p>把几篇资料看完，再读 <code>fast-jev-compaction</code>，最后自己仿写了一个小 Demo 之后，我觉得它最值得聊的不是“模型本身有多神”，而是一个更具体的工程问题：</p>
+<p>Agent 里很多模型调用不是为了生成答案，而是为了替代码做一次判断。</p>
+<p>这句话如果成立，Jev 就不是“更便宜的 GPT”。它更像 Agent 系统里缺了很久的一个零件：快判断层。</p>
+<p><img alt="图片" src="/assets/img/img-002-a7f3b30b-71a97059617d.png" loading="lazy"></p>
+<h3 id="一-Jev-是什么-把生成问题改成判断问题">一、Jev 是什么：把生成问题改成判断问题</h3>
+<p>Jev 是 TypeSafe AI 发布的 System One Model。它和我们熟悉的聊天模型不太一样：聊天模型擅长生成文本，Jev 则刻意放弃文本生成，只返回类型化的概率决策。</p>
+<p>换句话说，它不是让模型“说一段话”，而是让模型回答一个程序能直接使用的问题：选哪个、打几分、是不是。</p>
+<p>它的输入可以比较杂：用户目标、页面状态、工具结果摘要、业务字段、候选动作。它的输出必须很窄：选择哪个、打几分、某个命题成立的概率是多少。</p>
+<p><img alt="图片" src="/assets/img/img-003-4b1d5bfa-ffeb69c8e5b2.png" loading="lazy"></p>
+<p>它主要有三种原语：</p>
+<table><thead><tr><th>原语</th><th>中文理解</th><th>输出形态</th><th>适合场景</th></tr></thead><tbody><tr><td>Choice</td><td>单选题</td><td>选项 + 每个选项概率 + confidence</td><td>工具路由、动作选择、分类</td></tr><tr><td>Score</td><td>打分题</td><td>连续分数 + 概率分布 + confidence</td><td>风险评分、质量评分、相关性评分</td></tr><tr><td>Noul</td><td>判断题</td><td>0 ~ 1 的概率</td><td>是否保留、是否危险、是否达成目标</td></tr></tbody></table>
+<p>举个最贴近开发的例子。</p>
+<p>如果现在上下文里有一段测试日志，系统只想知道“这段日志还要不要保留”，传统大模型可能会输出一段解释：</p>
+<pre><code>这段日志包含失败原因、文件路径和鉴权相关信息，建议保留。</code></pre>
+<p>这句话人能看懂，但代码还要继续解析。</p>
+<p>Jev 的返回更像这样：</p>
+<pre><code>{
+&nbsp; "answers": {
+&nbsp; &nbsp; "result_t3": {
+&nbsp; &nbsp; &nbsp; "noul": 0.87
+&nbsp; &nbsp; }
+&nbsp; }
+}</code></pre>
+<p>这就可以直接进入代码分支：</p>
+<pre><code>if (keepResult &gt;= 0.5) {
+&nbsp; keepFullResult();
+}</code></pre>
+<p>这就是 Jev 最核心的变化：<strong>把模型输出从“文本”变成“可执行的概率判断”。</strong></p>
+<p>和 GPT / Claude 的 structured output 相比，Jev 的差别不是“能不能返回 JSON”。现在大模型都能返回 JSON。真正的差别是：Jev 从一开始就放弃自由文本生成，只做封闭输出空间里的概率判断。</p>
+<p><img alt="图片" src="/assets/img/img-004-d0c89a91-73cae9b1ab79.png" loading="lazy"></p>
+<p>这带来一个很适合 Agent 的架构分工：</p>
+<table><thead><tr><th>层次</th><th>职责</th><th>典型组件</th></tr></thead><tbody><tr><td>慢思考层</td><td>规划、解释、生成、复杂推理</td><td>GPT / Claude / Gemini</td></tr><tr><td>快判断层</td><td>路由、筛选、评分、门禁</td><td>Jev / Jev-like 模型</td></tr><tr><td>确定性层</td><td>权限、状态、副作用、回滚</td><td>普通代码</td></tr><tr><td>兜底层</td><td>高风险或低置信度处理</td><td>人工 / 更强模型</td></tr></tbody></table>
+<p>需要注意的是，Jev 不是“更便宜的 GPT”。它不适合写文章、解释复杂代码，也不适合做长链路规划。它更适合放在 Agent 内部，处理那些输出空间固定、调用频率高、又需要语义理解的小判断。</p>
+<p>Jev 最适合的位置，不是 Agent 的大脑，而是 Agent 的反射神经。</p>
+<h3 id="二-为什么-Agent-需要一个快判断层">二、为什么 Agent 需要一个快判断层</h3>
+<p>现在写 coding agent，最容易遇到的瓶颈不是“模型不会说话”，而是上下文越来越长。</p>
+<p>一个稍微真实一点的修 Bug 过程，通常会经历这些步骤：</p>
+<ol><li>用户描述问题；</li></ol>
+<ol><li>Agent 搜索代码；</li></ol>
+<ol><li>读取多个文件；</li></ol>
+<ol><li>执行测试；</li></ol>
+<ol><li>查看失败日志；</li></ol>
+<ol><li>再读取相关文件；</li></ol>
+<ol><li>修改代码；</li></ol>
+<ol><li>再跑测试；</li></ol>
+<ol><li>如果失败，继续循环。</li></ol>
+<p>每一步都会往历史里塞内容。用户约束、助手推理、工具调用、工具结果、错误日志、文件片段，全都堆进一个 context 里。</p>
+<p><img alt="图片" src="/assets/img/img-005-039814f9-1e6e3c39bf52.png" loading="lazy"></p>
+<p>真正撑爆上下文的，往往不是用户说的话，也不是助手说的话，而是工具结果。</p>
+<table><thead><tr><th>内容类型</th><th>是否经常很长</th><th>是否必须全文保留</th><th>典型风险</th></tr></thead><tbody><tr><td>用户需求</td><td>否</td><td>是</td><td>删掉会丢约束</td></tr><tr><td>助手回复</td><td>中</td><td>通常要保留</td><td>删掉会丢计划和承诺</td></tr><tr><td>read_file 结果</td><td>是</td><td>看情况</td><td>文件全文可能过期或可重读</td></tr><tr><td>search_content 结果</td><td>是</td><td>看情况</td><td>很多匹配只是探索痕迹</td></tr><tr><td>execute_command 日志</td><td>是</td><td>看情况</td><td>失败栈重要，成功日志可能无用</td></tr><tr><td>list_dir 结果</td><td>是</td><td>通常不需要全文</td><td>目录树容易占空间</td></tr></tbody></table>
+<p>这里有一个很具体的例子。</p>
+<p>原始测试日志可能是：</p>
+<pre><code>FAIL order-export.test.ts
+Error: Timeout of 5000ms exceeded
+&nbsp; at exportOrders (/repo/src/services/orderExport.ts:42:19)
+Expected authorization header to be preserved.</code></pre>
+<p>如果被摘要成：</p>
+<pre><code>之前订单导出测试失败了。</code></pre>
+<p>听起来没错，但关键细节已经没了：</p>
+<ul><li><code>order-export.test.ts</code></li></ul>
+<p>是哪个测试失败；</p>
+<ul><li><code>5000ms</code></li></ul>
+<p>是什么超时阈值；</p>
+<ul><li><code>/repo/src/services/orderExport.ts:42:19</code></li></ul>
+<p>是具体定位；</p>
+<ul><li><code>authorization header</code></li></ul>
+<p>说明这个问题不只是性能，还牵涉鉴权约束。</p>
+<p>所以传统 summary 有一个天然问题：它能省 token，但会改写事实。对 coding agent 来说，这个代价有时候很高。</p>
+<p>上下文压缩最怕的不是删掉废话，而是把关键事实改写成一句“差不多”。</p>
+<p>我们当然可以继续用通用大模型做上下文压缩。比如让模型读完整历史，然后输出一段总结。</p>
+<p>这条路能用，但在高频 Agent 里会遇到三层断裂。</p>
+<h3 id="第一层-生成成本和判断需求不匹配">第一层：生成成本和判断需求不匹配</h3>
+<p>很多时候，系统不是想让模型“写一段总结”，而是想知道某个工具结果还值不值得留。</p>
+<p>这是一个判断题，不是作文题。</p>
+<p>如果为了回答“这段日志还要不要留”，调用一次大模型，让它读完整上下文、生成一段解释、再被代码解析，这个链路太重。</p>
+<table><thead><tr><th>任务</th><th>真正需要的输出</th><th>用通用 LLM 的浪费点</th></tr></thead><tbody><tr><td>是否保留工具结果</td><td>0 ~ 1 概率</td><td>生成解释文本</td></tr><tr><td>该调哪个工具</td><td>枚举选项</td><td>生成 reasoning + action</td></tr><tr><td>搜索结果是否相关</td><td>分数</td><td>输出自然语言评价</td></tr><tr><td>是否转人工</td><td>布尔概率</td><td>写判断理由</td></tr></tbody></table>
+<h3 id="第二层-摘要会破坏可复核性">第二层：摘要会破坏可复核性</h3>
+<p>工具结果常常是后续定位问题的证据。文件路径、错误码、栈信息、命令参数，都是精确内容。摘要会把这些精确内容变成“含义相近”的描述。</p>
+<p>对文章、会议纪要来说，这种改写可以接受。对代码修复来说，风险更高。</p>
+<p>因为 Agent 下一步不是“理解大意”，而是要继续执行动作。</p>
+<h3 id="第三层-置信度没有进入代码分支">第三层：置信度没有进入代码分支</h3>
+<p>通用大模型也可以说“我有 80% 把握”。但这通常只是文本里的自我描述，不一定是经过校准的概率。</p>
+<p>Jev 的设计目标是把概率变成接口返回值，让代码可以用阈值控制行为：</p>
+<table><thead><tr><th>概率区间</th><th>系统动作</th><th>说明</th></tr></thead><tbody><tr><td>&gt;= 0.8</td><td>自动执行</td><td>适合低风险、高重复场景</td></tr><tr><td>0.5 ~ 0.8</td><td>保守处理</td><td>截断、保留摘要、请求补充信息</td></tr><tr><td>&lt; 0.5</td><td>删除或回退</td><td>低价值内容可清理，高风险场景转人工</td></tr></tbody></table>
+<p>当然，这里要非常谨慎。概率不是安全证明，必须用自己的数据做校准和 shadow mode 验证。</p>
+<p>通用模型的问题不是不聪明，而是它把“判断”包装成了“生成”。</p>
+<h3 id="三-fast-jev-compaction-不做摘要-只做保留决策">三、fast-jev-compaction：不做摘要，只做保留决策</h3>
+<p><code>fast-jev-compaction</code> 是 GitHub 上一个很有代表性的 Jev 项目。它的目标不是让 Jev 写代码，也不是让 Jev 接管 Agent，而是处理一个更具体的问题：Claude Code / coding agent 的历史上下文越来越大，哪些工具调用和工具结果可以删？</p>
+<p>它的策略很克制：</p>
+<ul><li>用户文本不改写；</li></ul>
+<ul><li>助手文本不改写；</li></ul>
+<ul><li>工具调用和工具结果配对处理；</li></ul>
+<ul><li>旧工具结果要么完整保留，要么截断，要么删除；</li></ul>
+<ul><li>如果 Jev 失败或压缩收益不够，可以回退到原来的 summary 流程。</li></ul>
+<p><img alt="图片" src="/assets/img/img-006-a4bf94e1-6409a13f151e.png" loading="lazy"></p>
+<p>这和传统 summary 是两条不同路线。</p>
+<p>传统 summary 的做法是把旧历史改写成一段短文本。优点是省 token，缺点是路径、错误码、命令参数这类细节可能被“概括掉”。<code>fast-jev-compaction</code> 的做法是保留原文的精确性：重要的原样留下，不重要的直接删，中间态就保留调用并截断结果。</p>
+<p>它真正有意思的地方在于，它没有沿用“让大模型总结历史”的惯性，而是把上下文压缩拆成两个判断题：</p>
+<pre><code>keepCall：这个工具调用本身还重要吗？
+keepResult：这个工具结果全文还需要保留吗？</code></pre>
+<p>这两个概率组合起来，就能得到三种动作：完整保留、只保留调用并截断结果、调用和结果一起删除。</p>
+<p><code>fast-jev-compaction</code> 是一个 Claude Code 插件，也可以作为 npm 库使用。它解决的问题很窄：当会话需要 compact 时，不再把旧历史交给大模型总结，而是让 Jev 对历史里的工具调用逐个打分，判断哪些应该原样保留，哪些只需要留下调用痕迹，哪些可以整体删除。</p>
+<p>它的核心约束是：<strong>用户文本和助手文本不改写；只处理工具调用和工具结果。</strong></p>
+<p>这个约束很重要。用户文本里通常有原始需求和硬约束，助手文本里有已承诺的计划和正在执行的思路，这两类内容被摘要改写后容易变味。工具结果不同：它们占空间最大，也最容易过期，而且很多内容可以重新读取或重新执行。</p>
+<p>所以 <code>fast-jev-compaction</code> 不是“总结器”，而是“工具历史清理器”。它做的不是把历史改写成一段更短的话，而是在每个工具调用上做一次保留价值判断。</p>
+<p><img alt="图片" src="/assets/img/img-007-b798f02d-e832d44f2dff.png" loading="lazy"></p>
+<p>它的设计可以拆成三层：</p>
+<table><thead><tr><th>层次</th><th>做什么</th><th>为什么重要</th></tr></thead><tbody><tr><td>对象层</td><td>把 tool_use 和 tool_result 配成一组</td><td>避免留下孤立调用或孤立结果</td></tr><tr><td>判断层</td><td>为每组工具历史生成 keepCall / keepResult 两个问题</td><td>把复合压缩任务拆成两个窄判断</td></tr><tr><td>执行层</td><td>根据阈值执行 keep / drop_result / drop_call</td><td>让压缩动作可测试、可回退、可统计</td></tr></tbody></table>
+<p>这个项目很适合用来理解 Jev，因为它把 Jev 的优势落到了一个真实问题上：高频、封闭、可回退、需要概率，但不需要生成。</p>
+<h3 id="四-Demo-实现拆解-从历史消息到压缩决策">四、Demo 实现拆解：从历史消息到压缩决策</h3>
+<p><img alt="图片" src="/assets/img/img-008-7dc25fee-7aba97ef5229.png" loading="lazy"></p>
+<p>它的主流程可以拆成 6 步：</p>
+<ol><li>收集历史里的 <code>tool_use</code> 和 <code>tool_result</code>；</li></ol>
+<ol><li>按 <code>tool_use_id</code> 配对；</li></ol>
+<ol><li>标记 pinned：首条消息、最近 N 条消息固定保留；</li></ol>
+<ol><li>构造给 Jev 看的 <code>state</code>；</li></ol>
+<ol><li>对每个非 pinned 工具调用问两个 <code>Noul</code> 问题；</li></ol>
+<ol><li>根据 <code>keepCall</code> / <code>keepResult</code> 重建消息列表。</li></ol>
+<p>我们在 Demo 里保留了这个主流程。</p>
+<p>📍 来源：src/compact.js 第 28-49 行</p>
+<pre><code>export async function compact(messages, asker, options = {}) {
+&nbsp; const config = resolveOptions(options);
+&nbsp; const startedAt = Date.now();
+&nbsp; const calls = collectToolCalls(messages, config.preserveRecentMessages);
+&nbsp; const candidates = calls.filter(call =&gt; !call.pinned);
+&nbsp; const charsBefore = messages.reduce((sum, message) =&gt; sum + messageChars(message), 0);
+&nbsp; const answers = new Map();
+&nbsp; let fitted = { state: null, tokens: 0, stage: 'skipped' };
+&nbsp; let requests = 0;
+
+&nbsp; if (candidates.length &gt; 0) {
+&nbsp; &nbsp; fitted = fitState(messages, calls, config);
+&nbsp; &nbsp; const batches = batchCalls(candidates, fitted.tokens, config);
+&nbsp; &nbsp; const batchAnswers = await Promise.all(batches.map(batch =&gt; askBatch(asker, fitted.state, batch)));</code></pre>
+<p>这段代码里有几个关键词：</p>
+<ul><li><code>collectToolCalls：先把工具调用和结果配成一组；</code></li><li><code>fitState：把状态压到 Jev 能接受的预算里；</code></li><li><code>batchCalls：问题太多时分批；</code></li><li><code>Promise.all：多个 batch 可以并发问；</code></li><li><code>answers：最后收集概率，进入决策阶段。</code></li></ul>
+<p>这就是 Jev 在 Agent 里的正确姿势：不要让它做全局规划，只让它对一批明确对象做窄判断。</p>
+<h3 id="4-1-工具调用配对-先把-tooluse-和-toolresult-绑定">4.1 工具调用配对：先把&nbsp;tool_use&nbsp;和&nbsp;tool_result&nbsp;绑定</h3>
+<p>上下文里，工具调用和工具结果通常不在同一条消息里。</p>
+<p>assistant 发起：</p>
+<pre><code>{
+&nbsp; "type": "tool_use",
+&nbsp; "id": "toolu_003",
+&nbsp; "name": "execute_command",
+&nbsp; "input": {
+&nbsp; &nbsp; "command": "npm test -- order-export"
+&nbsp; }
+}</code></pre>
+<p>user 返回：</p>
+<pre><code>{
+&nbsp; "type": "tool_result",
+&nbsp; "toolUseId": "toolu_003",
+&nbsp; "isError": true,
+&nbsp; "content": "FAIL order-export.test.ts..."
+}</code></pre>
+<p>如果要压缩，就必须先把两者配起来。否则很容易出现一个危险状态：工具调用被删了，但工具结果还在；或者工具结果被删了，但上下文里还残留一个没有返回的工具调用。</p>
+<p>Demo 里的配对逻辑在 <code>src/state.js</code>：</p>
+<p>📍 来源：src/state.js 第 80-123 行</p>
+<pre><code>export function collectToolCalls(messages, preserveRecentMessages = 6) {
+&nbsp; const calls = [];
+&nbsp; const byToolUseId = new Map();
+&nbsp; const total = messages.length;
+&nbsp; const isPinned = index =&gt; index === 0 || index &gt;= total - preserveRecentMessages;
+
+&nbsp; messages.forEach((message, index) =&gt; {
+&nbsp; &nbsp; const content = Array.isArray(message.content) ? message.content : [];
+
+&nbsp; &nbsp; content.forEach(item =&gt; {
+&nbsp; &nbsp; &nbsp; if (item.type === 'tool_use') {
+&nbsp; &nbsp; &nbsp; &nbsp; const call = {
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; id: `t${calls.length + 1}`,
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; toolUseId: item.id,</code></pre>
+<p>这一步做完后，每个工具调用会变成一个统一对象：</p>
+<table><thead><tr><th>字段</th><th>含义</th></tr></thead><tbody><tr><td>id</td><td>内部短 ID，例如 t1、t2</td></tr><tr><td>toolUseId</td><td>原始工具调用 ID</td></tr><tr><td>tool</td><td>工具名</td></tr><tr><td>input</td><td>工具输入</td></tr><tr><td>callIndex</td><td>调用所在消息位置</td></tr><tr><td>resultIndex</td><td>结果所在消息位置</td></tr><tr><td>resultChars</td><td>结果字符数</td></tr><tr><td>isError</td><td>是否失败</td></tr><tr><td>pinned</td><td>是否固定保留</td></tr></tbody></table>
+<p><code>pinned</code> 是一个很实用的工程保护。首条消息和最近 N 条消息不参与删除，避免刚发生的上下文被过早裁掉。</p>
+<h3 id="4-2-state-构造-只给-Jev-判断所需信息">4.2 state 构造：只给 Jev 判断所需信息</h3>
+<p>这是 <code>fast-jev-compaction</code> 里最值得学习的设计。</p>
+<p>它不会把完整工具结果发给 Jev。它只把工具结果变成一个短说明：</p>
+<pre><code>ok, 4213 chars (omitted)
+error, 830 chars (omitted)</code></pre>
+<p>Demo 也是这么做的。</p>
+<p>📍 来源：src/state.js 第 146-183 行</p>
+<pre><code>export function historyEntries(messages, calls, inputChars) {
+&nbsp; const callsByMessage = new Map();
+
+&nbsp; calls.forEach(call =&gt; {
+&nbsp; &nbsp; if (!callsByMessage.has(call.callIndex)) {
+&nbsp; &nbsp; &nbsp; callsByMessage.set(call.callIndex, []);
+&nbsp; &nbsp; }
+
+&nbsp; &nbsp; callsByMessage.get(call.callIndex).push(call);
+&nbsp; });
+
+&nbsp; return messages
+&nbsp; &nbsp; .map((message, index) =&gt; {
+&nbsp; &nbsp; &nbsp; const content = Array.isArray(message.content) ? message.content : [];
+&nbsp; &nbsp; &nbsp; const text = content</code></pre>
+<p>后面每个工具调用会被整理成：</p>
+<pre><code>{
+&nbsp; id: call.id,
+&nbsp; tool: call.tool,
+&nbsp; input: truncate(safeJson(call.input), inputChars),
+&nbsp; result: call.resultNote,
+}</code></pre>
+<p>这就把“原始历史”变成了“判断用状态”。</p>
+<table><thead><tr><th>原始内容</th><th>进入 state 后</th></tr></thead><tbody><tr><td>完整文件内容</td><td>不进入，只保留工具名和输入</td></tr><tr><td>完整测试日志</td><td>不进入，只保留 error, N chars</td></tr><tr><td>工具输入参数</td><td>截断后保留</td></tr><tr><td>用户文本</td><td>保留，但长文本可能 abridge</td></tr><tr><td>最近消息</td><td>优先保留</td></tr></tbody></table>
+<p>这一步很关键。Jev 不是来重新理解所有上下文的，它只是判断某个工具结果还有没有保留价值。</p>
+<p>压缩器不需要读完整历史，它只需要知道哪些历史值得继续被读到。</p>
+<h3 id="4-3-fitState-预算不够时逐级降级">4.3 fitState：预算不够时逐级降级</h3>
+<p>如果 state 还是太大怎么办？</p>
+<p>粗暴做法是删消息。<code>fast-jev-compaction</code> 没有这么做，它先做降级。</p>
+<p>Demo 的 <code>fitState</code> 也保留了这个顺序：</p>
+<p>📍 来源：src/state.js 第 192-241 行</p>
+<pre><code>export function fitState(messages, calls, options = {}) {
+&nbsp; const maxStateTokens = resolveNumber(options.maxStateTokens, 25000, 1);
+&nbsp; const preserveRecentMessages = resolveNumber(options.preserveRecentMessages, 6);
+&nbsp; const goal = options.goal || goalFromMessages(messages);
+&nbsp; const isPinnedIndex = index =&gt; index === 0 || index &gt;= messages.length - preserveRecentMessages;
+&nbsp; const stateOf = entries =&gt; ({
+&nbsp; &nbsp; context: STATE_CONTEXT,
+&nbsp; &nbsp; goal,
+&nbsp; &nbsp; history: entries,
+&nbsp; });</code></pre>
+<p>核心降级链路是：</p>
+<p><img alt="图片" src="/assets/img/img-009-78d87cfb-014dae6cea89.png" loading="lazy"></p>
+<table><thead><tr><th>阶段</th><th>做什么</th><th>损失程度</th></tr></thead><tbody><tr><td>full</td><td>工具输入最多 1000 字符</td><td>低</td></tr><tr><td>inputs&lt;=200</td><td>工具输入降到 200 字符</td><td>低</td></tr><tr><td>inputs&lt;=60</td><td>工具输入降到 60 字符</td><td>中</td></tr><tr><td>texts abridged</td><td>长文本保留头尾</td><td>中</td></tr><tr><td>old messages collapsed</td><td>旧文本折成省略说明</td><td>高</td></tr><tr><td>old calls compacted</td><td>旧工具调用压成单行</td><td>高</td></tr><tr><td>old messages left out</td><td>删除旧的纯文本消息</td><td>很高</td></tr><tr><td>old calls merged</td><td>合并连续旧工具调用</td><td>很高</td></tr></tbody></table>
+<p>这套顺序很有讲究：先削弱细节，再删除内容；先处理旧消息，再处理最近消息；先保护任务连续性，再追求压缩率。</p>
+<p>在我们的测试里，小 transcript 可以停在 <code>full</code>，而当 <code>maxStateTokens</code> 压到 <code>600</code> 时，会进入降级阶段并成功 fit。</p>
+<p>这类统计字段很重要，因为它让压缩过程可观察：</p>
+<pre><code>stateTokens: 669
+stateStage: full
+requests: 1</code></pre>
+<p>如果线上发现某类会话经常落到 <code>old messages left out</code>，说明不是 Jev 判断问题，而是 state 预算本身已经太紧，需要调整策略。</p>
+<h3 id="4-4-两个-Noul-拆出三种压缩动作">4.4 两个 Noul：拆出三种压缩动作</h3>
+<p>Jev 的一个核心使用原则是：一个问题只做一个判断。</p>
+<p>不要问：</p>
+<pre><code>这个工具调用和工具结果是否还重要？如果重要请决定是否截断。</code></pre>
+<p>这个问题混了多个判断。</p>
+<p>更好的做法是拆成两个 <code>Noul</code>：</p>
+<h3 id="这个工具调用本身是否还重要">这个工具调用本身是否还重要？</h3>
+<h3 id="这个工具结果全文是否还需要保留">这个工具结果全文是否还需要保留？</h3>
+<p>Demo 里的问题构造是这样：</p>
+<p>📍 来源：src/jev.js 第 100-113 行</p>
+<pre><code>export function questionsFor(call) {
+&nbsp; const summary = `${call.tool} input=${truncate(safeJson(call.input), 200)} result=${call.resultNote}`;
+
+&nbsp; return {
+&nbsp; &nbsp; [`call_${call.id}`]: {
+&nbsp; &nbsp; &nbsp; type: 'noul',
+&nbsp; &nbsp; &nbsp; instructions: `Does knowing that this tool call was made, with its inputs, still matter for the rest of the task?\nTool call: ${summary}`,
+&nbsp; &nbsp; },
+&nbsp; &nbsp; [`result_${call.id}`]: {</code></pre>
+<p>两个概率进入决策树：</p>
+<p><img alt="图片" src="/assets/img/img-010-3fa0938a-0da677d32a07.png" loading="lazy"></p>
+<p>📍 来源：src/compact.js 第 131-149 行</p>
+<pre><code>export function decideCall(call, answer, options) {
+&nbsp; const threshold = options.keepThreshold ?? DEFAULT_OPTIONS.keepThreshold;
+&nbsp; const keepCall = answer?.keepCall ?? 0;
+&nbsp; const keepResult = answer?.keepResult ?? 0;
+
+&nbsp; if (call.pinned) {
+&nbsp; &nbsp; return { id: call.id, tool: call.tool, action: 'keep', reason: 'pinned', keepCall: 1, keepResult: 1 };
+&nbsp; }
+
+&nbsp; if (keepResult &gt;= threshold) {
+&nbsp; &nbsp; return { id: call.id, tool: call.tool, action: 'keep', reason: 'kept', keepCall, keepResult };</code></pre>
+<p>最终只有三种动作：</p>
+<table><thead><tr><th>动作</th><th>条件</th><th>处理方式</th></tr></thead><tbody><tr><td>keep</td><td>keepResult &gt;= threshold</td><td>调用和结果都完整保留</td></tr><tr><td>drop_result</td><td>keepResult &lt; threshold 且 keepCall &gt;= threshold</td><td>保留调用，截断结果</td></tr><tr><td>drop_call</td><td>两者都低</td><td>调用和结果一起删除</td></tr></tbody></table>
+<p>这个三分法很适合上下文压缩。它不像 summary 那样改写事实，而是在“留多少”上做选择。</p>
+<h3 id="4-5-分批请求与失败回退">4.5 分批请求与失败回退</h3>
+<p>当工具调用很多时，一次 Jev 请求不一定放得下所有问题。<code>fast-jev-compaction</code> 的策略是每个请求都带相同 state，然后把工具调用问题拆批。</p>
+<p>Demo 里的 <code>batchCalls</code> 逻辑如下：</p>
+<p>📍 来源：src/compact.js 第 86-114 行</p>
+<pre><code>export function batchCalls(calls, stateTokens, options) {
+&nbsp; const budget = options.maxRequestTokens - stateTokens - REQUEST_OVERHEAD_TOKENS;
+&nbsp; const batches = [];
+&nbsp; let current = [];
+&nbsp; let currentTokens = 0;
+
+&nbsp; calls.forEach(call =&gt; {
+&nbsp; &nbsp; const cost = estimateTokens(JSON.stringify(questionsFor(call)));
+
+&nbsp; &nbsp; if (cost &gt; budget) {
+&nbsp; &nbsp; &nbsp; throw new Error('state leaves no room for questions');</code></pre>
+<p>这里可以看到一个典型取舍：每批都重复发送完整 state，成本会上升，但实现简单，且每个判断都在同一上下文下完成。</p>
+<p>真实项目里还要处理失败回退：</p>
+<table><thead><tr><th>失败情况</th><th>建议处理</th></tr></thead><tbody><tr><td>Jev 请求失败</td><td>回退到内置 summary 或直接不压缩</td></tr><tr><td>返回格式异常</td><td>丢弃本轮压缩结果</td></tr><tr><td>压缩收益不足</td><td>保留原 transcript</td></tr><tr><td>state 无法 fit</td><td>调大预算或切换传统压缩</td></tr><tr><td>低置信度</td><td>保守保留，不要激进删除</td></tr></tbody></table>
+<p>Demo 里做了一个轻量选择：有 <code>TYPESAFE_API_KEY</code> 时走真实 Jev；没有 key 时走本地启发式 mock，方便离线演示。</p>
+<p>📍 来源：src/compact.js 第 72-84 行</p>
+<pre><code>export async function compactMessages(messages, options = {}) {
+&nbsp; const apiKey = options.apiKey ?? process.env.TYPESAFE_API_KEY;
+&nbsp; const asker = apiKey
+&nbsp; &nbsp; ? createHttpAsker({
+&nbsp; &nbsp; &nbsp; apiKey,
+&nbsp; &nbsp; &nbsp; model: options.model,
+&nbsp; &nbsp; &nbsp; baseUrl: options.baseUrl,
+&nbsp; &nbsp; &nbsp; fetchImpl: options.fetchImpl,
+&nbsp; &nbsp; })
+&nbsp; &nbsp; : createHeuristicAsker();</code></pre>
+<p>这也是我建议大家试 Jev 时采用的方式：先把接口抽象出来，真实模型只是一个 <code>asker</code>。这样后面想换官方 Jev、本地复现模型、普通 LLM 适配器，都不需要改主流程。</p>
+<p>模型可以替换，决策协议要稳定。</p>
+<h3 id="五-Demo-跑出来了什么">五、Demo 跑出来了什么</h3>
+<p>Demo 的样本是一个修复订单导出超时的会话。</p>
+<p>📍 来源：src/sampleTranscript.js 第 1-141 行</p>
+<p>里面包含四个工具调用：</p>
+<table><thead><tr><th>ID</th><th>工具</th><th>结果</th><th>当前任务相关性</th></tr></thead><tbody><tr><td>toolu_001</td><td>list_dir</td><td>长目录树</td><td>调用有用，全文无用</td></tr><tr><td>toolu_002</td><td>read_file</td><td>orderExport.ts，包含 getAuthToken</td><td>有用</td></tr><tr><td>toolu_003</td><td>execute_command</td><td>测试失败，包含超时和 authorization header</td><td>高价值</td></tr><tr><td>toolu_004</td><td>read_file</td><td>无关 legacy 文件</td><td>无关</td></tr></tbody></table>
+<p>运行命令：</p>
+<pre><code>cd jev-compaction-demo
+npm test
+npm start</code></pre>
+<p>测试结果：</p>
+<pre><code>tests 11
+pass 11
+fail 0</code></pre>
+<p>演示输出里，四个工具调用被分成三类：</p>
+<pre><code>id &nbsp;tool &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; action &nbsp; &nbsp; &nbsp; &nbsp;keepCall &nbsp;keepResult
+-- &nbsp;--------------- &nbsp;------------ &nbsp;-------- &nbsp;----------
+t1 &nbsp;list_dir &nbsp; &nbsp; &nbsp; &nbsp; drop_result &nbsp; 0.54 &nbsp; &nbsp; &nbsp;0.00
+t2 &nbsp;read_file &nbsp; &nbsp; &nbsp; &nbsp;keep &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;0.59 &nbsp; &nbsp; &nbsp;0.69
+t3 &nbsp;execute_command &nbsp;keep &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;0.75 &nbsp; &nbsp; &nbsp;1.00
+t4 &nbsp;read_file &nbsp; &nbsp; &nbsp; &nbsp;drop_call &nbsp; &nbsp; 0.47 &nbsp; &nbsp; &nbsp;0.00</code></pre>
+<p>压缩前后对比：</p>
+<table><thead><tr><th>指标</th><th>压缩前</th><th>压缩后</th><th>变化</th></tr></thead><tbody><tr><td>字符数</td><td>10029</td><td>852</td><td>减少 9177</td></tr><tr><td>压缩率</td><td>-</td><td>0.915</td><td>上下文减少 91.5%</td></tr><tr><td>工具调用数</td><td>4</td><td>3 可见</td><td>删除 1 个无关调用</td></tr><tr><td>完整保留</td><td>-</td><td>2</td><td>关键文件和失败日志保留</td></tr><tr><td>截断结果</td><td>-</td><td>1</td><td>目录树只保留头部</td></tr></tbody></table>
+<p>这个结果符合预期：</p>
+<ul><li><code>list_dir</code></li></ul>
+<p>的完整目录树太长，且可以重跑，所以只保留调用和截断结果；</p>
+<ul><li><code>orderExport.ts</code></li></ul>
+<p>里有 <code>getAuthToken</code>，和用户“不要破坏鉴权”的约束相关，所以保留；</p>
+<ul><li>测试失败日志包含超时和 <code>authorization header</code>，所以保留；</li></ul>
+<ul><li><code>legacy/reportPrinter.ts</code></li></ul>
+<p>和当前任务无关，删除。</p>
+<p>这个 Demo 不证明 Jev 比大模型聪明，但它证明了一个工程模式：</p>
+<p><strong>上下文压缩可以从“总结旧历史”改成“判断保留价值”。</strong></p>
+<h3 id="六-怎么选型-Jev-Structured-Output-和传统分类器">六、怎么选型：Jev、Structured Output 和传统分类器</h3>
+<p>很多开发者第一反应是：现在 OpenAI / Claude 都支持 structured output，我为什么不用 JSON schema？</p>
+<p>我的判断是，不要把它们看成互斥关系。它们适合不同位置。</p>
+<table><thead><tr><th>方案</th><th>优点</th><th>缺点</th><th>适合位置</th></tr></thead><tbody><tr><td>LLM + JSON Schema</td><td>表达能力强，能解释复杂理由</td><td>仍然逐 token 生成，成本和延迟高</td><td>低频复杂判断</td></tr><tr><td>Tool Calling</td><td>能和工具系统集成</td><td>决策仍依赖生成式模型</td><td>Agent 主流程动作</td></tr><tr><td>传统分类器</td><td>便宜、可本地部署</td><td>标签变化不灵活，语义泛化弱</td><td>稳定标签、大量数据</td></tr><tr><td>Jev</td><td>输出封闭，概率可用，适合高频</td><td>不能生成，复杂推理弱</td><td>高频局部判断</td></tr></tbody></table>
+<p>如果你的任务每小时只调用几十次，或者需要模型解释原因，通用大模型就够了。</p>
+<p>如果你的任务每天调用几十万次，并且输出空间固定，Jev 这类模型才开始有明显意义。</p>
+<p>可以用一个简单标准判断：</p>
+<table><thead><tr><th>问题</th><th>如果答案是“是”</th></tr></thead><tbody><tr><td>输出选项能提前枚举吗？</td><td>适合 Jev</td></tr><tr><td>是否需要自然语言解释？</td><td>更适合 LLM</td></tr><tr><td>是否高频调用？</td><td>适合 Jev</td></tr><tr><td>错误是否可兜底？</td><td>适合 Jev</td></tr><tr><td>任务是否长期稳定且有大量标注？</td><td>可以考虑传统分类器</td></tr><tr><td>是否需要跨文件、多步推理？</td><td>不适合 Jev 单独承担</td></tr></tbody></table>
+<p>Jev 的宣传里有两个点容易被误读。</p>
+<p>第一个是“不会幻觉”。</p>
+<p>更准确的说法是：它不会输出 schema 之外的内容。比如你只给它 <code>keep</code>、<code>drop_result</code>、<code>drop_call</code> 三个动作，它不会编一个 <code>maybe_keep</code> 出来。</p>
+<p>但它仍然可能选错。</p>
+<p>这叫类型安全，不叫语义正确。</p>
+<p>第二个是“概率可信”。</p>
+<p>概率校准是 Jev 的核心卖点。它希望做到：模型说 <code>0.8</code> 的判断，长期看真的有接近 80% 是对的。这个方向很重要，但目前公开资料里，RLCD 的训练细节和第三方校准数据还不充分。</p>
+<p>所以在工程里不能直接把 <code>0.9</code> 当成上线规则。</p>
+<p>正确姿势是：</p>
+<ol><li>先 shadow mode 跑一段时间；</li></ol>
+<ol><li>用自己的业务样本统计不同概率段的真实正确率；</li></ol>
+<ol><li>再定自动执行阈值；</li></ol>
+<ol><li>对高风险场景保守处理。</li></ol>
+<table><thead><tr><th>等级</th><th>动作类型</th><th>建议策略</th></tr></thead><tbody><tr><td>L1 只读</td><td>搜索、读取、分类、重排</td><td>可以自动执行</td></tr><tr><td>L2 可逆</td><td>截断上下文、创建临时记录</td><td>低置信度保守保留</td></tr><tr><td>L3 不可逆</td><td>删除数据、扣款、关闭权限</td><td>不让 Jev 单独决定</td></tr></tbody></table>
+<p>概率能帮代码分流，但不能替业务背锅。</p>
+<h3 id="七-从项目-Demo-到工程模式">七、从项目 Demo 到工程模式</h3>
+<p>如果只看宣传，很容易把 Jev 理解成一个“概念模型”。但 GitHub 上的社区项目说明，大家真正拿它做的是 Agent 内部组件。</p>
+<table><thead><tr><th>方向</th><th>代表项目</th><th>核心思路</th></tr></thead><tbody><tr><td>浏览器自动化</td><td>browser-use/jev-ultrafast</td><td>页面元素编号后，Jev 选择下一步操作和目标元素</td></tr><tr><td>Agent 框架</td><td>vercel/eve</td><td>在 Agent 框架里使用 Jev 做评估和路由</td></tr><tr><td>上下文剪枝</td><td>fast-jev-compaction</td><td>判断工具调用和结果是否还需要留在 context 中</td></tr><tr><td>代码审查</td><td>jev-review</td><td>把代码 review 拆成一组是非判断和风险评分</td></tr><tr><td>本地复现</td><td>SemIf、kev、laya</td><td>用开源小模型复刻 Jev-like 接口</td></tr><tr><td>数据库扩展</td><td>pg-jev</td><td>在 SQL 里写语义判断条件</td></tr><tr><td>游戏仿真</td><td>Doom、Mario、Snake</td><td>每回合或每 tick 选择动作</td></tr></tbody></table>
+<p>游戏 Demo 很容易传播，但对开发者来说，<code>fast-jev-compaction</code> 更有参考价值。</p>
+<p>原因很简单：上下文剪枝是每个 Agent 都会遇到的问题，而且它能清楚展示 Jev 的工程定位。</p>
+<p>它没有让 Jev 写代码，也没有让 Jev 接管 Agent。它只让 Jev 做一件小事：判断这段工具历史还要不要留。</p>
+<p>这也是这篇文章真正想强调的东西：<strong>Jev 的价值不在于取代大模型，而在于把高频、封闭、可回退的判断从生成链路里拆出来。</strong></p>
+<p>拆出来以后，系统会得到三个变化：</p>
+<table><thead><tr><th>变化</th><th>具体含义</th></tr></thead><tbody><tr><td>效率变化</td><td>不再为每个小判断启动一次完整生成链路</td></tr><tr><td>能力变化</td><td>路由、筛选、评分、门禁可以沉淀成统一接口</td></tr><tr><td>模式变化</td><td>Agent 从“全靠大模型思考”变成“生成、判断、执行分层协作”</td></tr></tbody></table>
+<p>生成负责表达，判断负责分流，代码负责执行。</p>
+<p>这个分工一旦成立，Jev 就不只是一个新模型，而是一种新的 Agent 组件设计方式。</p>
+<h3 id="八-结语">八、结语</h3>
+<p><img alt="图片" src="/assets/img/img-011-ad10af27-365eb78ab135.png" loading="lazy"></p>
+<p>Jev 不神秘。它的很多技术零件以前就有：分类、约束输出、logits 打分、概率校准、判别式路线。</p>
+<p>但它把这些东西组合成了一个清晰的开发者接口。这个接口真正有价值的地方，是提醒我们重新拆分 Agent：哪些地方需要生成，哪些地方只是判断，哪些地方应该交给确定性代码。</p>
+<p><code>fast-jev-compaction</code> 是一个很好的切口。它没有试图让 Jev 变成另一个全能模型，而是把它放在一个很窄、很真实的位置上：判断工具历史还要不要留。</p>
+<p>这也是我认为 Jev 最值得关注的原因。</p>
+<p>把生成留给需要表达的地方，把判断交给可控的接口，把执行还给确定性代码。这套模式不只适用于上下文压缩，也适用于所有高频、封闭、可回退的 Agent 内部决策。</p>
+<p>今晚19:00直播Jev实测不见不散！</p>
+<p>一分钟视频速递！</p>
+<p><img alt="图片" src="/assets/img/img-012-4966ce0d-4f74303f8f98.gif" loading="lazy"></p>
+<p>归属：[[02-输入/按主题/AI与效率/_index|AI与效率]]</p>
+<p>归属：[[02-输入/按主题/AI与效率/_index|AI与效率]]</p>d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","article",null,{"className":"section doc-page","children":[["$","$Lf",null,{"className":"back-link","href":"/ext/","children":"← 返回外部沉淀"}],["$","h1",null,{"children":"一万字Jev 工程实践长文：把 Agent 的“判断题”从大模型里拆出来"}],["$","div",null,{"className":"doc-meta","dangerouslySetInnerHTML":{"__html":"2026-09-21 · <span class=\"badge\">微信公众号</span> · <a class=\"src-link\" href=\"https://mp.weixin.qq.com/s/D1La4jMoVZ5Ip_RrVY1kPw\" target=\"_blank\" rel=\"noopener\">原文来源 ↗</a> · <span class=\"m-src\">AI与效率/20260921-一万字Jev工程实践长文把Agent的判断题从大模型里拆出来.md</span>"}}],["$","div",null,{"className":"source-row","children":["$","a",null,{"href":"https://mp.weixin.qq.com/s/D1La4jMoVZ5Ip_RrVY1kPw","target":"_blank","rel":"noopener noreferrer","children":"打开原文 ↗"}]}],["$","div",null,{"className":"doc-layout","children":[["$","div",null,{"className":"doc-body","dangerouslySetInnerHTML":{"__html":"$10"}}],"$L11"]}]]}],["$L12"],"$L13"]}],"p":"$@14","v":null,"s":"$7"}}]]
+b:[["children",{"s":{"n":"slug","t":"d","k":"e272","s":[]},"h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@c","v":"$a","s":"$7"},"c":"$Qd"}]]
+8:[["children",{"s":"ext","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@9","v":"$a","s":"$7"},"c":"$Qb"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0n0p-5f2u1w9o.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/2drkx-1gtb5l1.js","async":true}]],["$","html",null,{"lang":"zh-CN","suppressHydrationWarning":true,"children":["$","body",null,{"children":["$","$L3",null,{"children":["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]}]}]]}],"p":"$@6","v":null,"s":"$7"},"c":"$Q8"},"h":{"r":["$","$1","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"一万字Jev 工程实践长文：把 Agent 的“判断题”从大模型里拆出来"}],["$","meta","1",{"name":"description","content":"技术、AI 与业务安全风控的个人知识系统"}],["$","link","2",{"rel":"icon","href":"/icon.svg?icon.0o8jd48gl9avy.svg","sizes":"any","type":"image/svg+xml"}],["$","$L1a","3",{}]]}]}],null]}],null]}],"p":"$@1b","v":null,"s":"$7"}},"u":"$@1c","b":"7vTCdB382AWHHgLQTW9TK"}
+1d:I[17906,["$2","$e"],"DocToc"]
+1e:I[97367,["$2"],"OutletBoundary"]
+11:["$","$L1d",null,{"entries":[{"text":"摘要速览","href":"#摘要速览","level":2},{"text":"核心内容","href":"#核心内容","level":2},{"text":"可执行启发","href":"#可执行启发","level":2},{"text":"我的想法","href":"#我的想法","level":2},{"text":"原文沉淀","href":"#原文沉淀","level":2},{"text":"目录","href":"#目录","level":3},{"text":"一、Jev 是什么：把生成问题改成判断问题","href":"#一-Jev-是什么-把生成问题改成判断问题","level":3},{"text":"二、为什么 Agent 需要一个快判断层","href":"#二-为什么-Agent-需要一个快判断层","level":3},{"text":"第一层：生成成本和判断需求不匹配","href":"#第一层-生成成本和判断需求不匹配","level":3},{"text":"第二层：摘要会破坏可复核性","href":"#第二层-摘要会破坏可复核性","level":3},{"text":"第三层：置信度没有进入代码分支","href":"#第三层-置信度没有进入代码分支","level":3},{"text":"三、fast-jev-compaction：不做摘要，只做保留决策","href":"#三-fast-jev-compaction-不做摘要-只做保留决策","level":3},{"text":"四、Demo 实现拆解：从历史消息到压缩决策","href":"#四-Demo-实现拆解-从历史消息到压缩决策","level":3},{"text":"4.1 工具调用配对：先把 tooluse 和 toolresult 绑定","href":"#4-1-工具调用配对-先把-tooluse-和-toolresult-绑定","level":3},{"text":"4.2 state 构造：只给 Jev 判断所需信息","href":"#4-2-state-构造-只给-Jev-判断所需信息","level":3},{"text":"4.3 fitState：预算不够时逐级降级","href":"#4-3-fitState-预算不够时逐级降级","level":3},{"text":"4.4 两个 Noul：拆出三种压缩动作","href":"#4-4-两个-Noul-拆出三种压缩动作","level":3},{"text":"这个工具调用本身是否还重要？","href":"#这个工具调用本身是否还重要","level":3},{"text":"这个工具结果全文是否还需要保留？","href":"#这个工具结果全文是否还需要保留","level":3},{"text":"4.5 分批请求与失败回退","href":"#4-5-分批请求与失败回退","level":3},{"text":"五、Demo 跑出来了什么","href":"#五-Demo-跑出来了什么","level":3},{"text":"六、怎么选型：Jev、Structured Output 和传统分类器","href":"#六-怎么选型-Jev-Structured-Output-和传统分类器","level":3},{"text":"七、从项目 Demo 到工程模式","href":"#七-从项目-Demo-到工程模式","level":3},{"text":"八、结语","href":"#八-结语","level":3}]}]
+12:["$","script","script-0",{"src":"/_next/static/chunks/0f4oqamsd9j6d.js","async":true}]
+13:["$","$L1e",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@1f"}]}]
+7:300
+1f:null
+1c:true
+7:C
+c:"$undefined"
+9:"$undefined"
+6:"$undefined"
+1b:"$undefined"
+14:"$undefined"

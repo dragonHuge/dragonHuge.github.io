@@ -1,0 +1,144 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/2drkx-1gtb5l1.js"
+3:I[22894,["$2"],"SiteShell"]
+4:I[39756,["$2"],"default"]
+5:I[37457,["$2"],"default"]
+e:"/_next/static/chunks/0f4oqamsd9j6d.js"
+f:I[22016,["$2","$e"],""]
+15:"ViewportBoundary"
+16:I[97367,["$2"],"$15"]
+17:"MetadataBoundary"
+18:I[97367,["$2"],"$17"]
+19:"$Sreact.suspense"
+1a:I[27201,["$2"],"IconMark"]
+:HL["/_next/static/chunks/0n0p-5f2u1w9o.css","style"]
+7:X
+a:X
+a:C
+10:T48d4,<blockquote><p>来源：微信公众号 归档日期：2026-11-06 抓取状态：成功 原文字符：7085｜配图：4 张</p></blockquote>
+<h2 id="摘要速览">摘要速览</h2>
+<ul><li>架构师（JiaGouX）解读 Addy Osmani 长文「Agent 干活之后，人怎样保持思考」：模型越好、明显错误越少，人停下来追问的次数也越少（上一条认真读、下一条略读、再下一条只扫结构），直到需求变了才发现心里没底；实现交给 Agent 后交付更快，但人未必再经历「原来我想错了」的几次排错与取舍——代码完成了，判断所需的经验未必一起留下来。</li></ul>
+<h2 id="核心内容">核心内容</h2>
+<p>（待补充）</p>
+<h2 id="可执行启发">可执行启发</h2>
+<p>（待补充）</p>
+<h2 id="我的想法">我的想法</h2>
+<p>（待补充）</p>
+<hr>
+<h2 id="原文沉淀">原文沉淀</h2>
+<h3 id="目录">目录</h3>
+<ul><li><a href="#几行代码一项约定">几行代码，一项约定</a></li><li><a href="#先预测再核对">先预测，再核对</a></li><li><a href="#新人怎么练判断">新人怎么练判断</a></li><li><a href="#把取舍留下来">把取舍留下来</a></li><li><a href="#参考资料">参考资料</a></li><li><a href="#相关阅读">相关阅读：</a></li></ul>
+<p>架构师（JiaGouX）</p>
+<p>我们都是架构师！ 架构未来，你来不来？</p>
+<p>Addy Osmani 写了一篇长文，讨论 Agent 干活之后，人怎样保持思考。</p>
+<p>评论区里，有人请 Bot 翻译，有人让它总结，还有人希望它参考文章，优化自己的工作流。还有读者开了个玩笑：</p>
+<blockquote><p>Claude，把这里说的都落实一下，这样我就不用做了。</p></blockquote>
+<p>这句玩笑挺贴切。写代码、跑测试、读源码，Agent 都能帮忙。连怎样学习、怎样检查，也可以继续问它。</p>
+<p>Addy 提到一个变化：模型越好，明显的错误越少，我们停下来追问的次数也在减少。上一条认真读，下一条略读，再下一条只扫一眼结构。每一步都很自然。</p>
+<p>直到下一次需求变了，才发现代码虽然看过，测试也通过了，真要继续改，心里还是没底。</p>
+<p>以前做一个功能，除了得到代码，人还可能在实现中学到一些东西。需求没想清楚，写到一半才发现；以为异常会让数据回滚，排错时发现不是；两个方案都能跑，讨论之后才知道为什么选其中一个。</p>
+<p>把实现交给 Agent，这些麻烦可能一起被解决了。交付更快，人却未必经历了那几次“原来我想错了”。<strong>代码完成了，判断所需的经验未必一起留下来。</strong></p>
+<p>我觉得这比“代码是不是亲手写的”更值得聊。我们希望继续享受 Agent 的效率，也希望下一次条件变化时，仍然知道哪里可以改，哪里一动就会影响别人。这份把握，从哪里来？</p>
+<h3 id="几行代码-一项约定">几行代码，一项约定</h3>
+<p>Addy 举了一个假设：Agent 交回 600 行代码，结构合理、变量名清楚、测试也通过，审查者于是批准了。可其中也许改了事务里的执行顺序，或者翻转了某个边界条件的默认值。</p>
+<p>审查者确实看过，只是注意力停在了自己已经想到的地方。</p>
+<p>把事务顺序这个问题缩小一点。假设系统创建订单后，要发一条消息，通知另一个服务处理。Agent 整理函数时，把发送消息的代码挪了几行。</p>
+<p>如果消息在数据库事务提交前就发出，接收方按消息里的编号查询，可能还查不到订单。换成提交后发送，接收方能依赖“订单已经提交”这个条件，但还有另一种情况：订单保存成功了，消息却没发出去。</p>
+<p><img alt="图 1：提交前后发送消息的两种时序，本文假设示意；横轴仅表示先后、不表示耗时，提交后发送仍需处理发送失败" src="/assets/img/img-001-0fb74cfa-5a05d7526244.png" loading="lazy"></p>
+<p>图 1：提交前后发送消息的两种时序，本文假设示意；横轴仅表示先后、不表示耗时，提交后发送仍需处理发送失败</p>
+<p>正常情况下，两种顺序都可能跑通。出错时，差别才出现。</p>
+<p>几行代码的位置，决定了另一个服务能相信什么，也决定了失败后还剩下什么没做完。审查到这里，才有机会讨论：这次能不能挪，挪完以后谁来处理失败。</p>
+<p>如果需求只说“创建订单后通知下游”，提交前还是提交后发送、发送失败后接口返回什么，可能都没有说清。Agent 得把这些空白补上，代码才能运行。后来我们看到的是一份完整实现，未必会注意到，<strong>它已经替我们作过几次选择。</strong></p>
+<p>我们在《<a href="https://mp.weixin.qq.com/s?__biz=MzAwNjQwNzU2NQ==&amp;mid=2650408781&amp;idx=1&amp;sn=24282544baecf5233f1f0a65f5e40987&amp;scene=21#wechat_redirect" target="_blank" rel="noopener noreferrer">当 AI 完成了大部分代码，架构师何去何从？</a>》里聊过，实现变快以后，系统边界和验证仍要有人负责。到了这次审查里，问题就很具体：订单服务改了，消费消息的服务可能一行没动，受影响的恰恰是它。</p>
+<p>这也是我觉得架构分析有用的地方。模块图能告诉我们有哪些服务，沿着一次请求看下去，才能发现它们实际依赖了哪些条件。</p>
+<p>这次要看哪些代码，也就有了依据。事务调整值得追到提交、发送和接收方；一段提示文案，通常用不着同样的阵仗。关注的范围，可以由两个问题来决定：<strong>有没有改变别人依赖的条件？出错以后，是否容易补救？</strong></p>
+<p>两个问题还答不上来时，可以先请 Agent 沿调用关系找：谁用了这次修改的结果，遇到失败会怎样继续。不必先读完整个仓库，但也不能只因为 diff 很短，就认定影响很小。</p>
+<h3 id="先预测-再核对">先预测，再核对</h3>
+<p>Addy 有个小习惯：稍复杂的任务交出去前，先想一下答案可能是什么。猜错没关系。</p>
+<p>这个做法放在审查里也挺实用。先说出自己的预期，再看代码，比较容易发现哪一段没有想明白。</p>
+<p>继续用刚才的假设。把提交后发送的实现简化成下面三步。这里约定，发送失败会抛出异常，外层会把异常转成接口错误响应：</p>
+<p><img alt="图 2：订单创建三行伪代码与发送失败后的状态批注，本文假设示意、非运行结果" src="/assets/img/img-002-ca528f35-5a17f92746e7.png" loading="lazy"></p>
+<p>图 2：订单创建三行伪代码与发送失败后的状态批注，本文假设示意、非运行结果</p>
+<p>如果原先的判断是“接口报错，订单应该也没创建成功”，顺着这三步看一遍，就会发现问题。</p>
+<p>第一步已经提交了订单。第二步发送失败，第三步不会执行，接口因此报错。前面提交的数据却不会自动回滚。</p>
+<p>于是，原先的判断就需要改成：这次请求虽然报错，订单可能已经存在。如果调用方据此重试，而系统没有处理重复请求，还可能再创建一笔订单。</p>
+<p>这段推演不复杂，却把一句“已优化订单创建逻辑，测试全部通过”里看不出的差别找了出来：<strong>接口返回的结果，和系统已经发生的变化，可能并不一致。</strong></p>
+<p>这时再看测试，问题也会具体一些。</p>
+<p>原帖评论里的 Dave 和 Alex 都提醒，实现和测试可能共用一个错误前提。Dave 建议，至少有一项检查直接来自需求。</p>
+<p>假设系统约定“订单提交后才能发通知”，测试就得能观察到这个先后关系。只是把发送函数换成模拟对象，确认它被调用过一次，检查到的是调用次数，还没有检查调用时订单是否已经提交。</p>
+<p><img alt="图 3：两种执行顺序的发送函数调用次数都为一次，测试逻辑示意、非运行结果；调用次数相同不能判断发送时订单是否已提交" src="/assets/img/img-003-27b5b57e-a632c230d584.png" loading="lazy"></p>
+<p>图 3：两种执行顺序的发送函数调用次数都为一次，测试逻辑示意、非运行结果；调用次数相同不能判断发送时订单是否已提交</p>
+<p>沿着这个例子，可以进一步安排两项检查：</p>
+<ul><li>在测试环境里，让发送调用在消息发出前抛错，同时检查接口响应和数据库记录。它们能帮助核对：接口报错时，订单是否已经存在。</li></ul>
+<ul><li>如果需求约定“同一请求重试不能重复创建订单”，就用同一请求标识再次调用，检查最终是否仍只有一笔订单。<strong>预期来自这条约定</strong>，不能看实现做了什么，就把什么写成预期。</li></ul>
+<p>这两项检查仍没有证明消息一定能送达。它们回答的是“失败后订单还在不在”和“这次重试会不会重复创建”。知道它们没覆盖什么，才知道下一步还要查什么。</p>
+<p>测试仍然可以让 Agent 写。自己需要弄清的是：预期依据哪条规则确定，实际检查的又是什么。换一个 Agent 审查，也值得看它有没有追问这些前提。</p>
+<p>这一段可以请 Agent 帮忙：沿实际代码，从入口走到状态变化和外部调用，把相关文件找出来，再挑一个失败条件核对。这样每次追问都有位置可找，不必从通读整个仓库开始。</p>
+<p>Simon Willison 分享过类似的源码讲解做法。他让 Agent 做完一个 SwiftUI 应用后，新开会话读取源码，按顺序生成讲解，还要求代码片段直接从文件提取，留下命令和输出，方便对照。</p>
+<p>到了这里，对这次修改的理解就有了具体内容：找得到提交位置，说得清发送失败后的状态，知道重试检查证明了什么，还有哪些情况没看。下次需求变化，可以从这些依据继续，而不只记得一句“当时测试过了”。</p>
+<p>人不必独自完成查找、讲解和检查。值得亲自参与的，是先说出一个判断，再看看证据会不会让自己改变主意。只顺着讲解点头，很难发现哪一段只是听起来合理。</p>
+<h3 id="新人怎么练判断">新人怎么练判断</h3>
+<p>讲到这里，还绕不过评论区另一个问题：如果初级开发者从来不先动手写代码，那份判断力怎么培养？</p>
+<p>有经验的人看到一次重试，可能会想到重复扣款；看到一个异步调用，可能会追问取消后谁来清理。这些问题，往往来自以前写过、改过、排查过的东西。</p>
+<p>新人还没有这些经历。把实现全部交出去，再让他来判断结果是否可靠，这份工作其实很难。</p>
+<p>这也给“人负责判断”补了一个前提：<strong>判断需要有机会练出来。</strong>资深工程师可以借用过去的经验，新人还得在眼前的工作里，积累第一批关于“这样改会发生什么”的认识。</p>
+<p>Anthropic 今年 1 月做过一项实验：52 名有 Python 使用经验、此前没用过异步编程库 Trio 的工程师，分组完成编程任务，再脱离 AI 接受测验。AI 组平均得分率为 50%，手写组为 67%，排错题差距最大；完成任务的用时差异未达到统计显著。</p>
+<p>这测的是侧栏编程助手辅助学习陌生库后的短期理解，不能用来断言长期使用 Agent 会怎样。不过，拿到一份能工作的代码，和自己学会处理其中的问题，确实需要分开看。</p>
+<p>所以，留给新人的工作，可以小到一处错误处理，但最好能让他作一次选择、看到一次后果。</p>
+<p>拿前面的订单例子，先让他写下发送失败后对接口和数据的预期，再尝试补出对应测试。结果与预期不同时，沿代码找到原因。卡住了，可以请 Agent 指出相关文件、解释事务行为，随后由他重新说明：哪一步想错了，为什么需要修改判断。</p>
+<p>如果这部分已经看懂，可以再一起选一小段实现，例如输入校验或一项状态转换。把约定说清楚，让他尝试实现，再用正常和失败用例核对。Agent 可以给线索、解释报错，最后再帮助检查遗漏。这样既能借助工具，也有一段需要自己作决定、动手修改的过程。</p>
+<p>我们在《如何用 Claude Code 搭建自己的 AI 学习系统》里，也聊过练习、测验和错误记录。放到日常开发里，一次小修改就可以带来这样的反馈：先想会发生什么，再看哪里猜错了，留下这次改正的原因。</p>
+<p>多敲一遍代码，却没有想过为什么这样写，未必能留下多少东西。反过来，一段不长的错误处理，也可能带出对状态、重试和清理过程的理解。</p>
+<p>带新人的同事也有事情可做：一起选定范围，确认测试预期确实符合需求，再对着结果讨论。否则，人和 Agent 完全可能沿着同一个误解，把实现和测试都做完。几百行 PR 很难逐一讲透，一个能复现的小问题则容易讨论清楚。</p>
+<p>赶交付时，可以多委托。如果还希望新人通过这次工作积累经验，排期里就需要算上那段尝试和排错。代码完成了，人有没有学到东西，还得另外看。</p>
+<h3 id="把取舍留下来">把取舍留下来</h3>
+<p>前面的讨论有个前提：相关依据还找得到。</p>
+<p>代码能告诉我们，消息发送失败以后，系统现在会做什么。业务为什么允许通知延迟，为什么当时接受了某种失败，这些理由却未必写在实现里。</p>
+<p>如果没有记录，Agent 也许能给出一个合理的解释，但那未必是当初作决定的原因。下一次需求变化时，我们就很难分辨：原来的条件变了，还是过去根本漏想了。</p>
+<p>所以，除了代码和测试，值得留下来的还有几句不长的话：<strong>当时想保证什么，为什么选这个做法，哪些问题还没处理。</strong></p>
+<p>沿用订单例子，如果已经核对过发送失败后的接口响应和数据，审查记录就可以写：已核对“发送失败时订单仍然存在”；重复请求是否会再次创建还没有确认；接下来需要对照接口的重试约定。相关实现和测试位置也一起留下。它未必是一份完整设计文档，却能让接手的人知道，哪些是已有依据，哪些还只是猜测。</p>
+<p>业务是否允许通知延迟，是否可以接受偶尔漏通知，则需要另行确认。Agent 可以比较方案、说明代价，但单从当前实现里，推不出团队愿意接受哪一种后果。</p>
+<p>这也是按需恢复理解的条件。复杂系统的细节很难一直记在脑中，Agent 可以帮忙查入口、追调用，把眼前这部分重新讲清楚。低风险、用完即丢的工作，也可以充分委托。需要仔细看的，仍然是那些会改变其他人依赖条件的决定。</p>
+<p>原文谈到，即使模型以后更擅长检查，人仍要对交付结果负责。我觉得，责任要有相应的条件：<strong>有时间看证据，有机会承认自己不懂，也能在后果没想清楚时暂停。</strong>否则，只让人留在最后点一下批准，并没有增加多少判断。</p>
+<p>这段工作要花时间。Addy 提到，如果 Agent 交回的结果已经多到来不及认真处理，再开一个会话也解决不了积压。可以请它协助筛选、补充检查，剩下需要讨论的取舍，还是得留出时间。</p>
+<p>回到开头那句玩笑，翻译、整理、讲解，甚至提问，都可以继续交给 Claude。它能帮我们少翻很多文件，也能让一次猜错更快得到纠正。在需要自己继续维护的地方，除了拿到代码，也可以留下一些把握：这次凭什么接受这个结果，哪些后果已经想清楚，哪些还没有。</p>
+<p>下次再改到这里，能找到相关实现，知道当初为什么这样选，也知道哪种变化需要重新讨论，就不必从那句“测试都过了，应该没问题吧”重新开始。</p>
+<h3 id="参考资料">参考资料</h3>
+<ul><li>Addy Osmani，Critical thinking when agents do the work（https://x.com/addyosmani/status/2117512471930167377）</li></ul>
+<ul><li>原帖评论：Emanuele（@EmanueleUngaro_）、Dave（@Dave_Joe_9377）、Alex Torres（@alextorres_dev）、Mitttt（@404Miten）（https://x.com/addyosmani/status/2117512471930167377）</li></ul>
+<ul><li>Anthropic，How AI assistance impacts the formation of coding skills，2026-01-29（https://www.anthropic.com/research/AI-assistance-coding-skills）</li></ul>
+<ul><li>Judy Hanwen Shen、Alex Tamkin，How AI Impacts Skill Formation，arXiv:2601.20245（https://arxiv.org/abs/2601.20245）</li></ul>
+<ul><li>Simon Willison，Linear walkthroughs（https://simonwillison.net/guides/agentic-engineering-patterns/linear-walkthroughs/）</li></ul>
+<ul><li>Present: A Code Walkthrough（https://github.com/simonw/present/blob/main/walkthrough.md）</li></ul>
+<p>如喜欢本文，请点击右上角，把文章分享到朋友圈</p>
+<p>如有想了解学习的技术点，请留言给若飞安排分享</p>
+<p>因公众号更改推送规则，请点“在看”并加“星标”第一时间获取精彩技术分享</p>
+<p>·END·</p>
+<h3 id="相关阅读">相关阅读：</h3>
+<ul><li>当 AI 完成了大部分代码，架构师何去何从？</li><li>Claude Code 团队是如何做 code review 的</li><li>自产自销：如何让 Agent 自己写自己查？</li><li>如何用 Claude Code 搭建自己的 AI 学习系统</li><li>2026 年 AI Coding 最佳实践综述</li><li>Loop Engineering，应该赞成还是反对？</li></ul>
+<p>版权申明：内容来源网络，仅供学习研究，版权归原创者所有。如有侵权烦请告知，我们会立即删除并表示歉意。谢谢!</p>
+<p>架构师</p>
+<p>我们都是架构师！</p>
+<p><img alt="图片" src="/assets/img/img-004-9fd86813-2a154d8e816e.png" loading="lazy"></p>
+<p>关注架构师(JiaGouX)，添加“星标”</p>
+<p>获取每天技术干货，一起成为牛逼架构师</p>
+<p>技术群请加若飞：1321113940 进架构师群</p>
+<p>投稿、合作、版权等邮箱：<strong>admin@137x.com</strong></p>
+<p>归属：[[02-输入/按主题/AI与效率/_index|AI与效率]]</p>d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","article",null,{"className":"section doc-page","children":[["$","$Lf",null,{"className":"back-link","href":"/ext/","children":"← 返回外部沉淀"}],["$","h1",null,{"children":"AI 写得越来越快，我们还解释得清自己的代码吗？"}],["$","div",null,{"className":"doc-meta","dangerouslySetInnerHTML":{"__html":"2026-11-06 · <span class=\"badge\">微信公众号</span> · <a class=\"src-link\" href=\"https://mp.weixin.qq.com/s/sncGU4QQVsfMTdL73pi1rw\" target=\"_blank\" rel=\"noopener\">原文来源 ↗</a> · <span class=\"m-src\">AI与效率/20261106-AI-写得越来越快我们还解释得清自己的代码吗.md</span>"}}],["$","div",null,{"className":"source-row","children":["$","a",null,{"href":"https://mp.weixin.qq.com/s/sncGU4QQVsfMTdL73pi1rw","target":"_blank","rel":"noopener noreferrer","children":"打开原文 ↗"}]}],["$","div",null,{"className":"doc-layout","children":[["$","div",null,{"className":"doc-body","dangerouslySetInnerHTML":{"__html":"$10"}}],"$L11"]}]]}],["$L12"],"$L13"]}],"p":"$@14","v":null,"s":"$7"}}]]
+b:[["children",{"s":{"n":"slug","t":"d","k":"e116","s":[]},"h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@c","v":"$a","s":"$7"},"c":"$Qd"}]]
+8:[["children",{"s":"ext","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@9","v":"$a","s":"$7"},"c":"$Qb"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0n0p-5f2u1w9o.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/2drkx-1gtb5l1.js","async":true}]],["$","html",null,{"lang":"zh-CN","suppressHydrationWarning":true,"children":["$","body",null,{"children":["$","$L3",null,{"children":["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]}]}]]}],"p":"$@6","v":null,"s":"$7"},"c":"$Q8"},"h":{"r":["$","$1","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"AI 写得越来越快，我们还解释得清自己的代码吗？"}],["$","meta","1",{"name":"description","content":"技术、AI 与业务安全风控的个人知识系统"}],["$","link","2",{"rel":"icon","href":"/icon.svg?icon.0o8jd48gl9avy.svg","sizes":"any","type":"image/svg+xml"}],["$","$L1a","3",{}]]}]}],null]}],null]}],"p":"$@1b","v":null,"s":"$7"}},"u":"$@1c","b":"7vTCdB382AWHHgLQTW9TK"}
+1d:I[17906,["$2","$e"],"DocToc"]
+1e:I[97367,["$2"],"OutletBoundary"]
+11:["$","$L1d",null,{"entries":[{"text":"摘要速览","href":"#摘要速览","level":2},{"text":"核心内容","href":"#核心内容","level":2},{"text":"可执行启发","href":"#可执行启发","level":2},{"text":"我的想法","href":"#我的想法","level":2},{"text":"原文沉淀","href":"#原文沉淀","level":2},{"text":"目录","href":"#目录","level":3},{"text":"几行代码，一项约定","href":"#几行代码-一项约定","level":3},{"text":"先预测，再核对","href":"#先预测-再核对","level":3},{"text":"新人怎么练判断","href":"#新人怎么练判断","level":3},{"text":"把取舍留下来","href":"#把取舍留下来","level":3},{"text":"参考资料","href":"#参考资料","level":3},{"text":"相关阅读：","href":"#相关阅读","level":3}]}]
+12:["$","script","script-0",{"src":"/_next/static/chunks/0f4oqamsd9j6d.js","async":true}]
+13:["$","$L1e",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@1f"}]}]
+7:300
+1f:null
+1c:true
+7:C
+c:"$undefined"
+9:"$undefined"
+6:"$undefined"
+1b:"$undefined"
+14:"$undefined"

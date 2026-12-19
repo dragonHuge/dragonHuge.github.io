@@ -1,0 +1,149 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/2drkx-1gtb5l1.js"
+3:I[22894,["$2"],"SiteShell"]
+4:I[39756,["$2"],"default"]
+5:I[37457,["$2"],"default"]
+e:"/_next/static/chunks/0f4oqamsd9j6d.js"
+f:I[22016,["$2","$e"],""]
+15:"ViewportBoundary"
+16:I[97367,["$2"],"$15"]
+17:"MetadataBoundary"
+18:I[97367,["$2"],"$17"]
+19:"$Sreact.suspense"
+1a:I[27201,["$2"],"IconMark"]
+:HL["/_next/static/chunks/0n0p-5f2u1w9o.css","style"]
+7:X
+a:X
+a:C
+10:T3495,
+<style>
+.fs-callout{display:flex;gap:10px;padding:12px 14px;border-radius:8px;margin:14px 0;border-left:4px solid #c9cdd4}
+.fs-callout-e{font-size:18px;line-height:1.5;flex:none}
+.fs-callout-b{flex:1;min-width:0}
+.fs-callout-b>p:first-child{margin-top:0}
+.fs-callout-b>p:last-child{margin-bottom:0}
+.fs-grid{display:grid;gap:12px;margin:14px 0}
+.fs-col{min-width:0}
+.fs-todo .fs-cb{color:#3370ff;font-weight:700;margin-right:4px}
+.fs-mention{color:#3370ff;background:rgba(51,112,255,.08);border-radius:4px;padding:0 3px}
+.fs-img{margin:14px 0;text-align:center}
+.art-page .fs-img{margin-left:-16px;margin-right:-16px}
+.fs-img img{max-width:100%;height:auto;border-radius:8px;display:block;margin:0 auto}
+.fs-board{position:relative;margin:16px 0;border:1px solid #e2e2da;border-radius:10px;
+  background:#fafafa;height:clamp(320px,52vh,520px);overflow:hidden}
+.art-page .fs-board{margin-left:-16px;margin-right:-16px;border-radius:8px}
+.board-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  color:#8f959e;font-size:12.5px}
+.fs-embed{padding:10px 12px;border:1px dashed #c9cdd4;border-radius:8px;color:#8f959e;font-size:13px;margin:12px 0}
+.md mark{padding:0 2px;border-radius:3px}
+@media(max-width:640px){.fs-grid{grid-template-columns:1fr!important}}
+</style>
+<h1 id="sec-1">接入前必做</h1><ol><li>与风控侧同步业务逻辑需要，共识标签库使用逻辑。</li></ol><ol><li>由风控侧产出标签ID，交付业务使用。</li></ol><ol><li><span style="color:#8f959e">(可选)：共识</span><span style="color:#8f959e"><strong>extra</strong></span><span style="color:#8f959e">字段定义。</span></li></ol><h1 id="sec-2">接入业务记录</h1><table><tbody><tr><td><p>业务</p></td><td><p>方案</p></td><td><p>备注</p></td></tr><tr><td><p>WMS IP白名单</p></td><td><p><span class="fs-mention">@2025.06.24 WMS白名单IP计算PRD</span></p></td><td><ul><li><strong>标签ID</strong>：<strong><code>200002</code></strong>- 仓储登录白名单 <span class="fs-mention">@引用</span></li></ul><ul><li><pre><code>// extra字段：
+{
+"wms_sid":["wms_pro_pre","wms_pro_me","wms_pro_jp","wms_pro_cngl",
+        "wms-pro-dny","wms-pro-eu","wms_pro_gat","wms_pro_la",
+        "wms_pro_line2","wms_pro_me","wms_pro_ru",
+        "wms_pro_hz","wms_pro","wms_pro_rf","wms-pro","wms_mi_real",
+        "wms_real"]
+}</code></pre></li></ul></td></tr><tr><td><p>实时风控平台</p></td><td><p>插件统一读写能力</p></td><td><p>标签不断增加</p></td></tr><tr><td><p>账号申诉</p></td><td></td><td><ul><li><strong>标签ID：</strong><strong><code>30201</code></strong>- 申诉身份证黑名单 <span class="fs-mention">@引用</span></li></ul></td></tr></tbody></table><h1 id="sec-3">ZK总览（<span style="color:#d83931">中国区与海外区域标签库存在差异，详情咨询风控侧</span>）</h1><table><tbody><tr><td><p>区域 </p></td><td><p>机房</p></td><td><p>zk</p></td><td><p>path</p></td></tr><tr><td><p>中国区</p></td><td><p><strong>staging</strong></p></td><td><p>内部主机:2181</p></td><td><p>/services/com.example.risk.risk.taglist.ListService/Pool</p></td></tr><tr><td></td><td><p><strong>c3</strong></p></td><td><p>内部主机:11000</p></td><td></td></tr><tr><td><p>新加坡</p></td><td><p><strong>alsgcloudsrv</strong></p></td><td><p>内部主机:11000</p></td><td></td></tr><tr><td><p>欧洲</p></td><td><p><strong>azamssrv</strong></p></td><td><p>内部主机:11000</p></td><td></td></tr><tr><td><p>印度</p></td><td><p><strong>azpnsrv</strong></p></td><td><p>内部主机:11000</p></td><td></td></tr><tr><td><p>莫斯科</p></td><td><p><strong>ksmoscloudsrv</strong></p></td><td><p>内部主机:11000</p></td><td></td></tr></tbody></table><h1 id="sec-4">正式接入</h1><h2 id="sec-5">Package</h2><h3 id="sec-6">Java</h3><pre><code>&lt;dependency&gt;
+    &lt;groupId&gt;com.example.risk.risk&lt;/groupId&gt;
+    &lt;artifactId&gt;tag-list-thrift&lt;/artifactId&gt;
+    &lt;version&gt;1.0.4&lt;/version&gt;          // 使用最新版
+&lt;/dependency&gt;</code></pre><h2 id="sec-7">Thrift定义</h2><pre><code>namespace java com.example.risk.risk.taglist
+namespace go risk.risk.taglist
+
+exception ListServiceException {
+    1: required i32 code;
+    2: required string msg;
+}
+
+struct ListItem { // 名单
+    1: required string objType; // 名单类型
+    2: required string objValue; // 名单值
+    3: required list&lt;TagItem&gt; tags;
+    4: optional string extra;
+}
+
+struct TagItem { // 标签
+    1: required i32 tagId;
+    2: required i64 expired; // 标签过期时间，秒级时间戳
+    3: required i64 updated; // 标签添加时间，毫秒级时间戳
+}
+
+service ListService {
+    ListItem queryTags(
+        1: required string objType,
+        2: required string objValue,
+        3: optional list&lt;i32&gt; tags;
+        4: optional i64 expired;
+    ) throws (1: ListServiceException e)
+
+    ListItem queryTagsWithParent(
+            1: required string objType,
+            2: required string objValue,
+            3: optional list&lt;i32&gt; tags;
+            4: optional i64 expired;
+        ) throws (1: ListServiceException e)
+
+    bool addTags(
+        1: required string objType,
+        2: required string objValue,
+        3: required list&lt;TagItem&gt; tags;
+        4: required string reason;
+        5: required string operator;
+        6: optional string source;
+        7: optional string extra;
+    ) throws (1: ListServiceException e)
+
+    // 支持分页查询逻辑。
+    list&lt;ListItem&gt; getAllTagItemsByTagId(
+        1: required i32 tagId,
+        2: optional i32 pageNum, 
+        3: optional i32 pageSize,
+
+    ) throws (1: ListServiceException e)
+
+
+}</code></pre><h2 id="sec-8">调用实例</h2><pre><code>EnvironmentType env;
+ClientConfig&lt;ListService.Iface&gt; configThrift = new ClientConfig.ClientConfigBuilder&lt;&gt;(ListService.Iface.class)
+            .registryFactory(new ZookeeperRegistryFactory&lt;&gt;(ListService.Iface.class, ZKFacade.getZKSettings().getZKServers(env)))
+            .build();
+ListService.Iface client = new SwiftClientManager&lt;&gt;(configThrift).createClient();
+
+// client.getAllTagItemsByTagId(a,b,c);
+</code></pre><h2 id="sec-9">接口详解</h2><h3 id="sec-10">getAllTagItemsByTagId</h3><ul><li><strong>含义</strong>：根据标签Id，查出此标签下的所有名单。支持分页查询。</li></ul><ul><li><table><tbody><tr><th><p>参数</p></th><th><p>类型</p></th><th><p>必有字段</p></th><th><p>含义</p></th></tr><tr><td><p>tagId</p></td><td><p>i32</p></td><td><p>required</p></td><td><p>标签ID - <mark style="background:#fff3bf;color:inherit;padding:0 2px;border-radius:3px"><strong>由风控侧定义</strong></mark></p></td></tr><tr><td><p>pageNum</p></td><td><p>i32</p></td><td><p>optional</p></td><td><p><mark style="background:#fff3bf;color:inherit;padding:0 2px;border-radius:3px"><strong>支持分页查询</strong></mark><strong>。</strong></p><ul><li><strong>分页逻辑</strong>：根据标签ID筛出名单，根据名单更新时间<strong>倒序</strong>排列，再进行分页。</li></ul><ul><li><p>当(pageNum=0 | pageSize=0) 时，默认查询最新10000个名单，即(pageNum=1 &amp; pageSize=10000)</p></li></ul><blockquote><p><mark style="background:#dee2e6;color:inherit;padding:0 2px;border-radius:3px">示例</mark>：</p><ul><li>查第1页，每页200条名单 -&gt; pageNum=1,pageSize=200。</li></ul><ul><li>走默认查询 -&gt; pageNum、pageSize两者其一为0即可。</li></ul></blockquote></td></tr><tr><td><p>pageSize</p></td><td><p>i32</p></td><td><p>optional</p></td><td></td></tr></tbody></table></li></ul><ul><li><table><tbody><tr><th><p>参数</p></th><th><p>含义</p></th></tr><tr><td><p>list&lt;ListItem&gt;</p></td><td><p>名单列表。返回打上tagId标签的所有名单。</p></td></tr></tbody></table></li></ul><ul><li><pre><code>// 入参：
+ListService.Iface client = createClient();
+List&lt;ListItem&gt; items = client.getAllTagItemsByTagId(200002, 0, 0);
+
+// 出参（items）：
+ListItem{objType=ip, objValue=1.1.1.2, tags=[TagItem{tagId=200002, expired=1753928065, updated=1752027296000}], extra={"wms_sid":["wms1","wms2"]}}
+ListItem{objType=ip, objValue=1.1.1.1, tags=[TagItem{tagId=200002, expired=1753964470, updated=1752027060000}], extra={"wms_sid":["wms-pro","wms_pro","wms_pre_ru"]}}</code></pre></li></ul><h3 id="sec-11">queryTags</h3><ul><li><strong>tags为空列表 </strong>： 未命中传入的标签或其子标签。</li><li><strong>tags为非空列表</strong> ： 非空列表中的tags即为名单命中的标签。</li></ul><ul><li><table><tbody><tr><th><p>参数</p></th><th><p>类型</p></th><th><p>必有字段</p></th><th><p>含义</p></th></tr><tr><td><p>objType</p></td><td><p>string</p></td><td><p>required</p></td><td><p>名单类型，如：用户ID、ip、email、</p></td></tr><tr><td><p>objValue</p></td><td><p>string</p></td><td><p>required</p></td><td><p>名单值，如：123456,1.1.1.1</p></td></tr><tr><td><p>tags</p></td><td><p>list&lt;i32&gt;</p></td><td><p>required</p></td><td><p>标签列表，</p></td></tr><tr><td><p>expired</p></td><td><p>string</p></td><td><p>required</p></td><td><p>过期时间，<mark style="background:#fff3bf;color:inherit;padding:0 2px;border-radius:3px"><strong>秒级绝对时间戳</strong></mark>。</p></td></tr></tbody></table></li></ul><ul><li><table><tbody><tr><th><p>参数</p></th><th><p>含义</p></th></tr><tr><td><p>ListItem</p></td><td><p>名单实体类，其中tags字段包含该名单下未过期的所有标签/<strong>子标签</strong>。</p></td></tr></tbody></table></li></ul><ul><li><pre><code>// 入参：
+ListService.Iface client = createClient();
+List&lt;Integer&gt; tagIds = Arrays.stream(tagStr.split(","))
+        .map(Integer::parseInt)
+        .collect(Collectors.toList());
+ListItem listItem = client.queryTags(objType, objValue, tagIds, expired);</code></pre></li></ul><h3 id="sec-12">queryTagsWithParent</h3><ul><li><strong>tags为空列表 </strong>： 未命中传入的标签或其<strong>父标签</strong>。</li><li><strong>tags为非空列表</strong> ： 非空列表中的tags即为名单命中的标签。</li></ul><ul><li><table><tbody><tr><th><p>参数</p></th><th><p>类型</p></th><th><p>必有字段</p></th><th><p>含义</p></th></tr><tr><td><p>objType</p></td><td><p>string</p></td><td><p>required</p></td><td><p>名单类型，如：用户ID、ip、email、</p></td></tr><tr><td><p>objValue</p></td><td><p>string</p></td><td><p>required</p></td><td><p>名单值，如：123456,1.1.1.1</p></td></tr><tr><td><p>tags</p></td><td><p>list&lt;i32&gt;</p></td><td><p>required</p></td><td><p>标签列表，</p></td></tr><tr><td><p>expired</p></td><td><p>string</p></td><td><p>required</p></td><td><p>过期时间，<mark style="background:#fff3bf;color:inherit;padding:0 2px;border-radius:3px"><strong>秒级绝对时间戳</strong></mark>。</p></td></tr></tbody></table></li></ul><ul><li><table><tbody><tr><th><p>参数</p></th><th><p>含义</p></th></tr><tr><td><p>ListItem</p></td><td><p>名单实体类，其中tags字段包含该名单下未过期的所有标签/<strong>父标签</strong>。</p></td></tr></tbody></table></li></ul><ul><li><pre><code>// 入参：
+ListService.Iface client = createClient();
+List&lt;Integer&gt; tagIds = Arrays.stream(tagStr.split(","))
+        .map(Integer::parseInt)
+        .collect(Collectors.toList());
+ListItem listItem = client.queryTagsWithParent(objType, objValue, tagIds, expired);</code></pre></li></ul><h3 id="sec-13">addTags</h3><ul><li><strong>含义</strong>：打标签，支持给同一个名单，打上多个标签。</li></ul><ul><li><table><tbody><tr><th><p>参数</p></th><th><p>类型</p></th><th><p>必有字段</p></th><th><p>含义</p></th></tr><tr><td><p>objType</p></td><td><p>string</p></td><td><p>required</p></td><td><p>名单类型，如：用户ID、ip、email、</p></td></tr><tr><td><p>objValue</p></td><td><p>string</p></td><td><p>required</p></td><td><p>名单值，如：123456,1.1.1.1</p></td></tr><tr><td><p>tags</p></td><td><p>list&lt;TagItem&gt;</p></td><td><p>required</p></td><td><p>标签列表，TagItem类的字段含义见下：</p><ul><li>Int tagId；</li></ul><ul><li>Long expired：标签过期时间，<mark style="background:#fff3bf;color:inherit;padding:0 2px;border-radius:3px"><strong>秒级绝对时间戳</strong></mark></li></ul><ul><li>Long updated：标签添加时间，<mark style="background:#fff3bf;color:inherit;padding:0 2px;border-radius:3px"><strong>毫秒级绝对时间戳</strong></mark></li></ul></td></tr><tr><td><p>`reason</p></td><td><p>string</p></td><td><p>required</p></td><td><p>打标原因，如：账号申诉</p></td></tr><tr><td><p>operator</p></td><td><p>string</p></td><td><p>required</p></td><td><p>操作人</p></td></tr><tr><td><p>source</p></td><td><p>string</p></td><td><p>optional</p></td><td><p>打标源</p></td></tr><tr><td><p>extra</p></td><td><p>string</p></td><td><p>optional</p></td><td><p>附带信息，由业务定制</p></td></tr></tbody></table></li></ul><ul><li><table><tbody><tr><th><p>参数</p></th><th><p>含义</p></th></tr><tr><td><p>Boolean</p></td><td><p>是否打标成功（true、false）</p></td></tr></tbody></table></li></ul><ul><li><pre><code>// 入参：
+ListService.Iface client = createClient();
+boolean result = client.addTags(objType, objValue, tagItems, reason, operator, "", extra);</code></pre></li></ul>d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","article",null,{"className":"section doc-page","children":[["$","$Lf",null,{"className":"back-link","href":"/writing/","children":"← 返回知识体系"}],["$","div",null,{"className":"eyebrow","children":"平台方案架构设计"}],["$","h1",null,{"children":"标签库 · 接口设计"}],["$","div",null,{"className":"doc-meta","dangerouslySetInnerHTML":{"__html":"2025-09-28<em class=\"fs-tag\" style=\"display:inline-block;font-size:10.5px;line-height:1;padding:3px 7px;border-radius:99px;background:rgba(51,112,255,.10);color:#3370ff;margin-left:6px;vertical-align:1px;font-style:normal\">\"飞书工作积累 · 我主导的设计\"</em>"}}],["$","div",null,{"className":"doc-layout","children":[["$","div",null,{"className":"doc-body","dangerouslySetInnerHTML":{"__html":"$10"}}],"$L11"]}]]}],["$L12"],"$L13"]}],"p":"$@14","v":null,"s":"$7"}}]]
+b:[["children",{"s":{"n":"id","t":"d","k":"sol-cwmftn2d","s":[]},"h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@c","v":"$a","s":"$7"},"c":"$Qd"}]]
+8:[["children",{"s":"writing","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@9","v":"$a","s":"$7"},"c":"$Qb"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0n0p-5f2u1w9o.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/2drkx-1gtb5l1.js","async":true}]],["$","html",null,{"lang":"zh-CN","suppressHydrationWarning":true,"children":["$","body",null,{"children":["$","$L3",null,{"children":["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]}]}]]}],"p":"$@6","v":null,"s":"$7"},"c":"$Q8"},"h":{"r":["$","$1","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"标签库 · 接口设计"}],["$","meta","1",{"name":"description","content":"技术、AI 与业务安全风控的个人知识系统"}],["$","link","2",{"rel":"icon","href":"/icon.svg?icon.0o8jd48gl9avy.svg","sizes":"any","type":"image/svg+xml"}],["$","$L1a","3",{}]]}]}],null]}],null]}],"p":"$@1b","v":null,"s":"$7"}},"u":"$@1c","b":"7vTCdB382AWHHgLQTW9TK"}
+1d:I[17906,["$2","$e"],"DocToc"]
+1e:I[97367,["$2"],"OutletBoundary"]
+11:["$","$L1d",null,{"entries":[{"text":"接入前必做","href":"#sec-1","level":1},{"text":"接入业务记录","href":"#sec-2","level":1},{"text":"ZK总览（中国区与海外区域标签库存在差异，详情咨询风控侧）","href":"#sec-3","level":1},{"text":"正式接入","href":"#sec-4","level":1},{"text":"Package","href":"#sec-5","level":2},{"text":"Java","href":"#sec-6","level":3},{"text":"Thrift定义","href":"#sec-7","level":2},{"text":"调用实例","href":"#sec-8","level":2},{"text":"接口详解","href":"#sec-9","level":2},{"text":"getAllTagItemsByTagId","href":"#sec-10","level":3},{"text":"queryTags","href":"#sec-11","level":3},{"text":"queryTagsWithParent","href":"#sec-12","level":3},{"text":"addTags","href":"#sec-13","level":3}]}]
+12:["$","script","script-0",{"src":"/_next/static/chunks/0f4oqamsd9j6d.js","async":true}]
+13:["$","$L1e",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@1f"}]}]
+7:300
+1f:null
+1c:true
+7:C
+c:"$undefined"
+9:"$undefined"
+6:"$undefined"
+1b:"$undefined"
+14:"$undefined"

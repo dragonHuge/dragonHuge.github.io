@@ -1,0 +1,112 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/2drkx-1gtb5l1.js"
+3:I[22894,["$2"],"SiteShell"]
+4:I[39756,["$2"],"default"]
+5:I[37457,["$2"],"default"]
+e:"/_next/static/chunks/0f4oqamsd9j6d.js"
+f:I[22016,["$2","$e"],""]
+15:"ViewportBoundary"
+16:I[97367,["$2"],"$15"]
+17:"MetadataBoundary"
+18:I[97367,["$2"],"$17"]
+19:"$Sreact.suspense"
+1a:I[27201,["$2"],"IconMark"]
+:HL["/_next/static/chunks/0n0p-5f2u1w9o.css","style"]
+7:X
+a:X
+a:C
+10:T2824,<blockquote><p>来源：<a href="https://mp.weixin.qq.com/s/-iIpIcgW-6taUcokI1DpKw" target="_blank" rel="noopener noreferrer">微信公众号·智猩猩AI</a> 归档日期：2026-09-28 抓取状态：成功（CDP 抓取） 原文字符：3509｜配图：0 张（源站图片未抓到）</p></blockquote>
+<h2 id="摘要速览">摘要速览</h2>
+<ul><li>长程 LLM Agent 做仓库级工程/跨应用流程/多步骤实验时，早期计划走偏或删错文件，错误会沿上下文和环境状态一路扩散。</li><li>现有工作多在事前（更严规划/安全检查/失败后重开一轮），<strong>同一次执行中途的系统性恢复几乎是空白</strong>。</li><li>中国科学院大学+清华大学提出 <strong>AgentRewind</strong>：回退到更早检查点，同时恢复上下文与工作区，并把失败尝试的总结（rewind memory）注入后继续执行。</li><li>配套长程工程基准 <strong>MettleBench</strong>（82 个任务）。</li></ul>
+<h2 id="核心内容">核心内容</h2>
+<ul><li>运行时恢复=检查点+状态双回滚（上下文 AND 工作区都得倒带），只回滚一半救不回来。</li><li>rewind memory 的关键设计：把失败尝试<strong>总结</strong>注入，而不是把垃圾轨迹原样塞回上下文。</li></ul>
+<h2 id="可执行启发">可执行启发</h2>
+<ul><li>长程任务框架里预留 checkpoint 机制：关键节点快照上下文+工作区状态。</li><li>失败重启时注入「失败总结」而非完整错误轨迹——上下文干净，恢复才快。</li></ul>
+<h2 id="我的想法">我的想法</h2>
+<p>（待补充）</p>
+<hr>
+<h2 id="原文沉淀">原文沉淀</h2>
+<h3 id="目录">目录</h3>
+<ul><li><a href="#01 让长程 Agent 也能“倒带重来”">01 让长程 Agent 也能“倒带重来”</a></li><li><a href="#02 工程设计">02 工程设计</a></li><li><a href="#03 性能评估（1）实验配置">03 性能评估（1）实验配置</a></li><li><a href="#04 总结">04 总结</a></li></ul>
+<p>长程Agent也能“倒带重来”！中科院自动化所联合提出运行时恢复框架AgentRewind 原创 关注AI Agent 智猩猩AI 2026年9月27日 11:30 北京</p>
+<p>智猩猩AI整理</p>
+<p>编辑：金水</p>
+<p>长程 LLM Agent 在做仓库级工程、跨应用流程、多步骤实验时，一旦早期计划走偏，或中间删错文件、改坏配置，错误会沿着上下文和环境状态一路扩散，后续再怎么“修修补补”，也很难把局面扳回来。</p>
+<p>现有工作多在事前下功夫，更好的规划、更严的安全检查、或失败后再开一轮并带上经验，真正发生在同一次执行中途的系统性恢复，几乎是空白。</p>
+<p>为此，来自中国科学院大学、清华大学的研究者提出了 AgentRewind，一套面向长程 Agent 的运行时恢复框架。</p>
+<p>当前轨迹难以推进时，Agent 可回退到更早检查点，同时恢复上下文与工作区，并把对失败尝试的总结（rewind memory）注入后继续执行。</p>
+<p>在他们构建的长程工程基准 MettleBench（82 个任务、有序验收清单）上，以 GPT-5.4 为例，AgentRewind 将任务成功率从 Continue 的约 62% 提升到约 88%，平均清单进度从约 81% 提升到约 94%；</p>
+<p>在多种 harness 与 Terminal-Bench 2.0 上也同样优于“硬继续”和“整任务重启”。</p>
+<p>下面按框架设计、工程实现与实验，展开 AgentRewind 如何做到“可恢复的长程执行”。</p>
+<p>论文题目：</p>
+<p>AgentRewind: Recoverable Execution for Long-Horizon LLM Agents</p>
+<h3 id="01-让长程-Agent-也能-倒带重来">01 让长程 Agent 也能“倒带重来”</h3>
+<p>长时序任务中，早期决策失误会同时污染 Agent 的对话上下文与外部文件环境；全局重启虽能清场，却丢弃已完成工作，带来大量重复计算。</p>
+<p>为同时缓解「状态污染」与「重启浪费」，本文设计并实现可恢复执行框架 AgentRewind。</p>
+<p>框架以非侵入式运行时中间层的形式，部署在大模型智能体与受控外部环境之间，不改动原有 Agent 的推理逻辑与工具业务代码，只在决策与观察的通路上完成记录与恢复。</p>
+<p>整体由三部分协同工作：</p>
+<p>一、对齐检查点记录 &nbsp;&nbsp;，分别记录 Agent 上下文与工作区环境变化，并成对保存为检查点；</p>
+<p>二、检查点元数据管理，将历史轨迹整理为可供选择的回退候选；</p>
+<p>三、回滚执行，恢复选定检查点上的上下文与环境，并注入回滚记忆后继续执行。</p>
+<p>设计上对应三个核心目标。</p>
+<p>第一，上下文与环境同步对齐，快照与恢复始终成对进行，避免只回滚一侧造成信息割裂。</p>
+<p>第二，按 LLM 决策断点做局部回退，保留断点前已完成的有效工作，无需任务失败后全盘重置、从头再来。</p>
+<p>第三，引入回滚记忆，在回到历史干净状态的同时，保留失败轨迹中的经验与教训，降低重复犯错的概率。</p>
+<p>与之配套，本文同步构建长时序工程评测基准 MettleBench。</p>
+<p>基准面向真实工程工单，为每项任务设置一组存在依赖关系的有序验收标准，既可判定任务是否最终完成，也可量化中间执行进度，为可恢复执行策略提供更贴近现实场景的评估手段。</p>
+<h3 id="02-工程设计">02 工程设计</h3>
+<p>AgentRewind 以非侵入式中间层接入，不改 Agent 核心逻辑，只在两处挂钩采集数据：</p>
+<p>第一是LLM 调用，拦截 OpenAI / LiteLLM 补全接口，记录请求、响应与 token 消耗；</p>
+<p>第二是工具调用，封装工具执行，记录名称、入参、返回值及文件变更。</p>
+<p>兼容 LangChain、LangGraph，可自动埋点。</p>
+<p>（1）轨迹存储</p>
+<p>轨迹按 JSONL 逐行存储，区分 LLM 事件与工具事件；每条带唯一 ID，并附带执行前后工作区的 Git 提交哈希，便于对齐上下文与文件状态。</p>
+<p>工作区快照用任务外的独立裸 Git 仓库完成，不污染业务仓库。</p>
+<p>每步 LLM / 工具执行后自动提交；回滚时对比目标快照与当前文件树，删除新增、还原修改、恢复删除。</p>
+<p>（2）回滚完整执行流程</p>
+<p>回滚时，Agent 先通过 backtrack_candidates 查看可回退的 LLM 断点，再调用 backtrack_commit 提交断点 ID 与失败总结。</p>
+<p>Runner 捕获后恢复文件与上下文，注入历次失败记忆，并从断点继续；</p>
+<p>断点前的调用一律走本地缓存回放，不重复调模型、不重复跑工具。</p>
+<p>（3）能力边界</p>
+<p>恢复范围只覆盖工作目录内的文件系统。网络请求、外部服务、进程内状态等无法撤销。</p>
+<p>项目另提供轨迹可视化，支持导出Mermaid、JSON与离线HTML，便于对照原始路径与回滚分叉。</p>
+<h3 id="03-性能评估-1-实验配置">03 性能评估（1）实验配置</h3>
+<p>实验统一采用 temperature=0.0 的贪心解码（Kimi K2.5 固定为 0.6），连续 5 次提交卡在同一验收标准即终止任务，不设步数与时长上限，以保证策略对比公平。</p>
+<p>对比策略包括 Continue、Restart with Experiences、Safety Review（用 AgentDoG 在执行前拦截危险操作）以及本文的 AgentRewind。</p>
+<p>主评测使用 MettleBench（82 个任务），并在 Terminal-Bench 2.0 上做泛化验证；</p>
+<p>基线模型覆盖 GPT-5.4、GPT-5.4 mini、Qwen3.7-Max、Qwen3.5-27B、Kimi K2.5、DeepSeek-V4-Flash、GLM-5.1，框架通用性在 mini-SWE-agent、FnCallAgent、smolagents CodeAgent 上检验。</p>
+<p>消融实验分别去掉环境回退、上下文回退与回滚记忆，以验证各模块作用；</p>
+<p>另选取 50 条 Continue 策略下卡死终止的轨迹，从完全相同的失败起点对比 Continue 与 AgentRewind 的恢复能力。</p>
+<p>（2）核心结果</p>
+<p>在 Continue 基线下，七个模型的任务成功率约在 28.0%–73.2%，无一饱和；</p>
+<p>Qwen3.7-Max 最高（成功率 73.2%、清单进度 84.8%），平均轨迹长度从约 50 到 300 余不等，更长并不意味着更好，而清单进度能区分“未完成但走得更远”的程度。</p>
+<p>换到执行策略对比，GPT-5.4 上 AgentRewind 将成功率与清单进度提升至 87.8% / 94.3%，明显高于 Continue、Restart with Experiences和 Safety Review；GPT-5.4 mini 上同样是 AgentRewind 最高。</p>
+<p>各策略早期都会上升，但 Continue 很快平台、Restart 波动较大、Safety Review 在强模型上甚至更差，而 AgentRewind 在基线平台后仍能继续抬升，且在中长程任务上相对最强基线的增益更明显。</p>
+<p>收益不限于 MettleBench：在 Terminal-Bench 2.0 全量上，AgentRewind 的成功率与平均通过标准比例为 83.1% / 90.2%，优于 Continue 与 Restart；</p>
+<p>在 mini-SWE-agent、FnCallAgent、CodeAgent 三种 harness 上，相对 Continue 的成功率提升分别约 +25.6、+23.2、+15.8 个百分点，说明主要来自运行时恢复能力本身。</p>
+<p>从 50 条 Continue 卡死终点出发的成对恢复中，AgentRewind 的恢复率与进度提升（30.0%、+12.2 pp）也明显高于 Continue（8.0%、+5.1 pp）。</p>
+<p>消融进一步表明，环境回退影响最大：后缀造成的文件污染若不回退，恢复很难。上下文不回退会留下错误结论干扰决策；没有 memory 容易重复失败路径。</p>
+<h3 id="04-总结">04 总结</h3>
+<p>长程 Agent 真正难的，往往不是再多走几步，而是走偏之后回不了头。</p>
+<p>AgentRewind 把「上下文 + 环境」对齐成检查点，在同一次执行里支持倒带，并带上失败里有用的记忆，从而少做无效重试、多保住已完成的工作。</p>
+<p>开源实现以中间层方式接入，不绑死某一套 Agent 框架；代码与 MettleBench 均已公开。</p>
+<p>若你也在做长程工具调用或仓库级工程 Agent，不妨看看这条「可恢复执行」的路子，按需接入、在真实任务里试一把回退。</p>
+<p>END</p>
+<p>归属：[[02-输入/按主题/AI与效率/_index|AI与效率]]</p>d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","article",null,{"className":"section doc-page","children":[["$","$Lf",null,{"className":"back-link","href":"/ext/","children":"← 返回外部沉淀"}],["$","h1",null,{"children":"长程Agent也能“倒带重来”！中科院自动化所联合提出运行时恢复框架AgentRewind"}],["$","div",null,{"className":"doc-meta","dangerouslySetInnerHTML":{"__html":"2026-09-27 · <span class=\"badge\">微信公众号</span> · <a class=\"src-link\" href=\"https://mp.weixin.qq.com/s/-iIpIcgW-6taUcokI1DpKw\" target=\"_blank\" rel=\"noopener\">原文来源 ↗</a> · <span class=\"m-src\">AI与效率/20260927-长程Agent倒带重来AgentRewind运行时恢复框架.md</span>"}}],["$","div",null,{"className":"source-row","children":["$","a",null,{"href":"https://mp.weixin.qq.com/s/-iIpIcgW-6taUcokI1DpKw","target":"_blank","rel":"noopener noreferrer","children":"打开原文 ↗"}]}],["$","div",null,{"className":"doc-layout","children":[["$","div",null,{"className":"doc-body","dangerouslySetInnerHTML":{"__html":"$10"}}],"$L11"]}]]}],["$L12"],"$L13"]}],"p":"$@14","v":null,"s":"$7"}}]]
+b:[["children",{"s":{"n":"slug","t":"d","k":"e236","s":[]},"h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@c","v":"$a","s":"$7"},"c":"$Qd"}]]
+8:[["children",{"s":"ext","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@9","v":"$a","s":"$7"},"c":"$Qb"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0n0p-5f2u1w9o.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/2drkx-1gtb5l1.js","async":true}]],["$","html",null,{"lang":"zh-CN","suppressHydrationWarning":true,"children":["$","body",null,{"children":["$","$L3",null,{"children":["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]}]}]]}],"p":"$@6","v":null,"s":"$7"},"c":"$Q8"},"h":{"r":["$","$1","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"长程Agent也能“倒带重来”！中科院自动化所联合提出运行时恢复框架AgentRewind"}],["$","meta","1",{"name":"description","content":"技术、AI 与业务安全风控的个人知识系统"}],["$","link","2",{"rel":"icon","href":"/icon.svg?icon.0o8jd48gl9avy.svg","sizes":"any","type":"image/svg+xml"}],["$","$L1a","3",{}]]}]}],null]}],null]}],"p":"$@1b","v":null,"s":"$7"}},"u":"$@1c","b":"7vTCdB382AWHHgLQTW9TK"}
+1d:I[17906,["$2","$e"],"DocToc"]
+1e:I[97367,["$2"],"OutletBoundary"]
+11:["$","$L1d",null,{"entries":[{"text":"摘要速览","href":"#摘要速览","level":2},{"text":"核心内容","href":"#核心内容","level":2},{"text":"可执行启发","href":"#可执行启发","level":2},{"text":"我的想法","href":"#我的想法","level":2},{"text":"原文沉淀","href":"#原文沉淀","level":2},{"text":"目录","href":"#目录","level":3},{"text":"01 让长程 Agent 也能“倒带重来”","href":"#01-让长程-Agent-也能-倒带重来","level":3},{"text":"02 工程设计","href":"#02-工程设计","level":3},{"text":"03 性能评估（1）实验配置","href":"#03-性能评估-1-实验配置","level":3},{"text":"04 总结","href":"#04-总结","level":3}]}]
+12:["$","script","script-0",{"src":"/_next/static/chunks/0f4oqamsd9j6d.js","async":true}]
+13:["$","$L1e",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@1f"}]}]
+7:300
+1f:null
+1c:true
+7:C
+c:"$undefined"
+9:"$undefined"
+6:"$undefined"
+1b:"$undefined"
+14:"$undefined"

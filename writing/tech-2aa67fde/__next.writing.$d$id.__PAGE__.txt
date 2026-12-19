@@ -1,0 +1,86 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/2drkx-1gtb5l1.js"
+3:I[22894,["$2"],"SiteShell"]
+4:I[39756,["$2"],"default"]
+5:I[37457,["$2"],"default"]
+e:"/_next/static/chunks/0f4oqamsd9j6d.js"
+f:I[22016,["$2","$e"],""]
+15:"ViewportBoundary"
+16:I[97367,["$2"],"$15"]
+17:"MetadataBoundary"
+18:I[97367,["$2"],"$17"]
+19:"$Sreact.suspense"
+1a:I[27201,["$2"],"IconMark"]
+:HL["/_next/static/chunks/0n0p-5f2u1w9o.css","style"]
+7:X
+a:X
+a:C
+10:T1740,<h2 id="1-简介">1.简介</h2>
+<p>顾名思义，就是<strong>重新定义（re）起点（base）的作</strong>用，即重新定义分支的版本库状态。</p>
+<p>要搞清楚这个东西，要先看看版本库状态切换的两种情况：</p>
+<ol><li>我们知道，在某个分支上，我们可以通过<strong>git reset</strong>，实现将当前分支切换到本分支以前的任何一个版本状态，即所谓的“回溯”。即实现了本分支的“后悔药”。也即版本控制系统的初衷。</li></ol>
+<ol><li>还有另一种情况，当我们的项目有多个分支的时候。</li></ol>
+<p>我们除了在本开发的时候可能会“回溯”外，也常常会将和自己并行开发的别人的分支修改添加到自己本地来。</p>
+<p>这种情况下很常见。作为项目管理员，肯定会不断的合并各个子项目的补丁，并将最新版本推送到公共版本库，而作为开发人员之一，提交自己的补丁之 后，往往需要将自己的工作更新到最新的版本库，也就是说把别的分支的工作包含进来。</p>
+<blockquote><p>🤩 <code>rebase</code> 官方解释为变基,可以理解为<strong>移动你的分支根节点,维护一个更好的提交记录</strong>。</p></blockquote>
+<p><code>rebase</code>把<strong>你当前最新分支与其他分支合并时候</strong>，会<strong>把其他分支的提交记录放在我们当前分支时间线最开始的位置</strong>。</p>
+<p>也就是说,会<strong>把我们的提交记录整合在公共分支的后面</strong>。</p>
+<h2 id="2-rebase-与-merge的区别">2.rebase 与 merge的区别</h2>
+<ul><li><code>rebase</code> 会把你当前分支的 <code>commit</code> 放到公共分支的最后面,所以叫变基。就像你从公共分支又重新拉出来这个分支一样。</li></ul>
+<ul><li><code>merge</code> 会把公共分支和你当前的 <code>commit</code> 合并在一起，形成一个新的 <code>commit</code> 提交。</li></ul>
+<p>来看看实际应用下的区别：</p>
+<h3 id="1-应用场景">1.应用场景</h3>
+<ul><li>你刚入公司，技术leader让你以 <code>master</code> 分支为基础,拉出一个分支进行开发需求。此时 <code>master</code> 分支提交记录为 <code>a、b</code>。你在 <code>dev</code> 分支分别 <code>commit</code> 了2次记录为 <code>e、f</code> ,有其他同事在 <code>master</code> 分支提交了两次记录为 <code>c、d</code> 这个时候你要合并master分支代码。</li></ul>
+<ul><li>当前分支状态节点如下图所示:</li></ul>
+<p><img loading="lazy" decoding="async" alt="74179ab641704086b580ce53947552ef~tplv-k3u1fbpfcp-zoom-in-crop-mark:1512:0:0:0.awebp" src="/assets/img/flowus-d0809b629ad2aed2.png" width="818" height="370"></p>
+<h3 id="2-git-merge-合并">2.git merge 合并</h3>
+<pre><code>$ git merge master  // 合并master分支代码
+$ git log --graph --oneline // 查看log点线图
+// 符号解释:
+* 表示一个commit， 注意不要管*在哪一条主线上 
+| 表示分支前进 
+/ 表示分叉 
+\ 表示合入</code></pre>
+<p><img loading="lazy" decoding="async" alt="54d58030198045749d9e66aaecefa757~tplv-k3u1fbpfcp-zoom-in-crop-mark:1512:0:0:0.awebp" src="/assets/img/flowus-c5d7528fb14be71d.png" width="1136" height="290"></p>
+<p><img loading="lazy" decoding="async" alt="7d54863e85e84224bc79a053e59dd808~tplv-k3u1fbpfcp-zoom-in-crop-mark:1512:0:0:0.awebp" src="/assets/img/flowus-2183041ef5ccf1ea.png" width="1082" height="322"></p>
+<p><strong>结论</strong></p>
+<ol><li>如上图所示 <code>merge</code> 会把两个分支合并在一起，形成一个新的 <code>commit</code> 提交记录。</li></ol>
+<ol><li>我们发现 <code>coomit</code> 提交记录是<strong>把合并的分支记录放到我们当前<code>dev</code>分支记录的后面</strong>。</li></ol>
+<ol><li>并且<code>coomit</code> 提交记录<strong>会<code>产生分叉</code></strong>。</li></ol>
+<h3 id="3-git-rebase-合并">3.git rebase 合并</h3>
+<pre><code>$ git rebase master  // 合并master分支代码
+$ git log --graph --oneline // 查看log点线图
+// 符号解释:
+* 表示一个commit， 注意不要管*在哪一条主线上 
+| 表示分支前进 
+/ 表示分叉 
+\ 表示合入</code></pre>
+<p><img loading="lazy" decoding="async" alt="aca1ec1695eb40749a8704981bb9a376~tplv-k3u1fbpfcp-zoom-in-crop-mark:1512:0:0:0.awebp" src="/assets/img/flowus-015ee919cddaf952.png" width="1146" height="230"></p>
+<p><img loading="lazy" decoding="async" alt="bac5536c4235491296da22689a260c33~tplv-k3u1fbpfcp-zoom-in-crop-mark:1512:0:0:0.awebp" src="/assets/img/flowus-0ded499f0c0bc83b.png" width="1010" height="280"></p>
+<p><strong>结论</strong></p>
+<ol><li>首先，我们发现目前 <code>dev</code> 分支上面的提交记录为 <code>abcdef</code> <strong>并没有像 <code>merge</code> 一样产生新的提交记录</strong></li></ol>
+<ol><li>其次 <code>rebase</code> <code>master</code> 分支到 <code>dev</code> 分支, <strong><code>dev</code> 分支的历史记录会添加在 <code>master</code> 分支的后面</strong>。</li></ol>
+<ol><li>如图所示，历史记录成一条线,非常整洁,最后并没有像使 <code>merge</code> 一样提交记录产生<code>分叉</code>。</li></ol>
+<h2 id="3-git-rebase命令使用">3.git rebase命令使用</h2>
+<ul><li><code>git rebase [branch-name]</code> ：<strong>合并一个分支到当前分支,</strong>把<strong>你当前分支的commit放到被合并分支的最后面</strong>。</li></ul>
+<ul><li><code>git rebase -i HEAD~[num]</code> ：将<strong>最近num个commit合并成一个</strong>(这样推送到远程仓库后只有一个commit，避免污染远端的commit)</li></ul>
+<blockquote><p>🤩 git merge与git rebase 使用建议：</p></blockquote>
+<ul><li>公共分支使用merge,个人分支使用rebase</li></ul>
+<ul><li>本地和远端对应同一条分支,优先使用rebase,而不是merge</li></ul>d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","article",null,{"className":"section doc-page","children":[["$","$Lf",null,{"className":"back-link","href":"/writing/","children":"← 返回知识体系"}],["$","div",null,{"className":"eyebrow","children":"技术"}],["$","h1",null,{"children":"Git rebase"}],["$","div",null,{"className":"doc-meta","dangerouslySetInnerHTML":{"__html":"2024-08-13 · <a class=\"src-link\" href=\"https://flowus.cn/2aa67fde-cd39-45dc-85a8-4ca01dea7b9c\" target=\"_blank\" rel=\"noopener\">飞书原文 ↗</a>"}}],["$","div",null,{"className":"doc-layout","children":[["$","div",null,{"className":"doc-body","dangerouslySetInnerHTML":{"__html":"$10"}}],"$L11"]}]]}],["$L12"],"$L13"]}],"p":"$@14","v":null,"s":"$7"}}]]
+b:[["children",{"s":{"n":"id","t":"d","k":"tech-2aa67fde","s":[]},"h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@c","v":"$a","s":"$7"},"c":"$Qd"}]]
+8:[["children",{"s":"writing","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@9","v":"$a","s":"$7"},"c":"$Qb"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0n0p-5f2u1w9o.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/2drkx-1gtb5l1.js","async":true}]],["$","html",null,{"lang":"zh-CN","suppressHydrationWarning":true,"children":["$","body",null,{"children":["$","$L3",null,{"children":["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]}]}]]}],"p":"$@6","v":null,"s":"$7"},"c":"$Q8"},"h":{"r":["$","$1","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Git rebase"}],["$","meta","1",{"name":"description","content":"技术、AI 与业务安全风控的个人知识系统"}],["$","link","2",{"rel":"icon","href":"/icon.svg?icon.0o8jd48gl9avy.svg","sizes":"any","type":"image/svg+xml"}],["$","$L1a","3",{}]]}]}],null]}],null]}],"p":"$@1b","v":null,"s":"$7"}},"u":"$@1c","b":"7vTCdB382AWHHgLQTW9TK"}
+1d:I[17906,["$2","$e"],"DocToc"]
+1e:I[97367,["$2"],"OutletBoundary"]
+11:["$","$L1d",null,{"entries":[{"text":"1.简介","href":"#1-简介","level":2},{"text":"2.rebase 与 merge的区别","href":"#2-rebase-与-merge的区别","level":2},{"text":"1.应用场景","href":"#1-应用场景","level":3},{"text":"2.git merge 合并","href":"#2-git-merge-合并","level":3},{"text":"3.git rebase 合并","href":"#3-git-rebase-合并","level":3},{"text":"3.git rebase命令使用","href":"#3-git-rebase命令使用","level":2}]}]
+12:["$","script","script-0",{"src":"/_next/static/chunks/0f4oqamsd9j6d.js","async":true}]
+13:["$","$L1e",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@1f"}]}]
+7:300
+1f:null
+1c:true
+7:C
+c:"$undefined"
+9:"$undefined"
+6:"$undefined"
+1b:"$undefined"
+14:"$undefined"

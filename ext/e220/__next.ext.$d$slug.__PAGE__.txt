@@ -1,0 +1,110 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/2drkx-1gtb5l1.js"
+3:I[22894,["$2"],"SiteShell"]
+4:I[39756,["$2"],"default"]
+5:I[37457,["$2"],"default"]
+e:"/_next/static/chunks/0f4oqamsd9j6d.js"
+f:I[22016,["$2","$e"],""]
+15:"ViewportBoundary"
+16:I[97367,["$2"],"$15"]
+17:"MetadataBoundary"
+18:I[97367,["$2"],"$17"]
+19:"$Sreact.suspense"
+1a:I[27201,["$2"],"IconMark"]
+:HL["/_next/static/chunks/0n0p-5f2u1w9o.css","style"]
+7:X
+a:X
+a:C
+10:T2f61,<blockquote><p>来源：微信公众号 归档日期：2026-09-30 抓取状态：成功 原文字符：5706｜配图：6 张</p></blockquote>
+<h2 id="摘要速览">摘要速览</h2>
+<ul><li>NVIDIA 开源项目 OpenShell 爆火：给 Coding Agent 修 Bug 时要交出读代码、改文件、装依赖、调 API 的权限，担心它读不该读的文件、把密钥带进请求或连无关服务——提示词约束不够，OpenShell 在实际操作发生时用策略执行这些规则（规定 Agent 能碰哪些文件、访问哪些服务），适合运行需要读写文件、执行命令的 Agent。</li></ul>
+<h2 id="核心内容">核心内容</h2>
+<p>（待补充）</p>
+<h2 id="可执行启发">可执行启发</h2>
+<p>（待补充）</p>
+<h2 id="我的想法">我的想法</h2>
+<p>（待补充）</p>
+<hr>
+<h2 id="原文沉淀">原文沉淀</h2>
+<h3 id="目录">目录</h3>
+<ul><li><a href="#一次联网请求先经过谁">一次联网请求，先经过谁？</a></li><li><a href="#密钥可以用但不必直接交给-agent">密钥可以用，但不必直接交给 Agent</a></li><li><a href="#请求被拦了按需要补权限">请求被拦了，按需要补权限</a></li><li><a href="#先用一个空沙箱确认环境">先用一个空沙箱确认环境</a></li><li><a href="#总结">总结</a></li></ul>
+<p>让 Coding Agent 修一个 Bug，往往要给它读代码、改文件、装依赖、调用 API 的权限。任务交出去以后，又会惦记另一件事：它会不会读到不该读的文件，把密钥带进某个请求，或者连上一个根本用不着的服务？</p>
+<p>把这些要求写进提示词，执行时仍然需要有人或程序把关。</p>
+<p>这两天， Github 有一个 NVIDIA 开源的项目爆火了，就是解决这些问题的。</p>
+<p><img alt="OpenShell GitHub 仓库" src="/assets/img/img-001-6cdce488-091668b36c30.png" loading="lazy"></p>
+<p>OpenShell GitHub 仓库</p>
+<p>你用策略规定 Agent 能碰哪些文件、访问哪些服务，<strong>OpenShell</strong> 在实际操作发生时执行这些规则。</p>
+<p>它适合用来运行需要读写文件、执行命令的 Agent。Agent 继续负责理解任务和调用工具，OpenShell 负责约束这些工具在环境里能做什么。</p>
+<p><img alt="OpenShell README 项目介绍" src="/assets/img/img-002-ca9f43f8-08899a304439.png" loading="lazy"></p>
+<p>OpenShell README 项目介绍</p>
+<p>项目地址：<strong>https://github.com/NVIDIA/OpenShell</strong></p>
+<h3 id="一次联网请求-先经过谁">一次联网请求，先经过谁？</h3>
+<p>假设 Agent 正在处理一个代码仓库，需要连接外部服务。按 OpenShell 的实现，请求先经过沙箱，由沙箱识别是哪个程序发起，再交给沙箱外的 <strong>Supervisor</strong> 检查。</p>
+<p>Supervisor 会核对策略，允许后才建立真正的外部连接；需要凭据的请求，还要检查它有没有资格使用对应密钥。</p>
+<p>是否放行由沙箱外的组件判断：Agent 和它启动的程序在受限制的一侧，负责判断是否放行的 Supervisor 在另一侧。Agent 不能靠自己说一句“这个请求很安全”获得访问权。</p>
+<p><img alt="OpenShell 整体架构与策略审批流程" src="/assets/img/img-003-bb4d7beb-ec6f3cc8c31c.png" loading="lazy"></p>
+<p>OpenShell 整体架构与策略审批流程</p>
+<p>用 Docker 或 Podman 运行时，工作负载容器会关闭网络，通过专用通道连接 Supervisor。部署到 Kubernetes 时，则依靠 NetworkPolicy 限制出站流量，需要集群的网络插件实际执行这套规则。</p>
+<p><img alt="Supervisor 与沙箱之间的通信通道" src="/assets/img/img-004-91a92188-a43a8079cd38.png" loading="lazy"></p>
+<p>Supervisor 与沙箱之间的通信通道</p>
+<p>文件访问也有对应的限制。当前 Linux 后端用 Landlock 约束文件系统访问，工作负载以非 root 身份运行，不带 Linux capabilities。哪些目录能读、哪些能写，要在策略中明确。</p>
+<p>文件策略默认采用 <code>best_effort</code>：当列出的路径全部无法应用，或 Landlock 无法执行这些规则时，沙箱可能不应用这些文件规则而继续运行，并记录高严重性告警。设为 <code>hard_requirement</code> 后，这类情况会导致启动失败；但两种模式都会跳过个别缺失或无法打开的路径。这个区别不影响 Landlock ABI v3 等强制内核要求。</p>
+<p>文件限制正常生效时，你给 Agent 开放的可写目录仍然可能被它改错。代码审查、测试和版本管理还有各自要做的事。</p>
+<h3 id="密钥可以用-但不必直接交给-Agent">密钥可以用，但不必直接交给 Agent</h3>
+<p>Agent 调用模型 API，通常需要一个 API Key。把真实 Key 直接塞进它的环境变量，进程就有机会读到这段字符串。</p>
+<p>OpenShell 提供了 <strong>Provider</strong> 来管理凭据。交给 Provider 管理后，Agent 环境里拿到的是占位令牌，Proxy 在转发请求前才把它替换成真实凭据。</p>
+<p>能联网和能带上密钥，是两次独立检查：请求的程序与目的地要符合网络策略，目标主机、端口和路径还要符合凭据绑定范围。</p>
+<p>官方给了一个例子：GitHub Provider 的凭据绑定在指定的 GitHub 端点上。即使另外允许沙箱访问 <code>uploads.example.com:443</code>，把 GitHub 的占位令牌发到那里，Proxy 仍会以 <code>credential_endpoint_mismatch</code> 拒绝请求。</p>
+<p>所以，批准访问一个网站，并不等于顺手把 GitHub Token 也交给了它。</p>
+<p>这套保护有明确的适用条件。凭据替换需要 Proxy 按 HTTP 处理请求，跳过检查的原始 TLS 隧道和非 HTTP 隧道不支持这种替换。自己放在项目文件、提示词或其他位置的密钥，也不能指望 Provider 自动接管。</p>
+<p>另外，请求获准发送给云端模型后，其中的内容仍会到达模型服务商。沙箱限制访问权限，不会把云端推理变成本地推理。</p>
+<h3 id="请求被拦了-按需要补权限">请求被拦了，按需要补权限</h3>
+<p>比如 Agent 需要安装依赖，当前策略却没有允许访问对应的软件源，请求会被拒绝。</p>
+<p>OpenShell 能从被拦截的连接中起草规则，把范围收在具体的程序、主机和端口。人在宿主机查看待处理提案，确认它确实属于当前任务，再批准；新规则会加载到正在运行的沙箱，Agent 可以重试，不必重启整个环境。</p>
+<p>还有一种更主动的用法：开启 <strong>Policy Advisor</strong>，让 Agent 读取拒绝记录，自己提交需要的网络规则。对于 HTTP API，提案还可以进一步限定请求方法和路径。</p>
+<p>两种流程容易混淆。系统根据连接拒绝记录起草规则，不要求开启 Policy Advisor；让 Agent 主动提案的功能默认关闭，需要另外启用。提案默认等待人审核，自动批准也是单独开启的选项。</p>
+<p>Agent 提案只能新增网络规则，不能借此修改文件访问、Landlock 或进程设置。</p>
+<p>提交规则之后，OpenShell 会检查新增的访问风险。Policy Prover 使用 SMT 求解器分析策略，例如有没有增加携带凭据访问新目的地的能力；系统还会标记私有网络地址、通配主机等风险项。</p>
+<p>开启自动批准后，不涉及 Provider 凭据的新公网访问，只要通过其余风险检查，也可能直接获批，包括系统根据拒绝记录生成的规则。想逐项确认新增访问范围，就保留人工审批。</p>
+<p>这里的“形式化验证”有范围限制，只对模型覆盖的策略特性和行为提供保证。独立的策略上限检查遇到目前不支持的 GraphQL、MCP 规则，会报告无法检查。通过检查，也不代表 Agent 接下来写出的代码一定正确，或每个业务操作都值得批准。</p>
+<p>我会保留人工审批，先观察它为一个小任务申请了哪些权限。能看到具体哪个程序要访问哪里，比面对一个笼统的“允许所有操作”更容易判断。</p>
+<p>官方还把执行请求的数据平面和管理沙箱的控制平面分开画了出来，下图标出了两部分各自的扩展位置。</p>
+<p><img alt="OpenShell 数据平面与控制平面的扩展位置" src="/assets/img/img-005-de65c9a8-7eb7a5db9600.png" loading="lazy"></p>
+<p>OpenShell 数据平面与控制平面的扩展位置</p>
+<h3 id="先用一个空沙箱确认环境">先用一个空沙箱确认环境</h3>
+<p>本文对照 OpenShell 0.1.2 文档，未做本地部署实测。官方平台表列出 Debian / Ubuntu 的 x86_64、arm64，以及使用 Docker Desktop 的 Apple Silicon Mac；Windows 的实验支持覆盖 x86_64，需要 WSL 2 和 Docker Desktop。运行时还支持符合条件的 Linux Podman 和 MicroVM；MicroVM 在 macOS 上使用 Hypervisor.framework，在 Linux 上使用 KVM。</p>
+<p>走 Docker 路线，需要 Docker Desktop 或 Docker Engine 28.0 及以上版本。Linux 沙箱还依赖 Landlock、seccomp 等内核能力，内核版本号本身不足以保证能运行；不满足必要条件时，启动检查会拒绝放行。</p>
+<p>下面是官方安装与最小启动命令。安装脚本会按平台安装软件包并启动本地 Gateway 服务，创建沙箱时还可能拉取镜像：</p>
+<pre><code>curl -LsSf https://raw.githubusercontent.com/NVIDIA/OpenShell/main/install.sh | sh
+openshell status
+openshell sandbox create --name demo</code></pre>
+<p><code>openshell status</code> 中的 <code>Status: Connected</code> 表示网关健康检查可达，还要看 <code>Authentication: Authenticated</code>，确认凭据通过认证，再确认 <code>demo</code> 沙箱创建成功。默认工作负载镜像是 <code>nvcr.io/nvidia/base/ubuntu:24.04</code>，不附带 Agent CLI；得到空沙箱是正常结果。</p>
+<p>要运行真正的 Agent，还需要准备包含它和所需工具的镜像，配置 Provider，再把 Agent 命令传给沙箱。</p>
+<p>官方的首个 Agent 教程用 OpenCode 加 OpenRouter 演示了这条流程，包含凭据配置、镜像选择，以及遇到网络拒绝后如何审批。</p>
+<p>地址： <strong>https://docs.nvidia.com/openshell/latest/about/run-your-first-agent</strong></p>
+<p>首次尝试可以沿用这个示例，再拿一个没有敏感数据的小项目验证：所需工具能否运行、网络规则是否够用、被拒绝的请求是否容易判断。等这条流程走通，再考虑接入日常仓库。</p>
+<h3 id="总结">总结</h3>
+<p>你可以把 OpenShell 理解成一个专门给 AI Agent 准备的工作环境。Agent 在里面读代码、改文件、跑命令，OpenShell 就按你设好的规则，管住它能访问哪些文件、连接哪些服务，以及怎么使用托管的密钥。想让 Agent 多干点活，又不想一下子把所有权限都交出去，可以看看这个项目。</p>
+<p><img alt="图片" src="/assets/img/img-006-c1262e6b-bacec1f7fcfb.webp" loading="lazy"></p>
+<p><strong>⭐️推荐阅读</strong>:</p>
+<ul><li><a href="https://mp.weixin.qq.com/s?__biz=Mzg2OTA0Njk0OA==&amp;mid=2247555122&amp;idx=1&amp;sn=96278bed8e2b414434398b56785ea2bd&amp;scene=21#wechat_redirect" target="_blank" rel="noopener noreferrer">AIGuide：AI 应用开发、AI 编程实战与面试指南</a>（对标 JavaGuide，完全开源免费）</li></ul>
+<ul><li><a href="https://mp.weixin.qq.com/s?__biz=Mzg2OTA0Njk0OA==&amp;mid=2247552140&amp;idx=1&amp;sn=551aeaa2298099436d22ac4983b17c49&amp;scene=21#wechat_redirect" target="_blank" rel="noopener noreferrer">JavaGuide： Java 面试指南和后端通用面试复习资料</a>（Github 157k+ Star）</li></ul>
+<ul><li><a href="https://mp.weixin.qq.com/s?__biz=Mzg2OTA0Njk0OA==&amp;mid=2247552320&amp;idx=1&amp;sn=a7e4e5a8d957446e6bb032d78b2fa5fb&amp;scene=21#wechat_redirect" target="_blank" rel="noopener noreferrer">《SpringAI 智能面试平台》（2.0 版本已开源）</a>(Star 数量 <strong>3k+</strong>)</li></ul>
+<p>归属：[[02-输入/按主题/AI与效率/_index|AI与效率]]</p>d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","article",null,{"className":"section doc-page","children":[["$","$Lf",null,{"className":"back-link","href":"/ext/","children":"← 返回外部沉淀"}],["$","h1",null,{"children":"NVIDIA又开源了一个顶级Agent项目：OpenShell"}],["$","div",null,{"className":"doc-meta","dangerouslySetInnerHTML":{"__html":"2026-09-30 · <span class=\"badge\">微信公众号</span> · <a class=\"src-link\" href=\"https://mp.weixin.qq.com/s/vxcy2Wy0rTDBtkYJdExluA\" target=\"_blank\" rel=\"noopener\">原文来源 ↗</a> · <span class=\"m-src\">AI与效率/20260930-NVIDIA又开源了一个顶级Agent项目OpenShell.md</span>"}}],["$","div",null,{"className":"source-row","children":["$","a",null,{"href":"https://mp.weixin.qq.com/s/vxcy2Wy0rTDBtkYJdExluA","target":"_blank","rel":"noopener noreferrer","children":"打开原文 ↗"}]}],["$","div",null,{"className":"doc-layout","children":[["$","div",null,{"className":"doc-body","dangerouslySetInnerHTML":{"__html":"$10"}}],"$L11"]}]]}],["$L12"],"$L13"]}],"p":"$@14","v":null,"s":"$7"}}]]
+b:[["children",{"s":{"n":"slug","t":"d","k":"e220","s":[]},"h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@c","v":"$a","s":"$7"},"c":"$Qd"}]]
+8:[["children",{"s":"ext","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@9","v":"$a","s":"$7"},"c":"$Qb"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0n0p-5f2u1w9o.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/2drkx-1gtb5l1.js","async":true}]],["$","html",null,{"lang":"zh-CN","suppressHydrationWarning":true,"children":["$","body",null,{"children":["$","$L3",null,{"children":["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]}]}]]}],"p":"$@6","v":null,"s":"$7"},"c":"$Q8"},"h":{"r":["$","$1","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"NVIDIA又开源了一个顶级Agent项目：OpenShell"}],["$","meta","1",{"name":"description","content":"技术、AI 与业务安全风控的个人知识系统"}],["$","link","2",{"rel":"icon","href":"/icon.svg?icon.0o8jd48gl9avy.svg","sizes":"any","type":"image/svg+xml"}],["$","$L1a","3",{}]]}]}],null]}],null]}],"p":"$@1b","v":null,"s":"$7"}},"u":"$@1c","b":"7vTCdB382AWHHgLQTW9TK"}
+1d:I[17906,["$2","$e"],"DocToc"]
+1e:I[97367,["$2"],"OutletBoundary"]
+11:["$","$L1d",null,{"entries":[{"text":"摘要速览","href":"#摘要速览","level":2},{"text":"核心内容","href":"#核心内容","level":2},{"text":"可执行启发","href":"#可执行启发","level":2},{"text":"我的想法","href":"#我的想法","level":2},{"text":"原文沉淀","href":"#原文沉淀","level":2},{"text":"目录","href":"#目录","level":3},{"text":"一次联网请求，先经过谁？","href":"#一次联网请求-先经过谁","level":3},{"text":"密钥可以用，但不必直接交给 Agent","href":"#密钥可以用-但不必直接交给-Agent","level":3},{"text":"请求被拦了，按需要补权限","href":"#请求被拦了-按需要补权限","level":3},{"text":"先用一个空沙箱确认环境","href":"#先用一个空沙箱确认环境","level":3},{"text":"总结","href":"#总结","level":3}]}]
+12:["$","script","script-0",{"src":"/_next/static/chunks/0f4oqamsd9j6d.js","async":true}]
+13:["$","$L1e",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@1f"}]}]
+7:300
+1f:null
+1c:true
+7:C
+c:"$undefined"
+9:"$undefined"
+6:"$undefined"
+1b:"$undefined"
+14:"$undefined"

@@ -1,0 +1,230 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="preload" as="image" href="/logo.svg"/><link rel="stylesheet" href="/_next/static/chunks/0n0p-5f2u1w9o.css" data-precedence="next"/><link rel="preload" as="script" fetchPriority="low" href="/_next/static/chunks/3b2e2hlmp0878.js"/><script src="/_next/static/chunks/2mq-pu4_mzyzw.js" async=""></script><script src="/_next/static/chunks/2pvfr20mvpz0a.js" async=""></script><script src="/_next/static/chunks/1znt5ab8997rg.js" async=""></script><script src="/_next/static/chunks/turbopack-2lihmh2pdnr2x.js" async=""></script><script src="/_next/static/chunks/2drkx-1gtb5l1.js" async=""></script><script src="/_next/static/chunks/0f4oqamsd9j6d.js" async=""></script><title>Spark 离线任务规则</title><meta name="description" content="技术、AI 与业务安全风控的个人知识系统"/><link rel="icon" href="/icon.svg?icon.0o8jd48gl9avy.svg" sizes="any" type="image/svg+xml"/><script src="/_next/static/chunks/0cz1d0mv5g_q7.js" noModule=""></script></head><body><div hidden=""><!--$--><!--/$--></div><div class="site-shell"><header class="topbar"><button class="icon-btn mobile-only" aria-label="打开目录">☰</button><a class="brand" href="/"><span class="brand-mark"><img src="/logo.svg" alt="DragonHuge"/></span><span><b>DragonHuge</b><small>知识花园</small></span></a><button class="search-trigger"><span>搜索知识、问答、文章...</span><kbd>⌘ K</kbd></button><button class="icon-btn" aria-label="切换主题">☼</button><a class="app-link" href="/app/">App 版</a></header><aside class="sidebar "><div class="sidebar-head"><span>导航</span><button class="icon-btn mobile-only">×</button></div><nav><a class="" href="/"><span>⌂</span>首页</a><a class="active" href="/writing/"><span>✦</span>知识体系</a><a class="" href="/qa/"><span>Q</span>问答沉淀</a><a class="" href="/ext/"><span>◇</span>外部沉淀</a><a class="" href="/deals/"><span>◆</span>羊毛</a><a class="" href="/requirements/"><span>↗</span>需求追踪</a></nav><div class="sidebar-note"><b>Personal Knowledge OS</b><p>把长期需求、技术文章、问答与外部输入，沉淀成可检索、可续跑的知识系统。</p></div></aside><main class="main"><article class="section doc-page"><a class="back-link" href="/writing/">← 返回知识体系</a><div class="eyebrow">经验沉淀</div><h1>Spark 离线任务规则</h1><div class="doc-meta">2026-07-09<em class="fs-tag" style="display:inline-block;font-size:10.5px;line-height:1;padding:3px 7px;border-radius:99px;background:rgba(51,112,255,.10);color:#3370ff;margin-left:6px;vertical-align:1px;font-style:normal">"本地沉淀 · 风控工程知识库"</em></div><div class="doc-layout"><div class="doc-body"><blockquote><p>本文是工程<strong>规则</strong>（团队约定 + 踩坑结论），不是入门教程： 适合「已经知道要做什么，只想知道怎么做才不出事」的场景。</p></blockquote>
+<h2 id="1-适用范围">1. 适用范围</h2>
+<p>数据工场 Spark Jar 作业（<strong>非</strong> Spark SQL / Notebook）。典型场景：离线扫源表 + 调下游 RPC / 直写 Redis 做兜底清理 / 回灌。</p>
+<p>平台运行时：<strong>Spark 3.1.x + JDK 8</strong>。</p>
+<hr>
+<h2 id="2-版本-依赖">2. 版本 / 依赖</h2>
+<table><thead><tr><th>坐标</th><th>scope</th><th>备注</th></tr></thead><tbody><tr><td><code>org.apache.spark:spark-core_${scala.binary.version}</code></td><td><code>provided</code></td><td>平台提供</td></tr><tr><td><code>org.apache.spark:spark-sql_${scala.binary.version}</code></td><td><code>provided</code></td><td>平台提供</td></tr><tr><td><code>org.apache.spark:spark-catalyst_${scala.binary.version}</code></td><td><code>provided</code></td><td>平台提供</td></tr><tr><td>业务 thrift 桩（Java 8 编译版）</td><td>compile</td><td>不能用 Java 21 编译的版本</td></tr><tr><td><code>com.example:apus-client</code> / <code>apus-registry-zookeeper</code></td><td>compile</td><td>调下游 RPC</td></tr><tr><td><code>redis.clients:jedis</code></td><td>compile</td><td>直写 Redis 场景</td></tr></tbody></table>
+<p><strong>铁律</strong>：</p>
+<ul><li><code>maven.compiler.release</code> 必须 <code>8</code>（class 文件版本 52），否则 Spark 3.1 加载报 <code>UnsupportedClassVersionError</code></li><li>Spark / Hadoop / Iceberg / Hive 全部 <code>provided</code>，<strong>不打</strong>进 fat-jar</li></ul>
+<hr>
+<h2 id="3-标准骨架">3. 标准骨架</h2>
+<h3 id="3-1-Main-args-解析">3.1 Main + args 解析</h3>
+<pre><code>public final class ${sparkJobClass} {
+
+    private static final Logger LOG = LoggerFactory.getLogger(${sparkJobClass}.class);
+    private static final long RPC_TIMEOUT_MS = 3000L;
+    private static final String METRIC_PREFIX = "${metricPrefix}.spark_${jobShortName}.";
+
+    private ${sparkJobClass}() {}
+
+    public static void main(String[] args) throws Exception {
+        Map&lt;String, String&gt; a = parseArgs(args);
+
+        // 参数（灰度护栏默认安全）
+        String snapshotDate = require(a, "snapshotDate");                    // 必填
+        String sourceTable = a.getOrDefault("sourceTable", "${defaultSourceTable}");
+        boolean dryRun = Boolean.parseBoolean(a.getOrDefault("dryRun", "true"));
+        int maxQps = Integer.parseInt(a.getOrDefault("maxQps", "50"));
+        long maxTotal = Long.parseLong(a.getOrDefault("maxTotal", "1000"));
+
+        long jobStart = System.currentTimeMillis();
+        PerfCounter.setMeterCount(METRIC_PREFIX + "job.start", 1);
+        LOG.info("[${sparkJobClass}] snapshotDate={}, sourceTable={}, dryRun={}, maxQps={}, maxTotal={}",
+            snapshotDate, sourceTable, dryRun, maxQps, maxTotal);
+
+        try {
+            SparkSession spark = SparkSession.builder()
+                .appName("${appNamePrefix}-" + snapshotDate)
+                .enableHiveSupport()
+                .getOrCreate();
+
+            // §3.2 扫源 + 统计
+            Dataset&lt;Row&gt; targets = spark.sql(...).repartition(${repartitionNum});
+            long targetCount = targets.count();
+            LOG.info("[${sparkJobClass}] target rows = {}", targetCount);
+            PerfCounter.setMeterCount(METRIC_PREFIX + "rows.target", targetCount);
+
+            // §3.3 分布观测
+            // ...
+
+            // §3.4 dryRun 短路
+            if (dryRun) {
+                PerfCounter.setMeterCount(METRIC_PREFIX + "dry_run", 1);
+                LOG.info("[${sparkJobClass}] DRY_RUN: 仅统计，样例(&lt;=20):");
+                targets.limit(20).collectAsList().forEach(r -&gt; LOG.info("    {}", r));
+                PerfCounter.setMeterCount(METRIC_PREFIX + "job.completed", 1);
+                return;
+            }
+
+            // §3.5 实跑：限速 + 上限 + foreachPartition
+            int numPartitions = targets.rdd().getNumPartitions();
+            int perPartitionQps = Math.max(1, maxQps / Math.max(1, numPartitions));
+            long perPartitionQuota = (maxTotal + numPartitions - 1) / numPartitions;
+
+            LongAccumulator calledAcc = spark.sparkContext().longAccumulator("called");
+            LongAccumulator succeedAcc = spark.sparkContext().longAccumulator("succeed");
+            LongAccumulator skipAcc = spark.sparkContext().longAccumulator("skip");
+            LongAccumulator failAcc = spark.sparkContext().longAccumulator("fail");
+
+            targets.foreachPartition(new ${partitionFnClass}(
+                perPartitionQps, perPartitionQuota,
+                calledAcc, succeedAcc, skipAcc, failAcc));
+
+            LOG.info("[${sparkJobClass}] done: target={}, called={}, succeed={}, skip={}, fail={}",
+                targetCount, calledAcc.value(), succeedAcc.value(), skipAcc.value(), failAcc.value());
+            PerfCounter.setMeterCount(METRIC_PREFIX + "rpc.called", calledAcc.value());
+            PerfCounter.setMeterCount(METRIC_PREFIX + "rpc.succeed", succeedAcc.value());
+            PerfCounter.setMeterCount(METRIC_PREFIX + "job.completed", 1);
+        } catch (Exception e) {
+            PerfCounter.setMeterCount(METRIC_PREFIX + "job.failed", 1);
+            throw e;
+        } finally {
+            PerfCounter.setTimerValue(METRIC_PREFIX + "job.all", System.currentTimeMillis() - jobStart);
+            // 平台调度的 SparkSession 由平台管理，不主动 stop
+        }
+    }
+}</code></pre>
+<h3 id="3-2-Args-解析-key-value">3.2 Args 解析（key=value）</h3>
+<pre><code>private static Map&lt;String, String&gt; parseArgs(String[] args) {
+    HashMap&lt;String, String&gt; m = new HashMap&lt;&gt;();
+    for (String arg : args) {
+        int i = arg.indexOf('=');
+        if (i &gt; 0) {
+            m.put(arg.substring(0, i).trim(), arg.substring(i + 1).trim());
+        }
+    }
+    return m;
+}
+
+private static String require(Map&lt;String, String&gt; a, String key) {
+    String v = a.get(key);
+    if (v == null || v.isEmpty()) {
+        throw new IllegalArgumentException("missing required arg: " + key + "=&lt;value&gt;");
+    }
+    return v;
+}</code></pre>
+<h3 id="3-3-Partition-Function-限速-配额">3.3 Partition Function（限速 + 配额）</h3>
+<pre><code>static final class ${partitionFnClass} implements ForeachPartitionFunction&lt;Row&gt; {
+    private final int perPartitionQps;
+    private final long perPartitionQuota;
+    private final LongAccumulator calledAcc, succeedAcc, skipAcc, failAcc;
+
+    @Override
+    public void call(Iterator&lt;Row&gt; rows) throws Exception {
+        // executor 端 new RPC client（不可序列化字段）
+        ${rpcClientClass} client = new ${rpcClientClass}(RPC_TIMEOUT_MS);
+        long minIntervalMs = 1000L / Math.max(1, perPartitionQps);
+        long quotaLeft = perPartitionQuota;
+        long lastCallMs = 0L;
+
+        while (rows.hasNext()) {
+            Row r = rows.next();
+            if (quotaLeft &lt;= 0) {
+                PerfCounter.setMeterCount(METRIC_PREFIX + "quota_exhausted", 1);
+                break;
+            }
+            // 校验字段非空
+            String biz = r.getAs("${businessKey}");
+            if (biz == null) {
+                PerfCounter.setMeterCount(METRIC_PREFIX + "row.skip_invalid", 1);
+                continue;
+            }
+            // 令牌桶限速
+            long now = System.currentTimeMillis();
+            long wait = minIntervalMs - (now - lastCallMs);
+            if (wait &gt; 0) Thread.sleep(wait);
+            lastCallMs = System.currentTimeMillis();
+
+            quotaLeft--;
+            calledAcc.add(1);
+            try {
+                boolean ok = client.${rpcMethod}(biz, /* ... */);
+                if (ok) succeedAcc.add(1); else skipAcc.add(1);
+            } catch (Exception e) {
+                failAcc.add(1);
+                LOG.warn("[${sparkJobClass}] call failed, biz={}", biz, e);
+            }
+        }
+    }
+}</code></pre>
+<h3 id="3-4-Shade-打包-隔离-guava-thrift-冲突">3.4 Shade 打包（隔离 guava / thrift 冲突）</h3>
+<p><code>spark/pom.xml</code>：</p>
+<pre><code>&lt;plugin&gt;
+    &lt;groupId&gt;org.apache.maven.plugins&lt;/groupId&gt;
+    &lt;artifactId&gt;maven-shade-plugin&lt;/artifactId&gt;
+    &lt;version&gt;3.5.1&lt;/version&gt;
+    &lt;executions&gt;
+        &lt;execution&gt;
+            &lt;phase&gt;package&lt;/phase&gt;
+            &lt;goals&gt;&lt;goal&gt;shade&lt;/goal&gt;&lt;/goals&gt;
+            &lt;configuration&gt;
+                &lt;createDependencyReducedPom&gt;false&lt;/createDependencyReducedPom&gt;
+                &lt;filters&gt;
+                    &lt;filter&gt;
+                        &lt;artifact&gt;*:*&lt;/artifact&gt;
+                        &lt;excludes&gt;
+                            &lt;exclude&gt;META-INF/*.SF&lt;/exclude&gt;
+                            &lt;exclude&gt;META-INF/*.DSA&lt;/exclude&gt;
+                            &lt;exclude&gt;META-INF/*.RSA&lt;/exclude&gt;
+                        &lt;/excludes&gt;
+                    &lt;/filter&gt;
+                &lt;/filters&gt;
+                &lt;artifactSet&gt;
+                    &lt;excludes&gt;
+                        &lt;exclude&gt;org.apache.spark:*&lt;/exclude&gt;
+                        &lt;exclude&gt;org.scala-lang:*&lt;/exclude&gt;
+                        &lt;exclude&gt;org.apache.hadoop:*&lt;/exclude&gt;
+                        &lt;exclude&gt;org.apache.iceberg:*&lt;/exclude&gt;
+                        &lt;exclude&gt;org.apache.hive:*&lt;/exclude&gt;
+                    &lt;/excludes&gt;
+                &lt;/artifactSet&gt;
+                &lt;relocations&gt;
+                    &lt;!-- guava 隔离：Spark/Hadoop 自带旧 guava，本作业的新 guava 会冲突 --&gt;
+                    &lt;relocation&gt;
+                        &lt;pattern&gt;com.google.common&lt;/pattern&gt;
+                        &lt;shadedPattern&gt;${basePackage}.shaded.guava&lt;/shadedPattern&gt;
+                    &lt;/relocation&gt;
+                    &lt;!-- thrift 隔离：平台 spark 自带 thrift 可能冲突 --&gt;
+                    &lt;relocation&gt;
+                        &lt;pattern&gt;org.apache.thrift&lt;/pattern&gt;
+                        &lt;shadedPattern&gt;org.shaded.thrift&lt;/shadedPattern&gt;
+                        &lt;excludes&gt;
+                            &lt;exclude&gt;org.codehaus.plexus.util.xml.Xpp3Dom&lt;/exclude&gt;
+                            &lt;exclude&gt;org.codehaus.plexus.util.xml.pull.*&lt;/exclude&gt;
+                        &lt;/excludes&gt;
+                    &lt;/relocation&gt;
+                &lt;/relocations&gt;
+            &lt;/configuration&gt;
+        &lt;/execution&gt;
+    &lt;/executions&gt;
+&lt;/plugin&gt;</code></pre>
+<hr>
+<h2 id="4-配置项">4. 配置项</h2>
+<table><thead><tr><th>配置 key</th><th>类型</th><th>默认</th><th>说明</th></tr></thead><tbody><tr><td><code>snapshotDate</code></td><td>arg（必填）</td><td>—</td><td>T-1 分区，INT yyyyMMdd</td></tr><tr><td><code>sourceTable</code></td><td>arg</td><td>由使用方提供</td><td>源表全限定名（按 region 传）</td></tr><tr><td><code>dryRun</code></td><td>arg</td><td><code>true</code></td><td>默认安全，只统计</td></tr><tr><td><code>maxQps</code></td><td>arg</td><td><code>50</code></td><td>全局 RPC 限速</td></tr><tr><td><code>maxTotal</code></td><td>arg</td><td><code>1000</code></td><td>单次运行总上限</td></tr><tr><td><code>nowEpoch</code></td><td>arg</td><td>启动时 sysTimeSec</td><td>作业时刻（影响过期判定）</td></tr><tr><td><code>expireSeconds</code></td><td>arg</td><td><code>180 * 86400</code></td><td>过期阈值，仅清理场景用</td></tr></tbody></table>
+<p><strong>铁律</strong>：</p>
+<ul><li><code>dryRun</code> 默认 <code>true</code>，使用方<strong>显式</strong> <code>dryRun=false</code> 才实跑</li><li>限速与上限<strong>配对使用</strong>，单纯限速没上限的话长期任务能跑爆下游</li></ul>
+<hr>
+<h2 id="5-监控与日志">5. 监控与日志</h2>
+<table><thead><tr><th>指标</th><th>类型</th><th>说明</th></tr></thead><tbody><tr><td><code>${metricPrefix}.spark_{job}.job.start</code></td><td>meter</td><td>作业启动</td></tr><tr><td><code>${metricPrefix}.spark_{job}.job.completed</code></td><td>meter</td><td>作业成功完成</td></tr><tr><td><code>${metricPrefix}.spark_{job}.job.failed</code></td><td>meter</td><td>作业异常</td></tr><tr><td><code>${metricPrefix}.spark_{job}.job.all</code></td><td>timer</td><td>作业全程耗时</td></tr><tr><td><code>${metricPrefix}.spark_{job}.dry_run</code></td><td>meter</td><td>dryRun 触发</td></tr><tr><td><code>${metricPrefix}.spark_{job}.rows.target</code></td><td>meter</td><td>扫到的目标行数</td></tr><tr><td><code>${metricPrefix}.spark_{job}.rpc.called</code></td><td>meter</td><td>RPC 调用次数</td></tr><tr><td><code>${metricPrefix}.spark_{job}.rpc.succeed</code></td><td>meter</td><td>RPC 成功</td></tr><tr><td><code>${metricPrefix}.spark_{job}.quota_exhausted</code></td><td>meter</td><td>分区配额耗尽</td></tr></tbody></table>
+<hr>
+<h2 id="6-常见踩坑">6. 常见踩坑</h2>
+<h3 id="6-1-用-Java-21-编译">6.1 🔴 用 Java 21 编译</h3>
+<p>后果：UnsupportedClassVersionError，作业起不来。 正确：<code>maven.compiler.release=8</code>，本 module 独立维持 JDK8 字节码。</p>
+<h3 id="6-2-RPC-client-当-broadcast-variable">6.2 🔴 RPC client 当 broadcast variable</h3>
+<p>错误：把 thrift client 当字段持有后 broadcast 到 executor。 后果：client 不可序列化，作业失败。 正确：在 <code>foreachPartition</code> 内部 new client（§3.3）。</p>
+<h3 id="6-3-dryRun-默认-false">6.3 🔴 dryRun 默认 false</h3>
+<p>后果：误删 / 误写线上数据。 正确：默认 <code>true</code>，使用方显式改 false 才实跑。</p>
+<h3 id="6-4-限速没上限">6.4 🟠 限速没上限</h3>
+<p>现象：业务高峰期 maxQps 没生效，作业整体跑爆下游。 正确：限速 + 配额（<code>maxTotal</code>）配对使用。</p>
+<h3 id="6-5-fat-jar-打进-spark-hadoop">6.5 🟠 fat-jar 打进 spark / hadoop</h3>
+<p>后果：jar 几百 MB，提交慢；可能与平台版本冲突。 正确：<code>provided</code> + shade artifactSet excludes。</p>
+<h3 id="6-6-SparkSession-主动-stop">6.6 🟠 SparkSession 主动 stop</h3>
+<p>错误：作业末尾 <code>spark.stop()</code>。 后果：平台调度后续清理失败。 正确：由平台管理，<strong>不</strong>主动 stop。</p>
+<h3 id="6-7-没分区分布观测">6.7 🟢 没分区分布观测</h3>
+<p>对清理 / 回灌类作业，必须按业务维度 groupBy 统计（如 level / type），便于 dryRun 时判断是否符合预期。</p>
+<hr>
+<h2 id="7-边界">7. 边界</h2>
+<ul><li><strong>下游 RPC 调用</strong>：<a href="/apus-thrift.md">apus-thrift.md</a> §4</li><li><strong>直写 Redis</strong>：<a href="/redis.md">redis.md</a> §3.1</li><li><strong>多 region 配置</strong>：<a href="/springboot.md">springboot.md</a> §6.5</li></ul>
+<hr>
+<blockquote><p>引用约束见 <a href="/CONSTRAINTS.md">../CONSTRAINTS.md</a>。</p></blockquote></div><button class="toc-fab" aria-label="打开本文目录">☰ 目录</button><aside class="doc-toc "><div class="toc-head"><span class="toc-title">本篇目录</span><button class="toc-close" aria-label="关闭目录">×</button></div><nav><a href="#1-适用范围" class="level-2 ">1. 适用范围</a><a href="#2-版本-依赖" class="level-2 ">2. 版本 / 依赖</a><a href="#3-标准骨架" class="level-2 ">3. 标准骨架</a><a href="#3-1-Main-args-解析" class="level-3 ">3.1 Main + args 解析</a><a href="#3-2-Args-解析-key-value" class="level-3 ">3.2 Args 解析（key=value）</a><a href="#3-3-Partition-Function-限速-配额" class="level-3 ">3.3 Partition Function（限速 + 配额）</a><a href="#3-4-Shade-打包-隔离-guava-thrift-冲突" class="level-3 ">3.4 Shade 打包（隔离 guava / thrift 冲突）</a><a href="#4-配置项" class="level-2 ">4. 配置项</a><a href="#5-监控与日志" class="level-2 ">5. 监控与日志</a><a href="#6-常见踩坑" class="level-2 ">6. 常见踩坑</a><a href="#6-1-用-Java-21-编译" class="level-3 ">6.1 🔴 用 Java 21 编译</a><a href="#6-2-RPC-client-当-broadcast-variable" class="level-3 ">6.2 🔴 RPC client 当 broadcast variable</a><a href="#6-3-dryRun-默认-false" class="level-3 ">6.3 🔴 dryRun 默认 false</a><a href="#6-4-限速没上限" class="level-3 ">6.4 🟠 限速没上限</a><a href="#6-5-fat-jar-打进-spark-hadoop" class="level-3 ">6.5 🟠 fat-jar 打进 spark / hadoop</a><a href="#6-6-SparkSession-主动-stop" class="level-3 ">6.6 🟠 SparkSession 主动 stop</a><a href="#6-7-没分区分布观测" class="level-3 ">6.7 🟢 没分区分布观测</a><a href="#7-边界" class="level-2 ">7. 边界</a></nav></aside></div></article><!--$--><!--/$--></main></div><script id="_R_">(globalThis["TURBOPACK"] || (globalThis["TURBOPACK"] = [])).push({"otherChunks":["static/chunks/3b2e2hlmp0878.js","static/chunks/2mq-pu4_mzyzw.js","static/chunks/2pvfr20mvpz0a.js","static/chunks/1znt5ab8997rg.js"],"runtimeModuleIds":[94553]});</script><script src="/_next/static/chunks/3b2e2hlmp0878.js" async=""></script><script>(self.__next_f=self.__next_f||[]).push([0])</script><script>self.__next_f.push([1,"1:\"$Sreact.fragment\"\n2:\"/_next/static/chunks/2drkx-1gtb5l1.js\"\n3:I[22894,[\"$2\"],\"SiteShell\"]\n4:I[39756,[\"$2\"],\"default\"]\n5:I[37457,[\"$2\"],\"default\"]\nb:I[97367,[\"$2\"],\"OutletBoundary\"]\nc:\"$Sreact.suspense\"\ne:\"ViewportBoundary\"\nf:I[97367,[\"$2\"],\"$e\"]\n11:\"MetadataBoundary\"\n12:I[97367,[\"$2\"],\"$11\"]\n14:I[68027,[\"$2\"],\"default\",1]\n:HL[\"/_next/static/chunks/0n0p-5f2u1w9o.css\",\"style\"]\n7:X\n9:[[\"children\",{\"s\":\"__PAGE__\",\"h\":512,\"d\":{\"r\":[\"$\",\"$1\",\"c\",{\"children\":[\"$La\",[[\"$\",\"script\",\"script-0\",{\"src\":\"/_next/static/chunks/0f4oqamsd9j6d.js\",\"async\":true,\"nonce\":\"$undefined\"}]],[\"$\",\"$Lb\",null,{\"children\":[\"$\",\"$c\",null,{\"name\":\"Next.MetadataOutlet\",\"children\":\"$@d\"}]}]]}],\"p\":false,\"v\":null}}]]\n8:[[\"children\",{\"s\":{\"n\":\"id\",\"t\":\"d\",\"k\":\"tech-rb-spark\",\"s\":[]},\"h\":512,\"d\":{\"r\":[\"$\",\"$1\",\"c\",{\"children\":[null,[\"$\",\"$L4\",null,{\"parallelRouterKey\":\"children\",\"error\":\"$undefined\",\"errorStyles\":\"$undefined\",\"errorScripts\":\"$undefined\",\"template\":[\"$\",\"$L5\",null,{}],\"templateStyles\":\"$undefined\",\"templateScripts\":\"$undefined\",\"notFound\":\"$undefined\",\"forbidden\":\"$undefined\",\"unauthorized\":\"$undefined\"}]]}],\"p\":false,\"v\":\"$7\"},\"c\":\"$Q9\"}]]\n6:[[\"children\",{\"s\":\"writing\",\"h\":512,\"d\":{\"r\":[\"$\",\"$1\",\"c\",{\"children\":[null,[\"$\",\"$L4\",null,{\"parallelRouterKey\":\"children\",\"error\":\"$undefined\",\"errorStyles\":\"$undefined\",\"errorScripts\":\"$undefined\",\"template\":[\"$\",\"$L5\",null,{}],\"templateStyles\":\"$undefined\",\"templateScripts\":\"$undefined\",\"notFound\":\"$undefined\",\"forbidden\":\"$undefined\",\"unauthorized\":\"$undefined\"}]]}],\"p\":false,\"v\":\"$7\"},\"c\":\"$Q8\"}]]\n"])</script><script>self.__next_f.push([1,"0:{\"P\":null,\"c\":[\"\",\"writing\",\"tech-rb-spark\",\"\"],\"q\":\"\",\"i\":false,\"t\":{\"t\":{\"s\":\"\",\"h\":528,\"d\":{\"r\":[\"$\",\"$1\",\"c\",{\"children\":[[[\"$\",\"link\",\"0\",{\"rel\":\"stylesheet\",\"href\":\"/_next/static/chunks/0n0p-5f2u1w9o.css\",\"precedence\":\"next\",\"crossOrigin\":\"$undefined\",\"nonce\":\"$undefined\"}],[\"$\",\"script\",\"script-0\",{\"src\":\"/_next/static/chunks/2drkx-1gtb5l1.js\",\"async\":true,\"nonce\":\"$undefined\"}]],[\"$\",\"html\",null,{\"lang\":\"zh-CN\",\"suppressHydrationWarning\":true,\"children\":[\"$\",\"body\",null,{\"children\":[\"$\",\"$L3\",null,{\"children\":[\"$\",\"$L4\",null,{\"parallelRouterKey\":\"children\",\"error\":\"$undefined\",\"errorStyles\":\"$undefined\",\"errorScripts\":\"$undefined\",\"template\":[\"$\",\"$L5\",null,{}],\"templateStyles\":\"$undefined\",\"templateScripts\":\"$undefined\",\"notFound\":[[[\"$\",\"title\",null,{\"children\":\"404: This page could not be found.\"}],[\"$\",\"div\",null,{\"style\":{\"fontFamily\":\"system-ui,\\\"Segoe UI\\\",Roboto,Helvetica,Arial,sans-serif,\\\"Apple Color Emoji\\\",\\\"Segoe UI Emoji\\\"\",\"height\":\"100vh\",\"textAlign\":\"center\",\"display\":\"flex\",\"flexDirection\":\"column\",\"alignItems\":\"center\",\"justifyContent\":\"center\"},\"children\":[\"$\",\"div\",null,{\"children\":[[\"$\",\"style\",null,{\"dangerouslySetInnerHTML\":{\"__html\":\"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}\"}}],[\"$\",\"h1\",null,{\"className\":\"next-error-h1\",\"style\":{\"display\":\"inline-block\",\"margin\":\"0 20px 0 0\",\"padding\":\"0 23px 0 0\",\"fontSize\":24,\"fontWeight\":500,\"verticalAlign\":\"top\",\"lineHeight\":\"49px\"},\"children\":404}],[\"$\",\"div\",null,{\"style\":{\"display\":\"inline-block\"},\"children\":[\"$\",\"h2\",null,{\"style\":{\"fontSize\":14,\"fontWeight\":400,\"lineHeight\":\"49px\",\"margin\":0},\"children\":\"This page could not be found.\"}]}]]}]}]],[]],\"forbidden\":\"$undefined\",\"unauthorized\":\"$undefined\"}]}]}]}]]}],\"p\":false,\"v\":null},\"c\":\"$Q6\"},\"h\":{\"r\":[\"$\",\"$1\",\"h\",{\"children\":[null,[\"$\",\"$Lf\",null,{\"children\":\"$L10\"}],[\"$\",\"$L12\",null,{\"children\":[[\"$\",\"div\",null,{\"hidden\":true,\"children\":[\"$\",\"$c\",null,{\"name\":\"Next.Metadata\",\"children\":\"$L13\"}]}],null]}],null]}],\"p\":false,\"v\":null}},\"m\":\"$undefined\",\"G\":[\"$14\",[[\"$\",\"link\",\"0\",{\"rel\":\"stylesheet\",\"href\":\"/_next/static/chunks/0n0p-5f2u1w9o.css\",\"precedence\":\"next\",\"crossOrigin\":\"$undefined\",\"nonce\":\"$undefined\"}]]],\"S\":true,\"r\":\"$undefined\",\"s\":\"$undefined\",\"a\":\"$undefined\",\"p\":\"$undefined\",\"d\":\"$undefined\",\"b\":\"7vTCdB382AWHHgLQTW9TK\"}\n"])</script><script>self.__next_f.push([1,"15:\"/_next/static/chunks/0f4oqamsd9j6d.js\"\n16:I[22016,[\"$2\",\"$15\"],\"\"]\n7:C\n17:T3bfb,"])</script><script>self.__next_f.push([1,"\u003cblockquote\u003e\u003cp\u003e本文是工程\u003cstrong\u003e规则\u003c/strong\u003e（团队约定 + 踩坑结论），不是入门教程： 适合「已经知道要做什么，只想知道怎么做才不出事」的场景。\u003c/p\u003e\u003c/blockquote\u003e\n\u003ch2 id=\"1-适用范围\"\u003e1. 适用范围\u003c/h2\u003e\n\u003cp\u003e数据工场 Spark Jar 作业（\u003cstrong\u003e非\u003c/strong\u003e Spark SQL / Notebook）。典型场景：离线扫源表 + 调下游 RPC / 直写 Redis 做兜底清理 / 回灌。\u003c/p\u003e\n\u003cp\u003e平台运行时：\u003cstrong\u003eSpark 3.1.x + JDK 8\u003c/strong\u003e。\u003c/p\u003e\n\u003chr\u003e\n\u003ch2 id=\"2-版本-依赖\"\u003e2. 版本 / 依赖\u003c/h2\u003e\n\u003ctable\u003e\u003cthead\u003e\u003ctr\u003e\u003cth\u003e坐标\u003c/th\u003e\u003cth\u003escope\u003c/th\u003e\u003cth\u003e备注\u003c/th\u003e\u003c/tr\u003e\u003c/thead\u003e\u003ctbody\u003e\u003ctr\u003e\u003ctd\u003e\u003ccode\u003eorg.apache.spark:spark-core_${scala.binary.version}\u003c/code\u003e\u003c/td\u003e\u003ctd\u003e\u003ccode\u003eprovided\u003c/code\u003e\u003c/td\u003e\u003ctd\u003e平台提供\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003e\u003ccode\u003eorg.apache.spark:spark-sql_${scala.binary.version}\u003c/code\u003e\u003c/td\u003e\u003ctd\u003e\u003ccode\u003eprovided\u003c/code\u003e\u003c/td\u003e\u003ctd\u003e平台提供\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003e\u003ccode\u003eorg.apache.spark:spark-catalyst_${scala.binary.version}\u003c/code\u003e\u003c/td\u003e\u003ctd\u003e\u003ccode\u003eprovided\u003c/code\u003e\u003c/td\u003e\u003ctd\u003e平台提供\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003e业务 thrift 桩（Java 8 编译版）\u003c/td\u003e\u003ctd\u003ecompile\u003c/td\u003e\u003ctd\u003e不能用 Java 21 编译的版本\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003e\u003ccode\u003ecom.example:apus-client\u003c/code\u003e / \u003ccode\u003eapus-registry-zookeeper\u003c/code\u003e\u003c/td\u003e\u003ctd\u003ecompile\u003c/td\u003e\u003ctd\u003e调下游 RPC\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003e\u003ccode\u003eredis.clients:jedis\u003c/code\u003e\u003c/td\u003e\u003ctd\u003ecompile\u003c/td\u003e\u003ctd\u003e直写 Redis 场景\u003c/td\u003e\u003c/tr\u003e\u003c/tbody\u003e\u003c/table\u003e\n\u003cp\u003e\u003cstrong\u003e铁律\u003c/strong\u003e：\u003c/p\u003e\n\u003cul\u003e\u003cli\u003e\u003ccode\u003emaven.compiler.release\u003c/code\u003e 必须 \u003ccode\u003e8\u003c/code\u003e（class 文件版本 52），否则 Spark 3.1 加载报 \u003ccode\u003eUnsupportedClassVersionError\u003c/code\u003e\u003c/li\u003e\u003cli\u003eSpark / Hadoop / Iceberg / Hive 全部 \u003ccode\u003eprovided\u003c/code\u003e，\u003cstrong\u003e不打\u003c/strong\u003e进 fat-jar\u003c/li\u003e\u003c/ul\u003e\n\u003chr\u003e\n\u003ch2 id=\"3-标准骨架\"\u003e3. 标准骨架\u003c/h2\u003e\n\u003ch3 id=\"3-1-Main-args-解析\"\u003e3.1 Main + args 解析\u003c/h3\u003e\n\u003cpre\u003e\u003ccode\u003epublic final class ${sparkJobClass} {\n\n    private static final Logger LOG = LoggerFactory.getLogger(${sparkJobClass}.class);\n    private static final long RPC_TIMEOUT_MS = 3000L;\n    private static final String METRIC_PREFIX = \"${metricPrefix}.spark_${jobShortName}.\";\n\n    private ${sparkJobClass}() {}\n\n    public static void main(String[] args) throws Exception {\n        Map\u0026lt;String, String\u0026gt; a = parseArgs(args);\n\n        // 参数（灰度护栏默认安全）\n        String snapshotDate = require(a, \"snapshotDate\");                    // 必填\n        String sourceTable = a.getOrDefault(\"sourceTable\", \"${defaultSourceTable}\");\n        boolean dryRun = Boolean.parseBoolean(a.getOrDefault(\"dryRun\", \"true\"));\n        int maxQps = Integer.parseInt(a.getOrDefault(\"maxQps\", \"50\"));\n        long maxTotal = Long.parseLong(a.getOrDefault(\"maxTotal\", \"1000\"));\n\n        long jobStart = System.currentTimeMillis();\n        PerfCounter.setMeterCount(METRIC_PREFIX + \"job.start\", 1);\n        LOG.info(\"[${sparkJobClass}] snapshotDate={}, sourceTable={}, dryRun={}, maxQps={}, maxTotal={}\",\n            snapshotDate, sourceTable, dryRun, maxQps, maxTotal);\n\n        try {\n            SparkSession spark = SparkSession.builder()\n                .appName(\"${appNamePrefix}-\" + snapshotDate)\n                .enableHiveSupport()\n                .getOrCreate();\n\n            // §3.2 扫源 + 统计\n            Dataset\u0026lt;Row\u0026gt; targets = spark.sql(...).repartition(${repartitionNum});\n            long targetCount = targets.count();\n            LOG.info(\"[${sparkJobClass}] target rows = {}\", targetCount);\n            PerfCounter.setMeterCount(METRIC_PREFIX + \"rows.target\", targetCount);\n\n            // §3.3 分布观测\n            // ...\n\n            // §3.4 dryRun 短路\n            if (dryRun) {\n                PerfCounter.setMeterCount(METRIC_PREFIX + \"dry_run\", 1);\n                LOG.info(\"[${sparkJobClass}] DRY_RUN: 仅统计，样例(\u0026lt;=20):\");\n                targets.limit(20).collectAsList().forEach(r -\u0026gt; LOG.info(\"    {}\", r));\n                PerfCounter.setMeterCount(METRIC_PREFIX + \"job.completed\", 1);\n                return;\n            }\n\n            // §3.5 实跑：限速 + 上限 + foreachPartition\n            int numPartitions = targets.rdd().getNumPartitions();\n            int perPartitionQps = Math.max(1, maxQps / Math.max(1, numPartitions));\n            long perPartitionQuota = (maxTotal + numPartitions - 1) / numPartitions;\n\n            LongAccumulator calledAcc = spark.sparkContext().longAccumulator(\"called\");\n            LongAccumulator succeedAcc = spark.sparkContext().longAccumulator(\"succeed\");\n            LongAccumulator skipAcc = spark.sparkContext().longAccumulator(\"skip\");\n            LongAccumulator failAcc = spark.sparkContext().longAccumulator(\"fail\");\n\n            targets.foreachPartition(new ${partitionFnClass}(\n                perPartitionQps, perPartitionQuota,\n                calledAcc, succeedAcc, skipAcc, failAcc));\n\n            LOG.info(\"[${sparkJobClass}] done: target={}, called={}, succeed={}, skip={}, fail={}\",\n                targetCount, calledAcc.value(), succeedAcc.value(), skipAcc.value(), failAcc.value());\n            PerfCounter.setMeterCount(METRIC_PREFIX + \"rpc.called\", calledAcc.value());\n            PerfCounter.setMeterCount(METRIC_PREFIX + \"rpc.succeed\", succeedAcc.value());\n            PerfCounter.setMeterCount(METRIC_PREFIX + \"job.completed\", 1);\n        } catch (Exception e) {\n            PerfCounter.setMeterCount(METRIC_PREFIX + \"job.failed\", 1);\n            throw e;\n        } finally {\n            PerfCounter.setTimerValue(METRIC_PREFIX + \"job.all\", System.currentTimeMillis() - jobStart);\n            // 平台调度的 SparkSession 由平台管理，不主动 stop\n        }\n    }\n}\u003c/code\u003e\u003c/pre\u003e\n\u003ch3 id=\"3-2-Args-解析-key-value\"\u003e3.2 Args 解析（key=value）\u003c/h3\u003e\n\u003cpre\u003e\u003ccode\u003eprivate static Map\u0026lt;String, String\u0026gt; parseArgs(String[] args) {\n    HashMap\u0026lt;String, String\u0026gt; m = new HashMap\u0026lt;\u0026gt;();\n    for (String arg : args) {\n        int i = arg.indexOf('=');\n        if (i \u0026gt; 0) {\n            m.put(arg.substring(0, i).trim(), arg.substring(i + 1).trim());\n        }\n    }\n    return m;\n}\n\nprivate static String require(Map\u0026lt;String, String\u0026gt; a, String key) {\n    String v = a.get(key);\n    if (v == null || v.isEmpty()) {\n        throw new IllegalArgumentException(\"missing required arg: \" + key + \"=\u0026lt;value\u0026gt;\");\n    }\n    return v;\n}\u003c/code\u003e\u003c/pre\u003e\n\u003ch3 id=\"3-3-Partition-Function-限速-配额\"\u003e3.3 Partition Function（限速 + 配额）\u003c/h3\u003e\n\u003cpre\u003e\u003ccode\u003estatic final class ${partitionFnClass} implements ForeachPartitionFunction\u0026lt;Row\u0026gt; {\n    private final int perPartitionQps;\n    private final long perPartitionQuota;\n    private final LongAccumulator calledAcc, succeedAcc, skipAcc, failAcc;\n\n    @Override\n    public void call(Iterator\u0026lt;Row\u0026gt; rows) throws Exception {\n        // executor 端 new RPC client（不可序列化字段）\n        ${rpcClientClass} client = new ${rpcClientClass}(RPC_TIMEOUT_MS);\n        long minIntervalMs = 1000L / Math.max(1, perPartitionQps);\n        long quotaLeft = perPartitionQuota;\n        long lastCallMs = 0L;\n\n        while (rows.hasNext()) {\n            Row r = rows.next();\n            if (quotaLeft \u0026lt;= 0) {\n                PerfCounter.setMeterCount(METRIC_PREFIX + \"quota_exhausted\", 1);\n                break;\n            }\n            // 校验字段非空\n            String biz = r.getAs(\"${businessKey}\");\n            if (biz == null) {\n                PerfCounter.setMeterCount(METRIC_PREFIX + \"row.skip_invalid\", 1);\n                continue;\n            }\n            // 令牌桶限速\n            long now = System.currentTimeMillis();\n            long wait = minIntervalMs - (now - lastCallMs);\n            if (wait \u0026gt; 0) Thread.sleep(wait);\n            lastCallMs = System.currentTimeMillis();\n\n            quotaLeft--;\n            calledAcc.add(1);\n            try {\n                boolean ok = client.${rpcMethod}(biz, /* ... */);\n                if (ok) succeedAcc.add(1); else skipAcc.add(1);\n            } catch (Exception e) {\n                failAcc.add(1);\n                LOG.warn(\"[${sparkJobClass}] call failed, biz={}\", biz, e);\n            }\n        }\n    }\n}\u003c/code\u003e\u003c/pre\u003e\n\u003ch3 id=\"3-4-Shade-打包-隔离-guava-thrift-冲突\"\u003e3.4 Shade 打包（隔离 guava / thrift 冲突）\u003c/h3\u003e\n\u003cp\u003e\u003ccode\u003espark/pom.xml\u003c/code\u003e：\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003e\u0026lt;plugin\u0026gt;\n    \u0026lt;groupId\u0026gt;org.apache.maven.plugins\u0026lt;/groupId\u0026gt;\n    \u0026lt;artifactId\u0026gt;maven-shade-plugin\u0026lt;/artifactId\u0026gt;\n    \u0026lt;version\u0026gt;3.5.1\u0026lt;/version\u0026gt;\n    \u0026lt;executions\u0026gt;\n        \u0026lt;execution\u0026gt;\n            \u0026lt;phase\u0026gt;package\u0026lt;/phase\u0026gt;\n            \u0026lt;goals\u0026gt;\u0026lt;goal\u0026gt;shade\u0026lt;/goal\u0026gt;\u0026lt;/goals\u0026gt;\n            \u0026lt;configuration\u0026gt;\n                \u0026lt;createDependencyReducedPom\u0026gt;false\u0026lt;/createDependencyReducedPom\u0026gt;\n                \u0026lt;filters\u0026gt;\n                    \u0026lt;filter\u0026gt;\n                        \u0026lt;artifact\u0026gt;*:*\u0026lt;/artifact\u0026gt;\n                        \u0026lt;excludes\u0026gt;\n                            \u0026lt;exclude\u0026gt;META-INF/*.SF\u0026lt;/exclude\u0026gt;\n                            \u0026lt;exclude\u0026gt;META-INF/*.DSA\u0026lt;/exclude\u0026gt;\n                            \u0026lt;exclude\u0026gt;META-INF/*.RSA\u0026lt;/exclude\u0026gt;\n                        \u0026lt;/excludes\u0026gt;\n                    \u0026lt;/filter\u0026gt;\n                \u0026lt;/filters\u0026gt;\n                \u0026lt;artifactSet\u0026gt;\n                    \u0026lt;excludes\u0026gt;\n                        \u0026lt;exclude\u0026gt;org.apache.spark:*\u0026lt;/exclude\u0026gt;\n                        \u0026lt;exclude\u0026gt;org.scala-lang:*\u0026lt;/exclude\u0026gt;\n                        \u0026lt;exclude\u0026gt;org.apache.hadoop:*\u0026lt;/exclude\u0026gt;\n                        \u0026lt;exclude\u0026gt;org.apache.iceberg:*\u0026lt;/exclude\u0026gt;\n                        \u0026lt;exclude\u0026gt;org.apache.hive:*\u0026lt;/exclude\u0026gt;\n                    \u0026lt;/excludes\u0026gt;\n                \u0026lt;/artifactSet\u0026gt;\n                \u0026lt;relocations\u0026gt;\n                    \u0026lt;!-- guava 隔离：Spark/Hadoop 自带旧 guava，本作业的新 guava 会冲突 --\u0026gt;\n                    \u0026lt;relocation\u0026gt;\n                        \u0026lt;pattern\u0026gt;com.google.common\u0026lt;/pattern\u0026gt;\n                        \u0026lt;shadedPattern\u0026gt;${basePackage}.shaded.guava\u0026lt;/shadedPattern\u0026gt;\n                    \u0026lt;/relocation\u0026gt;\n                    \u0026lt;!-- thrift 隔离：平台 spark 自带 thrift 可能冲突 --\u0026gt;\n                    \u0026lt;relocation\u0026gt;\n                        \u0026lt;pattern\u0026gt;org.apache.thrift\u0026lt;/pattern\u0026gt;\n                        \u0026lt;shadedPattern\u0026gt;org.shaded.thrift\u0026lt;/shadedPattern\u0026gt;\n                        \u0026lt;excludes\u0026gt;\n                            \u0026lt;exclude\u0026gt;org.codehaus.plexus.util.xml.Xpp3Dom\u0026lt;/exclude\u0026gt;\n                            \u0026lt;exclude\u0026gt;org.codehaus.plexus.util.xml.pull.*\u0026lt;/exclude\u0026gt;\n                        \u0026lt;/excludes\u0026gt;\n                    \u0026lt;/relocation\u0026gt;\n                \u0026lt;/relocations\u0026gt;\n            \u0026lt;/configuration\u0026gt;\n        \u0026lt;/execution\u0026gt;\n    \u0026lt;/executions\u0026gt;\n\u0026lt;/plugin\u0026gt;\u003c/code\u003e\u003c/pre\u003e\n\u003chr\u003e\n\u003ch2 id=\"4-配置项\"\u003e4. 配置项\u003c/h2\u003e\n\u003ctable\u003e\u003cthead\u003e\u003ctr\u003e\u003cth\u003e配置 key\u003c/th\u003e\u003cth\u003e类型\u003c/th\u003e\u003cth\u003e默认\u003c/th\u003e\u003cth\u003e说明\u003c/th\u003e\u003c/tr\u003e\u003c/thead\u003e\u003ctbody\u003e\u003ctr\u003e\u003ctd\u003e\u003ccode\u003esnapshotDate\u003c/code\u003e\u003c/td\u003e\u003ctd\u003earg（必填）\u003c/td\u003e\u003ctd\u003e—\u003c/td\u003e\u003ctd\u003eT-1 分区，INT yyyyMMdd\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003e\u003ccode\u003esourceTable\u003c/code\u003e\u003c/td\u003e\u003ctd\u003earg\u003c/td\u003e\u003ctd\u003e由使用方提供\u003c/td\u003e\u003ctd\u003e源表全限定名（按 region 传）\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003e\u003ccode\u003edryRun\u003c/code\u003e\u003c/td\u003e\u003ctd\u003earg\u003c/td\u003e\u003ctd\u003e\u003ccode\u003etrue\u003c/code\u003e\u003c/td\u003e\u003ctd\u003e默认安全，只统计\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003e\u003ccode\u003emaxQps\u003c/code\u003e\u003c/td\u003e\u003ctd\u003earg\u003c/td\u003e\u003ctd\u003e\u003ccode\u003e50\u003c/code\u003e\u003c/td\u003e\u003ctd\u003e全局 RPC 限速\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003e\u003ccode\u003emaxTotal\u003c/code\u003e\u003c/td\u003e\u003ctd\u003earg\u003c/td\u003e\u003ctd\u003e\u003ccode\u003e1000\u003c/code\u003e\u003c/td\u003e\u003ctd\u003e单次运行总上限\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003e\u003ccode\u003enowEpoch\u003c/code\u003e\u003c/td\u003e\u003ctd\u003earg\u003c/td\u003e\u003ctd\u003e启动时 sysTimeSec\u003c/td\u003e\u003ctd\u003e作业时刻（影响过期判定）\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003e\u003ccode\u003eexpireSeconds\u003c/code\u003e\u003c/td\u003e\u003ctd\u003earg\u003c/td\u003e\u003ctd\u003e\u003ccode\u003e180 * 86400\u003c/code\u003e\u003c/td\u003e\u003ctd\u003e过期阈值，仅清理场景用\u003c/td\u003e\u003c/tr\u003e\u003c/tbody\u003e\u003c/table\u003e\n\u003cp\u003e\u003cstrong\u003e铁律\u003c/strong\u003e：\u003c/p\u003e\n\u003cul\u003e\u003cli\u003e\u003ccode\u003edryRun\u003c/code\u003e 默认 \u003ccode\u003etrue\u003c/code\u003e，使用方\u003cstrong\u003e显式\u003c/strong\u003e \u003ccode\u003edryRun=false\u003c/code\u003e 才实跑\u003c/li\u003e\u003cli\u003e限速与上限\u003cstrong\u003e配对使用\u003c/strong\u003e，单纯限速没上限的话长期任务能跑爆下游\u003c/li\u003e\u003c/ul\u003e\n\u003chr\u003e\n\u003ch2 id=\"5-监控与日志\"\u003e5. 监控与日志\u003c/h2\u003e\n\u003ctable\u003e\u003cthead\u003e\u003ctr\u003e\u003cth\u003e指标\u003c/th\u003e\u003cth\u003e类型\u003c/th\u003e\u003cth\u003e说明\u003c/th\u003e\u003c/tr\u003e\u003c/thead\u003e\u003ctbody\u003e\u003ctr\u003e\u003ctd\u003e\u003ccode\u003e${metricPrefix}.spark_{job}.job.start\u003c/code\u003e\u003c/td\u003e\u003ctd\u003emeter\u003c/td\u003e\u003ctd\u003e作业启动\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003e\u003ccode\u003e${metricPrefix}.spark_{job}.job.completed\u003c/code\u003e\u003c/td\u003e\u003ctd\u003emeter\u003c/td\u003e\u003ctd\u003e作业成功完成\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003e\u003ccode\u003e${metricPrefix}.spark_{job}.job.failed\u003c/code\u003e\u003c/td\u003e\u003ctd\u003emeter\u003c/td\u003e\u003ctd\u003e作业异常\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003e\u003ccode\u003e${metricPrefix}.spark_{job}.job.all\u003c/code\u003e\u003c/td\u003e\u003ctd\u003etimer\u003c/td\u003e\u003ctd\u003e作业全程耗时\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003e\u003ccode\u003e${metricPrefix}.spark_{job}.dry_run\u003c/code\u003e\u003c/td\u003e\u003ctd\u003emeter\u003c/td\u003e\u003ctd\u003edryRun 触发\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003e\u003ccode\u003e${metricPrefix}.spark_{job}.rows.target\u003c/code\u003e\u003c/td\u003e\u003ctd\u003emeter\u003c/td\u003e\u003ctd\u003e扫到的目标行数\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003e\u003ccode\u003e${metricPrefix}.spark_{job}.rpc.called\u003c/code\u003e\u003c/td\u003e\u003ctd\u003emeter\u003c/td\u003e\u003ctd\u003eRPC 调用次数\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003e\u003ccode\u003e${metricPrefix}.spark_{job}.rpc.succeed\u003c/code\u003e\u003c/td\u003e\u003ctd\u003emeter\u003c/td\u003e\u003ctd\u003eRPC 成功\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003e\u003ccode\u003e${metricPrefix}.spark_{job}.quota_exhausted\u003c/code\u003e\u003c/td\u003e\u003ctd\u003emeter\u003c/td\u003e\u003ctd\u003e分区配额耗尽\u003c/td\u003e\u003c/tr\u003e\u003c/tbody\u003e\u003c/table\u003e\n\u003chr\u003e\n\u003ch2 id=\"6-常见踩坑\"\u003e6. 常见踩坑\u003c/h2\u003e\n\u003ch3 id=\"6-1-用-Java-21-编译\"\u003e6.1 🔴 用 Java 21 编译\u003c/h3\u003e\n\u003cp\u003e后果：UnsupportedClassVersionError，作业起不来。 正确：\u003ccode\u003emaven.compiler.release=8\u003c/code\u003e，本 module 独立维持 JDK8 字节码。\u003c/p\u003e\n\u003ch3 id=\"6-2-RPC-client-当-broadcast-variable\"\u003e6.2 🔴 RPC client 当 broadcast variable\u003c/h3\u003e\n\u003cp\u003e错误：把 thrift client 当字段持有后 broadcast 到 executor。 后果：client 不可序列化，作业失败。 正确：在 \u003ccode\u003eforeachPartition\u003c/code\u003e 内部 new client（§3.3）。\u003c/p\u003e\n\u003ch3 id=\"6-3-dryRun-默认-false\"\u003e6.3 🔴 dryRun 默认 false\u003c/h3\u003e\n\u003cp\u003e后果：误删 / 误写线上数据。 正确：默认 \u003ccode\u003etrue\u003c/code\u003e，使用方显式改 false 才实跑。\u003c/p\u003e\n\u003ch3 id=\"6-4-限速没上限\"\u003e6.4 🟠 限速没上限\u003c/h3\u003e\n\u003cp\u003e现象：业务高峰期 maxQps 没生效，作业整体跑爆下游。 正确：限速 + 配额（\u003ccode\u003emaxTotal\u003c/code\u003e）配对使用。\u003c/p\u003e\n\u003ch3 id=\"6-5-fat-jar-打进-spark-hadoop\"\u003e6.5 🟠 fat-jar 打进 spark / hadoop\u003c/h3\u003e\n\u003cp\u003e后果：jar 几百 MB，提交慢；可能与平台版本冲突。 正确：\u003ccode\u003eprovided\u003c/code\u003e + shade artifactSet excludes。\u003c/p\u003e\n\u003ch3 id=\"6-6-SparkSession-主动-stop\"\u003e6.6 🟠 SparkSession 主动 stop\u003c/h3\u003e\n\u003cp\u003e错误：作业末尾 \u003ccode\u003espark.stop()\u003c/code\u003e。 后果：平台调度后续清理失败。 正确：由平台管理，\u003cstrong\u003e不\u003c/strong\u003e主动 stop。\u003c/p\u003e\n\u003ch3 id=\"6-7-没分区分布观测\"\u003e6.7 🟢 没分区分布观测\u003c/h3\u003e\n\u003cp\u003e对清理 / 回灌类作业，必须按业务维度 groupBy 统计（如 level / type），便于 dryRun 时判断是否符合预期。\u003c/p\u003e\n\u003chr\u003e\n\u003ch2 id=\"7-边界\"\u003e7. 边界\u003c/h2\u003e\n\u003cul\u003e\u003cli\u003e\u003cstrong\u003e下游 RPC 调用\u003c/strong\u003e：\u003ca href=\"/apus-thrift.md\"\u003eapus-thrift.md\u003c/a\u003e §4\u003c/li\u003e\u003cli\u003e\u003cstrong\u003e直写 Redis\u003c/strong\u003e：\u003ca href=\"/redis.md\"\u003eredis.md\u003c/a\u003e §3.1\u003c/li\u003e\u003cli\u003e\u003cstrong\u003e多 region 配置\u003c/strong\u003e：\u003ca href=\"/springboot.md\"\u003espringboot.md\u003c/a\u003e §6.5\u003c/li\u003e\u003c/ul\u003e\n\u003chr\u003e\n\u003cblockquote\u003e\u003cp\u003e引用约束见 \u003ca href=\"/CONSTRAINTS.md\"\u003e../CONSTRAINTS.md\u003c/a\u003e。\u003c/p\u003e\u003c/blockquote\u003e"])</script><script>self.__next_f.push([1,"a:[\"$\",\"article\",null,{\"className\":\"section doc-page\",\"children\":[[\"$\",\"$L16\",null,{\"className\":\"back-link\",\"href\":\"/writing/\",\"children\":\"← 返回知识体系\"}],[\"$\",\"div\",null,{\"className\":\"eyebrow\",\"children\":\"经验沉淀\"}],[\"$\",\"h1\",null,{\"children\":\"Spark 离线任务规则\"}],[\"$\",\"div\",null,{\"className\":\"doc-meta\",\"dangerouslySetInnerHTML\":{\"__html\":\"2026-07-09\u003cem class=\\\"fs-tag\\\" style=\\\"display:inline-block;font-size:10.5px;line-height:1;padding:3px 7px;border-radius:99px;background:rgba(51,112,255,.10);color:#3370ff;margin-left:6px;vertical-align:1px;font-style:normal\\\"\u003e\\\"本地沉淀 · 风控工程知识库\\\"\u003c/em\u003e\"}}],[\"$\",\"div\",null,{\"className\":\"doc-layout\",\"children\":[[\"$\",\"div\",null,{\"className\":\"doc-body\",\"dangerouslySetInnerHTML\":{\"__html\":\"$17\"}}],\"$L18\"]}]]}]\n"])</script><script>self.__next_f.push([1,"19:I[17906,[\"$2\",\"$15\"],\"DocToc\"]\n18:[\"$\",\"$L19\",null,{\"entries\":[{\"text\":\"1. 适用范围\",\"href\":\"#1-适用范围\",\"level\":2},{\"text\":\"2. 版本 / 依赖\",\"href\":\"#2-版本-依赖\",\"level\":2},{\"text\":\"3. 标准骨架\",\"href\":\"#3-标准骨架\",\"level\":2},{\"text\":\"3.1 Main + args 解析\",\"href\":\"#3-1-Main-args-解析\",\"level\":3},{\"text\":\"3.2 Args 解析（key=value）\",\"href\":\"#3-2-Args-解析-key-value\",\"level\":3},{\"text\":\"3.3 Partition Function（限速 + 配额）\",\"href\":\"#3-3-Partition-Function-限速-配额\",\"level\":3},{\"text\":\"3.4 Shade 打包（隔离 guava / thrift 冲突）\",\"href\":\"#3-4-Shade-打包-隔离-guava-thrift-冲突\",\"level\":3},{\"text\":\"4. 配置项\",\"href\":\"#4-配置项\",\"level\":2},{\"text\":\"5. 监控与日志\",\"href\":\"#5-监控与日志\",\"level\":2},{\"text\":\"6. 常见踩坑\",\"href\":\"#6-常见踩坑\",\"level\":2},{\"text\":\"6.1 🔴 用 Java 21 编译\",\"href\":\"#6-1-用-Java-21-编译\",\"level\":3},{\"text\":\"6.2 🔴 RPC client 当 broadcast variable\",\"href\":\"#6-2-RPC-client-当-broadcast-variable\",\"level\":3},{\"text\":\"6.3 🔴 dryRun 默认 false\",\"href\":\"#6-3-dryRun-默认-false\",\"level\":3},{\"text\":\"6.4 🟠 限速没上限\",\"href\":\"#6-4-限速没上限\",\"level\":3},{\"text\":\"6.5 🟠 fat-jar 打进 spark / hadoop\",\"href\":\"#6-5-fat-jar-打进-spark-hadoop\",\"level\":3},{\"text\":\"6.6 🟠 SparkSession 主动 stop\",\"href\":\"#6-6-SparkSession-主动-stop\",\"level\":3},{\"text\":\"6.7 🟢 没分区分布观测\",\"href\":\"#6-7-没分区分布观测\",\"level\":3},{\"text\":\"7. 边界\",\"href\":\"#7-边界\",\"level\":2}]}]\n"])</script><script>self.__next_f.push([1,"10:[[\"$\",\"meta\",\"0\",{\"charSet\":\"utf-8\"}],[\"$\",\"meta\",\"1\",{\"name\":\"viewport\",\"content\":\"width=device-width, initial-scale=1\"}]]\n"])</script><script>self.__next_f.push([1,"1a:I[27201,[\"$2\"],\"IconMark\"]\nd:null\n13:[[\"$\",\"title\",\"0\",{\"children\":\"Spark 离线任务规则\"}],[\"$\",\"meta\",\"1\",{\"name\":\"description\",\"content\":\"技术、AI 与业务安全风控的个人知识系统\"}],[\"$\",\"link\",\"2\",{\"rel\":\"icon\",\"href\":\"/icon.svg?icon.0o8jd48gl9avy.svg\",\"sizes\":\"any\",\"type\":\"image/svg+xml\"}],[\"$\",\"$L1a\",\"3\",{}]]\n"])</script></body></html>
